@@ -23,7 +23,6 @@ export class ErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    // eslint-disable-next-line no-console
     console.error('Unhandled render error', error, info.componentStack);
   }
 
@@ -54,7 +53,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xxl,
-    backgroundColor: '#FDEFF0',
+    backgroundColor: colors.errorTint,
   },
   title: {
     ...typography.h1,
@@ -77,7 +76,7 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: spacing.xl,
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
     paddingVertical: 14,
     paddingHorizontal: 28,
     borderRadius: radius.input,

@@ -20,6 +20,7 @@ model User {
   auditLogs          AuditLog[]
   orgStaff           OrgStaff?
   uploadedEvidence   IncidentEvidence[]
+  evidenceUploads    EvidenceUploadReservation[]
   incidentMessages   IncidentMessage[]
   incidentTimelines  IncidentTimeline[]
   assignedIncidents  Incident[]           @relation("IncidentAssignee")
@@ -205,6 +206,7 @@ model GuardianLink {
 /// A filed report / case. Organization is null for standalone SOS.
 model Incident {
   id                String            @id @default(uuid())
+  clientRequestId   String?           @unique
   code              String            @unique
   organizationId    String?
   memberId          String?
@@ -228,6 +230,7 @@ model Incident {
   updatedAt         DateTime          @updatedAt
   resolutionReport  String?
   evidence          IncidentEvidence[]
+  evidenceUploads   EvidenceUploadReservation[]
   messages          IncidentMessage[]
   timeline          IncidentTimeline[]
   organization      Organization?     @relation(fields: [organizationId], references: [id])
@@ -243,6 +246,23 @@ model Incident {
   @@index([assignedToUserId])
   @@index([type, status])
   @@map("incidents")
+}
+
+model EvidenceUploadReservation {
+  id           String       @id @default(uuid())
+  incidentId   String
+  userId       String
+  storagePath  String       @unique
+  fileName     String
+  type         EvidenceType
+  expiresAt    DateTime
+  consumedAt   DateTime?
+  createdAt    DateTime     @default(now())
+  incident     Incident     @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("evidence_upload_reservations")
 }
 
 model IncidentEvidence {

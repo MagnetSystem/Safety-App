@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -27,24 +27,42 @@ export class EvidenceService {
 
   async requestUploadUrl(user: AuthenticatedUser, incidentId: string, dto: RequestUploadUrlDto) {
     await this.getIncidentWithAccess(user, incidentId);
-    const storagePath = `${incidentId}/${randomUUID()}-${dto.fileName}`;
+    const storagePath = `${incidentId}/${randomUUID()}`;
     const signed = await this.storage.createSignedUploadUrl(storagePath);
+    await this.prisma.evidenceUploadReservation.create({
+      data: { incidentId, userId: user.id, storagePath, fileName: dto.fileName, type: dto.type,
+        expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000) },
+    });
     return { uploadUrl: signed.signedUrl, token: signed.token, storagePath };
   }
 
   async confirmUpload(user: AuthenticatedUser, incidentId: string, dto: ConfirmEvidenceDto) {
     const incident = await this.getIncidentWithAccess(user, incidentId);
+    const reservation = await this.prisma.evidenceUploadReservation.findUnique({ where: { storagePath: dto.storagePath } });
+    if (!reservation || reservation.userId !== user.id || reservation.incidentId !== incidentId ||
+        reservation.fileName !== dto.fileName || reservation.type !== dto.type ||
+        reservation.expiresAt <= new Date() || reservation.consumedAt) {
+      throw new BadRequestException('Upload reservation is invalid, expired, or already used');
+    }
+    const object = await this.storage.verifyUploadedObject(reservation.storagePath);
 
-    const evidence = await this.prisma.incidentEvidence.create({
-      data: {
-        incidentId,
-        type: dto.type,
-        storagePath: dto.storagePath,
-        fileName: dto.fileName,
-        mimeType: dto.mimeType,
-        sizeBytes: dto.sizeBytes,
-        uploadedById: user.id,
-      },
+    const evidence = await this.prisma.$transaction(async (tx) => {
+      const consumed = await tx.evidenceUploadReservation.updateMany({
+        where: { id: reservation.id, consumedAt: null, expiresAt: { gt: new Date() } },
+        data: { consumedAt: new Date() },
+      });
+      if (consumed.count !== 1) throw new BadRequestException('Upload reservation is expired or already used');
+      return tx.incidentEvidence.create({
+        data: {
+          incidentId,
+          type: reservation.type,
+          storagePath: reservation.storagePath,
+          fileName: reservation.fileName,
+          mimeType: object.mimeType,
+          sizeBytes: object.sizeBytes,
+          uploadedById: user.id,
+        },
+      });
     });
 
     if (incident.organizationId && user.role === UserRole.MEMBER) {
@@ -66,11 +84,11 @@ export class EvidenceService {
       );
     }
 
-    return evidence;
+    return incident.isAnonymous ? { ...evidence, uploadedById: null } : evidence;
   }
 
   async list(user: AuthenticatedUser, incidentId: string) {
-    await this.getIncidentWithAccess(user, incidentId);
+    const incident = await this.getIncidentWithAccess(user, incidentId);
     const rows = await this.prisma.incidentEvidence.findMany({
       where: { incidentId },
       orderBy: { createdAt: 'desc' },
@@ -79,7 +97,10 @@ export class EvidenceService {
     return Promise.all(
       rows.map(async (row) => ({
         ...row,
-        downloadUrl: await this.storage.createSignedDownloadUrl(row.storagePath),
+        ...(incident.isAnonymous ? { uploadedById: null } : {}),
+        downloadUrl: row.storagePath.startsWith(`${incidentId}/`) && !row.storagePath.split('/').includes('..')
+          ? await this.storage.createSignedDownloadUrl(row.storagePath)
+          : null,
       })),
     );
   }

@@ -1,34 +1,26 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Home, List, User, HeartHandshake } from 'lucide-react-native';
+import { Home, List, User } from 'lucide-react-native';
 import { Frost } from './GlassSurface';
-import { radius, spacing, typography, shadows } from '../constants/theme';
+import { colors, radius, spacing, typography, shadows } from '../constants/theme';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { useAuth } from '../store/AuthContext';
 
 const icons = {
   home: Home,
   reports: List,
-  wards: HeartHandshake,
   profile: User,
 };
 
 const labels = {
   home: 'Home',
   reports: 'My reports',
-  wards: 'Watching',
   profile: 'Profile',
 };
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const isWeb = Platform.OS === 'web';
-  // `href: null` on Tabs.Screen isn't reliably reflected in the descriptor options a custom
-  // tabBar receives (it's meant for Expo Router's own default tab bar / deep-link generation),
-  // so this checks the same source of truth (_layout.tsx's Tabs.Screen conditions) directly.
-  const { isGuardianOnly } = useAuth();
-
   const content = (
     <View style={styles.content}>
       {state.routes.map((route, index) => {
@@ -38,7 +30,6 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         const label = labels[route.name as keyof typeof labels] || route.name;
 
         if (!Icon) return null; // Skip if no icon mapping
-        if (isGuardianOnly && (route.name === 'home' || route.name === 'reports')) return null;
 
         const onPress = () => {
           const event = navigation.emit({
@@ -65,9 +56,9 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             <Icon
               size={22}
               strokeWidth={1.8}
-              color={isFocused ? '#514582' : '#62677E'}
+              color={isFocused ? colors.primary : colors.subink}
             />
-            <Text style={[styles.tabLabel, { color: isFocused ? '#514582' : '#62677E' }]}>
+            <Text style={[styles.tabLabel, { color: isFocused ? colors.primary : colors.subink }]}>
               {label}
             </Text>
           </Pressable>
@@ -94,10 +85,10 @@ const styles = StyleSheet.create({
     left: spacing.md,
     right: spacing.md,
     bottom: spacing.md,
-    backgroundColor: 'rgba(255,255,255,0.76)',
+    backgroundColor: colors.surface,
     backdropFilter: 'blur(20px) saturate(150%)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.95)',
+    borderColor: colors.border,
     borderRadius: radius.tabBar,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,
@@ -112,9 +103,9 @@ const styles = StyleSheet.create({
     left: spacing.md,
     right: spacing.md,
     bottom: spacing.md,
-    backgroundColor: 'rgba(255,255,255,0.76)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.95)',
+    borderColor: colors.border,
     borderRadius: radius.tabBar,
     overflow: 'hidden',
     ...shadows.soft,
@@ -126,7 +117,7 @@ const styles = StyleSheet.create({
     paddingVertical: Platform.OS === 'web' ? 0 : spacing.md,
   },
   tabActive: {
-    backgroundColor: 'rgba(218,207,248,0.72)',
+    backgroundColor: colors.primaryTint,
   },
   tabItem: {
     flex: 1,

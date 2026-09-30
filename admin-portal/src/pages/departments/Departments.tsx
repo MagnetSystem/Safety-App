@@ -56,7 +56,7 @@ export default function Departments() {
         <h1>Where cases land.</h1>
         <p>
           Optional routing tags. A member belongs to one department; staff can cover several.
-          Emergencies skip this queue and go to organization security plus any linked guardian.
+          Emergencies skip this queue and go to organization security.
         </p>
       </div>
 

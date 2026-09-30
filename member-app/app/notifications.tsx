@@ -65,7 +65,7 @@ export default function NotificationsScreen() {
         keyExtractor={(n) => n.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.indigoink} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} />}
         ListHeaderComponent={
           <>
             <ScreenHeader title="Notifications" subtitle="Updates on your reports" back="/(tabs)/home" />
@@ -78,7 +78,7 @@ export default function NotificationsScreen() {
         }
         ListEmptyComponent={
           loading ? (
-            <ActivityIndicator color={colors.indigoink} style={styles.loading} />
+            <ActivityIndicator color={colors.primary} style={styles.loading} />
           ) : (
             <Glass style={styles.emptyCard}>
               <Text style={styles.emptyText}>
@@ -110,7 +110,7 @@ const styles = StyleSheet.create({
   },
   markAll: {
     ...typography.caption,
-    color: colors.indigoink,
+    color: colors.primary,
     textAlign: 'right',
     marginBottom: spacing.md,
   },
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   cardUnread: {
-    borderColor: 'rgba(91, 110, 232, 0.35)',
+    borderColor: colors.primary,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
   },
   cardBody: {
     ...typography.body,

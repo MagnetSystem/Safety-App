@@ -7,6 +7,7 @@ export interface QueryComplaintsParams {
   status?: ComplaintStatus;
   search?: string;
   assignedToUserId?: string;
+  organizationId?: string;
 }
 
 export const getReports = async (params: QueryComplaintsParams = {}) => {
@@ -34,6 +35,7 @@ export const getEvidence = async (complaintId: string) => {
   return data;
 };
 
+// Include the retired role only to render existing message history.
 export type MessageAuthorRole = "MEMBER" | "GUARDIAN" | "STAFF" | "ADMIN" | "OWNER" | "SUPPORT";
 
 export interface ComplaintMessage {

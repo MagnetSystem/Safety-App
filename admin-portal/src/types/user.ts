@@ -1,4 +1,4 @@
-export type BackendRole = 'MEMBER' | 'GUARDIAN' | 'STAFF' | 'ADMIN' | 'OWNER' | 'SUPPORT';
+export type BackendRole = 'MEMBER' | 'STAFF' | 'ADMIN' | 'OWNER' | 'SUPPORT';
 export type Role = 'staff' | 'admin' | 'owner' | 'support' | null;
 
 export interface User {
@@ -15,7 +15,6 @@ export interface User {
 
 const ROLE_MAP: Record<BackendRole, Exclude<Role, null> | null> = {
   MEMBER: null,
-  GUARDIAN: null,
   STAFF: 'staff',
   ADMIN: 'admin',
   OWNER: 'owner',

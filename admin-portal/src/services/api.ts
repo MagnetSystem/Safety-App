@@ -1,5 +1,11 @@
 import axios from 'axios';
-import { clearAuth, inferRemember, readAuth, writeAuth } from '../lib/authStorage';
+import { authGeneration, clearAuth, inferRemember, readAuth, writeRefreshedAuth } from '../lib/authStorage';
+
+declare module 'axios' {
+  interface InternalAxiosRequestConfig {
+    authGeneration?: number;
+  }
+}
 
 const baseURL = import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || (import.meta.env.DEV ? 'http://localhost:3000/api' : '/api');
 
@@ -12,6 +18,7 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  config.authGeneration = authGeneration();
   const token = readAuth('accessToken');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
@@ -19,7 +26,7 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-let refreshPromise: Promise<string | null> | null = null;
+let refreshJob: { generation: number; promise: Promise<string | null> } | null = null;
 
 function requestPath(url?: string) {
   if (!url) return '';
@@ -35,7 +42,7 @@ function skipRefresh(url?: string) {
   return /\/auth\/(login|refresh|register|forgot-password|reset-password)/.test(path);
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+async function refreshAccessToken(generation: number): Promise<string | null> {
   const refreshToken = readAuth('refreshToken');
   if (!refreshToken) return null;
   try {
@@ -44,9 +51,9 @@ async function refreshAccessToken(): Promise<string | null> {
       { refreshToken },
       { timeout: 15_000 },
     );
-    if (readAuth('refreshToken') !== refreshToken) return null;
+    if (authGeneration() !== generation || readAuth('refreshToken') !== refreshToken) return null;
     if (typeof data.accessToken !== 'string' || typeof data.refreshToken !== 'string') throw new Error('Invalid refresh response');
-    writeAuth(
+    writeRefreshedAuth(
       { accessToken: data.accessToken, refreshToken: data.refreshToken },
       inferRemember(),
     );
@@ -63,8 +70,17 @@ api.interceptors.response.use(
     const originalRequest = error.config;
     if (originalRequest && error.response?.status === 401 && !originalRequest._retry && !skipRefresh(originalRequest.url)) {
       originalRequest._retry = true;
-      if (!refreshPromise) refreshPromise = refreshAccessToken().finally(() => (refreshPromise = null));
-      const newToken = await refreshPromise;
+      const generation = originalRequest.authGeneration;
+      if (generation !== authGeneration()) return Promise.reject(error);
+      if (!refreshJob || refreshJob.generation !== generation) {
+        const job = { generation, promise: refreshAccessToken(generation) };
+        refreshJob = job;
+        void job.promise.finally(() => {
+          if (refreshJob === job) refreshJob = null;
+        }).catch(() => undefined);
+      }
+      const newToken = await refreshJob.promise;
+      if (generation !== authGeneration()) return Promise.reject(error);
       if (newToken) {
         originalRequest.headers.Authorization = `Bearer ${newToken}`;
         return api(originalRequest);

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isAxiosError } from "axios";
 import { useNavigate, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -6,7 +7,8 @@ import {
   Check, Loader2, Eye, EyeOff, Shield,
 } from "lucide-react";
 import { registerOrganization } from "../../services/authService";
-import { getIndustryCatalog, type IndustryCatalog } from "../../services/departmentsService";
+import { builtInIndustryCatalog, getIndustryCatalog } from "../../services/departmentsService";
+import QueryError from "../../components/QueryError";
 import { useAuth } from "../../context/auth";
 import { queryKeys } from "../../lib/queryKeys";
 
@@ -96,57 +98,6 @@ function Field({
   );
 }
 
-function SetupField({
-  field, value, onChange,
-}: {
-  field: IndustryCatalog["orgSetupFields"][number];
-  value: string | number | boolean | undefined;
-  onChange: (v: string | number | boolean) => void;
-}) {
-  if (field.type === "boolean") {
-    return (
-      <label className="flex items-center gap-2 text-sm col-span-2 px-3 py-2 rounded-lg border border-border bg-background">
-        <input
-          type="checkbox"
-          checked={Boolean(value)}
-          onChange={(e) => onChange(e.target.checked)}
-        />
-        {field.label}
-      </label>
-    );
-  }
-  if (field.type === "select") {
-    return (
-      <div className="col-span-2">
-        <label className="block text-sm font-medium text-foreground mb-1.5">{field.label}</label>
-        <select
-          value={String(value ?? "")}
-          onChange={(e) => onChange(e.target.value)}
-          className="w-full px-3.5 py-2.5 rounded-lg bg-background border border-border text-sm"
-        >
-          <option value="">Select…</option>
-          {(field.options ?? []).map((opt) => (
-            <option key={opt} value={opt}>{opt}</option>
-          ))}
-        </select>
-        {field.help && <p className="mt-1 text-xs text-muted-foreground">{field.help}</p>}
-      </div>
-    );
-  }
-  return (
-    <div>
-      <label className="block text-sm font-medium text-foreground mb-1.5">{field.label}</label>
-      <input
-        type={field.type === "number" ? "number" : field.type === "tel" ? "tel" : field.type === "email" ? "email" : "text"}
-        value={value === undefined || value === false ? "" : String(value)}
-        onChange={(e) => onChange(field.type === "number" ? e.target.valueAsNumber || e.target.value : e.target.value)}
-        className="w-full px-3.5 py-2.5 rounded-lg bg-background border border-border text-sm"
-      />
-      {field.help && <p className="mt-1 text-xs text-muted-foreground">{field.help}</p>}
-    </div>
-  );
-}
-
 export default function RegisterOrganization() {
   const navigate = useNavigate();
   const { applySession } = useAuth();
@@ -154,16 +105,16 @@ export default function RegisterOrganization() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const { data: types = [] } = useQuery({
+  const { data: types = builtInIndustryCatalog, isError: typesError, refetch: refetchTypes } = useQuery({
     queryKey: queryKeys.industryCatalog,
-    queryFn: () => getIndustryCatalog().catch(() => [] as IndustryCatalog[]),
+    queryFn: getIndustryCatalog,
+    placeholderData: builtInIndustryCatalog,
   });
   const [industry, setIndustry] = useState("EDUCATION");
   const [org, setOrg] = useState({
     name: "", code: "", state: "", district: "",
     contactName: "", phone: "", email: "", address: "",
   });
-  const [setup, setSetup] = useState<Record<string, string | number | boolean>>({});
   const [owner, setOwner] = useState({
     name: "", email: "", password: "", phone: "",
   });
@@ -194,13 +145,12 @@ export default function RegisterOrganization() {
         district: org.district,
         contactName: org.contactName,
         phone: org.phone,
-        organizationEmail: org.email,
+        organizationEmail: org.email.trim() || undefined,
         address: org.address,
         ownerName: owner.name,
-        ownerEmail: owner.email,
+        ownerEmail: owner.email.trim(),
         ownerPassword: owner.password,
         ownerPhone: owner.phone,
-        setup,
       });
       localStorage.setItem("safety_onboarding", "true");
       await applySession(result, {
@@ -210,8 +160,12 @@ export default function RegisterOrganization() {
       });
       setStep(3);
       setTimeout(() => navigate("/onboarding"), 1600);
-    } catch {
-      setError("Could not create the organization. Please try again.");
+    } catch (error) {
+      const message: unknown = isAxiosError(error) ? error.response?.data?.message : undefined;
+      const messages = Array.isArray(message)
+        ? message.filter((item): item is string => typeof item === "string")
+        : typeof message === "string" ? [message] : [];
+      setError(messages.join(" ") || "Could not create the organization. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -244,21 +198,15 @@ export default function RegisterOrganization() {
               <label className="block text-sm font-medium text-foreground mb-1.5">Organization type</label>
               <select
                 value={industry}
-                onChange={(e) => { setIndustry(e.target.value); setSetup({}); }}
+                onChange={(e) => setIndustry(e.target.value)}
                 className="w-full px-3.5 py-2.5 rounded-lg bg-background border border-border text-sm"
               >
                 {types.map((t) => (
                   <option key={t.id} value={t.id}>{t.label}</option>
                 ))}
               </select>
-              {selected?.blurb && (
-                <p className="text-xs text-muted-foreground mt-2">{selected.blurb}</p>
-              )}
-              {(selected?.memberFields?.length ?? 0) > 0 && (
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Members will be asked: {selected!.memberFields.map((f) => f.label).slice(0, 8).join(", ")}
-                  {(selected!.memberFields.length > 8) ? "…" : ""}
-                </p>
+              {typesError && (
+                <QueryError message="Could not load organization types from the server. Built-in types are available; custom types will appear when the connection is restored." retry={refetchTypes} />
               )}
             </div>
             <div className="col-span-2">
@@ -275,7 +223,6 @@ export default function RegisterOrganization() {
               value={org.code}
               onChange={setO("code")}
               placeholder="NWM-01"
-              hint="Short unique code. Leave blank to generate from the name."
             />
             <Field label="State / region" value={org.state} onChange={setO("state")} placeholder="Tamil Nadu" />
             <Field label="City / district" value={org.district} onChange={setO("district")} placeholder="Chennai" />
@@ -298,14 +245,6 @@ export default function RegisterOrganization() {
                 placeholder="Site or head-office address"
               />
             </div>
-            {(selected?.orgSetupFields ?? []).map((f) => (
-              <SetupField
-                key={f.key}
-                field={f}
-                value={setup[f.key]}
-                onChange={(v) => setSetup((p) => ({ ...p, [f.key]: v }))}
-              />
-            ))}
           </div>
           <button onClick={() => setStep(2)} disabled={!step1Valid}
             className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-primary text-primary-foreground

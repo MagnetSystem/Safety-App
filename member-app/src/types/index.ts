@@ -81,8 +81,6 @@ export interface StudentProfile {
   bloodGroup: string | null;
   allergies: string | null;
   medicalConditions: string | null;
-  guardianName: string | null;
-  guardianPhone: string | null;
   emergencyContactName: string | null;
   emergencyContactPhone: string | null;
   organizationId?: string | null;
@@ -93,7 +91,7 @@ export interface StudentProfile {
     industry?: string;
     settings?: {
       profileFieldDefs?: ProfileFieldDef[];
-      features?: { guardianAlerts?: boolean; reporting?: boolean; departmentsEnabled?: boolean };
+      features?: { reporting?: boolean; departmentsEnabled?: boolean };
     };
     organizationType?: {
       slug: string;

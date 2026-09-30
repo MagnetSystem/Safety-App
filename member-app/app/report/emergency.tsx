@@ -14,10 +14,9 @@ import {
 import { useRouter } from 'expo-router';
 import { CheckCircle2, AlertCircle, ShieldAlert, XCircle } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
-import { radius, spacing, typography } from '../../src/constants/theme';
+import { colors, radius, spacing, typography } from '../../src/constants/theme';
 import { getMyProfile } from '../../src/services/membersService';
 import { postMessage } from '../../src/services/incidentsService';
-import { listMyGuardians } from '../../src/services/guardiansService';
 import { sendEmergencySos, type SosLocationStatus } from '../../src/services/sosService';
 import { successFeedback, warningFeedback } from '../../src/services/haptics';
 import type { StudentProfile } from '../../src/types';
@@ -49,9 +48,7 @@ export default function EmergencyScreen() {
   const [locationStatus, setLocationStatus] = useState<SosLocationStatus | null>(null);
   const [alertState, setAlertState] = useState<StepState>('pending');
   const [committeeState, setCommitteeState] = useState<StepState>('pending');
-  const [guardianState, setGuardianState] = useState<StepState>('pending');
   const [committeeDetail, setCommitteeDetail] = useState<string | undefined>();
-  const [guardianDetail, setGuardianDetail] = useState<string | undefined>();
 
   const [queuedOffline, setQueuedOffline] = useState(false);
   const [complaintId, setComplaintId] = useState<string | null>(null);
@@ -64,45 +61,26 @@ export default function EmergencyScreen() {
   const [retrying, setRetrying] = useState(false);
 
   const inOrgRef = useRef(false);
-  const connectedGuardiansRef = useRef(0);
-  const pendingGuardiansRef = useRef(0);
 
-  const applyContext = useCallback((profile: StudentProfile | null, connected: number, pending: number) => {
+  const applyContext = useCallback((profile: StudentProfile | null) => {
     inOrgRef.current = !!(profile?.organizationId || profile?.college?.id);
-    connectedGuardiansRef.current = connected;
-    pendingGuardiansRef.current = pending;
   }, []);
 
   const finishAlertRows = useCallback((opts: { queued: boolean; failed: boolean; error?: string | null }) => {
     if (opts.failed) {
       setAlertState('fail');
       setCommitteeState('fail');
-      setGuardianState('fail');
       setCommitteeDetail(undefined);
-      setGuardianDetail(undefined);
       setError(opts.error ?? 'Could not send the alert.');
       warningFeedback();
       setFinished(true);
       return;
     }
 
-    const guardianLine = () => {
-      if (connectedGuardiansRef.current > 0) {
-        return { state: 'done' as const, detail: opts.queued ? 'Will alert when the SOS sends' : 'They get this emergency alert' };
-      }
-      if (pendingGuardiansRef.current > 0) {
-        return { state: 'warn' as const, detail: 'Invite waiting to be accepted' };
-      }
-      return { state: 'warn' as const, detail: 'No guardian connected — add one in Profile' };
-    };
-
     if (opts.queued) {
       setAlertState('warn');
       setCommitteeState('warn');
       setCommitteeDetail(inOrgRef.current ? 'Will notify when you are back online' : 'No organization on file');
-      const g = guardianLine();
-      setGuardianState(g.state);
-      setGuardianDetail(g.detail);
       warningFeedback();
     } else {
       setAlertState('done');
@@ -111,11 +89,8 @@ export default function EmergencyScreen() {
         setCommitteeDetail('Safety team has your alert');
       } else {
         setCommitteeState('warn');
-        setCommitteeDetail('No organization — SOS goes to your guardian');
+        setCommitteeDetail('No organization safety team is linked to your account');
       }
-      const g = guardianLine();
-      setGuardianState(g.state);
-      setGuardianDetail(g.detail);
       successFeedback();
     }
     setFinished(true);
@@ -125,23 +100,21 @@ export default function EmergencyScreen() {
     setLocationState('pending');
     setAlertState('pending');
     setCommitteeState('pending');
-    setGuardianState('pending');
     setError(null);
     setFinished(false);
     setQueuedOffline(false);
     setComplaintId(null);
 
-    // Fetch guardian/org context in parallel with the send — display-only,
-    // must never delay the alert itself.
-    const contextPromise = Promise.all([
-      getMyProfile().catch(() => null),
-      listMyGuardians().catch(() => []),
-    ]);
+    // Fetch organization context without delaying the alert.
+    const contextPromise = getMyProfile().catch(() => null);
 
     const result = await sendEmergencySos((loc) => {
       setLocationStatus(loc);
       setLocationState(loc === 'active' ? 'done' : 'warn');
-    });
+    }).catch((failure: unknown) => ({
+      complaintId: null, queuedOffline: false, location: 'denied' as const,
+      error: failure instanceof Error ? failure.message : 'Could not save your alert. Please try again.',
+    }));
     setLocationStatus(result.location);
     setLocationState(result.location === 'active' ? 'done' : 'warn');
 
@@ -150,9 +123,8 @@ export default function EmergencyScreen() {
       return;
     }
 
-    const [profile, guardians] = await contextPromise;
-    const connected = guardians.filter((g) => g.status === 'ACTIVE' || g.guardian).length;
-    applyContext(profile, connected, Math.max(0, guardians.length - connected));
+    const profile = await contextPromise;
+    applyContext(profile);
 
     setQueuedOffline(result.queuedOffline);
     setComplaintId(result.complaintId);
@@ -217,7 +189,7 @@ export default function EmergencyScreen() {
   const subtitle = !finished
     ? 'Stay on this screen. We are notifying people who can help.'
     : queuedOffline
-      ? 'You are offline. The alert will send automatically when you have a connection.'
+      ? 'You are offline. Keep the app open. The alert will retry when you have a connection.'
       : error
         ? error
         : 'Stay where you are if it is safe, or move to a crowded public area.';
@@ -266,12 +238,6 @@ export default function EmergencyScreen() {
               state={committeeState}
               label={committeeState === 'pending' ? 'Notifying committee' : 'Committee'}
               detail={committeeDetail}
-            />
-            <View style={styles.stepDivider} />
-            <StatusRow
-              state={guardianState}
-              label={guardianState === 'pending' ? 'Notifying guardian' : 'Guardian'}
-              detail={guardianDetail}
             />
           </View>
 
@@ -465,6 +431,6 @@ const styles = StyleSheet.create({
   doneText: {
     fontFamily: 'Inter_600SemiBold',
     fontSize: 16,
-    color: '#E0605C',
+    color: colors.error,
   },
 });

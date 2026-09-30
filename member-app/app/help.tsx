@@ -41,7 +41,7 @@ function Row({ c }: { c: Contact }) {
   return (
     <Pressable style={styles.row} onPress={() => openContact(c)}>
       <View style={styles.rowIcon}>
-        <Icon size={16} color={colors.indigoink} />
+        <Icon size={16} color={colors.primary} />
       </View>
       <View style={styles.rowText}>
         <Text style={styles.rowLabel}>{c.label}</Text>
@@ -76,7 +76,7 @@ export default function HelpScreen() {
         />
 
         <View style={styles.reassure}>
-          <ShieldAlert size={16} color={colors.mintInk} />
+          <ShieldAlert size={16} color={colors.primaryInk} />
           <Text style={styles.reassureText}>
             Calling a helpline never affects your report or your anonymity.
           </Text>
@@ -117,14 +117,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.mintTint,
+    backgroundColor: colors.primaryTint,
     borderRadius: radius.md,
     padding: spacing.md,
     marginBottom: spacing.lg,
   },
   reassureText: {
     ...typography.caption,
-    color: colors.mintInk,
+    color: colors.primaryInk,
     flex: 1,
     lineHeight: 17,
   },
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: 'rgba(91, 110, 232, 0.1)',
+    backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },

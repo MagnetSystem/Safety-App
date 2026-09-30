@@ -1,4 +1,4 @@
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import * as bcrypt from 'bcryptjs';
 import { OrgRole, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -45,6 +45,11 @@ export class StaffService {
 
     const organization = await this.prisma.organization.findUnique({ where: { id: organizationId } });
     if (!organization) throw new NotFoundException('Organization not found');
+    if (dto.departmentIds?.length) {
+      const departmentIds = [...new Set(dto.departmentIds)];
+      const count = await this.prisma.department.count({ where: { id: { in: departmentIds }, organizationId } });
+      if (count !== departmentIds.length) throw new BadRequestException('Departments must belong to this organization');
+    }
 
     const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
     if (existing) throw new ConflictException('An account with this email already exists');
@@ -77,7 +82,7 @@ export class StaffService {
       });
     }
 
-    return this.findOne(user.orgStaff!.id);
+    return this.findOne(requester, user.orgStaff!.id);
   }
 
   async findAll(requester: AuthenticatedUser, query: QueryStaffDto): Promise<Paginated<unknown>> {
@@ -112,10 +117,17 @@ export class StaffService {
     };
   }
 
-  async findOne(id: string) {
+  async findOne(requester: AuthenticatedUser, id: string) {
     const staff = await this.prisma.orgStaff.findUnique({ where: { id }, select: SAFE_SELECT });
     if (!staff) throw new NotFoundException('Staff member not found');
+    this.assertTenant(requester, staff.organizationId);
     return staff;
+  }
+
+  private assertTenant(requester: AuthenticatedUser, organizationId: string) {
+    if (requester.role !== UserRole.SUPPORT && organizationId !== requester.organizationId) {
+      throw new ForbiddenException('Staff member belongs to a different organization');
+    }
   }
 
   /**
@@ -136,25 +148,28 @@ export class StaffService {
   }
 
   async update(requester: AuthenticatedUser, id: string, dto: UpdateStaffDto) {
-    const staff = await this.findOne(id);
+    const staff = await this.findOne(requester, id);
     this.assertCanManageTarget(requester, staff.orgRole);
     await this.prisma.orgStaff.update({ where: { id }, data: dto });
-    return this.findOne(id);
+    return this.findOne(requester, id);
   }
 
-  async updateStatus(id: string, isActive: boolean) {
+  async updateStatus(requester: AuthenticatedUser, id: string, isActive: boolean) {
     const staff = await this.prisma.orgStaff.findUnique({ where: { id } });
     if (!staff) throw new NotFoundException('Staff member not found');
+    this.assertTenant(requester, staff.organizationId);
+    this.assertCanManageTarget(requester, staff.orgRole);
     if (staff.orgRole === OrgRole.OWNER && !isActive) {
       throw new ForbiddenException('The owner account cannot be deactivated');
     }
     await this.prisma.user.update({ where: { id: staff.userId }, data: { isActive } });
-    return this.findOne(id);
+    return this.findOne(requester, id);
   }
 
   async resetPassword(requester: AuthenticatedUser, id: string, dto: ResetPasswordDto) {
     const staff = await this.prisma.orgStaff.findUnique({ where: { id } });
     if (!staff) throw new NotFoundException('Staff member not found');
+    this.assertTenant(requester, staff.organizationId);
     this.assertCanManageTarget(requester, staff.orgRole);
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
     await this.prisma.user.update({ where: { id: staff.userId }, data: { passwordHash } });

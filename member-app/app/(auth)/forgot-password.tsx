@@ -39,7 +39,7 @@ export default function ForgotPasswordScreen() {
 
         {sent ? (
           <View style={styles.doneBox}>
-            <MailCheck size={40} strokeWidth={1.5} color={colors.mintInk} />
+            <MailCheck size={40} strokeWidth={1.5} color={colors.success} />
             <Text style={styles.doneText}>{message}</Text>
             <Text style={styles.doneHint}>
               Open the link on this device — it will bring you back into the app to choose a new password.
@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
   form: { marginTop: spacing.xl, gap: spacing.lg },
   button: {
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
     borderRadius: 16,
     paddingVertical: 16,
     alignItems: 'center',
@@ -101,5 +101,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   linkBtn: { marginTop: spacing.lg },
-  linkText: { ...typography.body, fontSize: 14, color: colors.indigoink },
+  linkText: { ...typography.body, fontSize: 14, color: colors.primary },
 });

@@ -2,39 +2,43 @@ import { Platform } from 'react-native';
 
 // Single source of truth for colors, type scale, and spacing.
 export const colors = {
+  background: '#F6F8FA',
+  surface: '#FFFFFF',
+  border: '#DDE3E9',
   ink: '#20243D',
   subink: '#5B6078',
-  mutedink: '#666B80',
-  indigoink: '#6354BB',
-  mint: '#087F73',
-  mintTint: '#DDF6EB',
-  mintInk: '#115E59',
-  lavender: '#6250AD',
-  lavenderTint: '#EDE8FC',
-  amberTint: '#FFF3DD',
-  amberInk: '#A66A1F',
-  neutralTint: '#F0EFEC',
-  neutralInk: '#6B6B66',
-  frame: 'rgba(255, 255, 255, 0.7)',
+  mutedink: '#5B6078',
+  primary: '#087F73',
+  primaryTint: '#E6F4F1',
+  primaryInk: '#115E59',
+  success: '#15803D',
+  successTint: '#EAF7EE',
+  warning: '#92400E',
+  warningTint: '#FFF3DD',
+  error: '#B93836',
+  errorTint: '#FCEDEC',
+  neutralTint: '#EEF1F4',
+  neutralInk: '#5B6078',
+  frame: '#DDE3E9',
 };
 
 export const gradients = {
-  appBackground: ['#E7E2FA', '#E4F3F4', '#F9EDE9', '#EEE8FA'] as const,
-  appBackgroundLocations: [0, 0.35, 0.7, 1] as const,
-  coral: ['#DA5752', '#B93836'] as const,
+  appBackground: [colors.background, colors.background] as const,
+  appBackgroundLocations: [0, 1] as const,
+  coral: [colors.error, colors.error] as const,
   coralLocations: [0, 1] as const,
 };
 
 export const shadows = {
   phone: {
-    shadowColor: '#5B6EE8',
+    shadowColor: colors.ink,
     shadowOffset: { width: 0, height: 30 },
-    shadowOpacity: 0.35,
+    shadowOpacity: 0.12,
     shadowRadius: 70,
     elevation: 20,
   },
   soft: {
-    shadowColor: '#22232A',
+    shadowColor: colors.ink,
     shadowOffset: { width: 0, height: 10 },
     shadowOpacity: 0.07,
     shadowRadius: 30,
@@ -72,11 +76,11 @@ export const typography = {
   label: { fontFamily: 'Inter_500Medium', fontSize: 14, lineHeight: 21 },
 };
 
-// Translucent surfaces retain readable contrast over the ambient background.
+// Solid white surfaces keep text readable against the neutral page background.
 export const glassSurface = {
   ...Platform.select({ web: { backdropFilter: 'blur(22px) saturate(135%)' } }),
-  backgroundColor: 'rgba(255,255,255,0.56)',
+  backgroundColor: colors.surface,
   borderWidth: 1,
-  borderColor: 'rgba(255,255,255,0.88)',
+  borderColor: colors.border,
   overflow: 'hidden' as const,
 };

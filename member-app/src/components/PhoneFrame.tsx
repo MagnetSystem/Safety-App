@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     // Web specific shadow
     ...Platform.select({
       web: {
-        boxShadow: '0 30px 70px -30px rgba(91, 110, 232, 0.35)',
+        boxShadow: '0 30px 70px -30px rgba(32, 36, 61, 0.12)',
       } as any,
       default: shadows.phone,
     }),

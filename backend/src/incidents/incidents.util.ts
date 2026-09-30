@@ -20,6 +20,9 @@ export function maskAnonymousIncident(incident: any) {
 
   return {
     ...legacy,
+    timeline: incident.timeline?.map((row: { actorId?: string | null }) => ({ ...row, actorId: null })),
+    evidence: incident.evidence?.map((row: { uploadedById?: string | null }) => ({ ...row, uploadedById: null })),
+    messages: incident.messages?.map((row: { authorId?: string | null }) => ({ ...row, authorId: null })),
     memberId: undefined,
     member: undefined,
     studentId: null,

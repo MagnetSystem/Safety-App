@@ -13,7 +13,6 @@ import {
 import { queryKeys } from "../../lib/queryKeys";
 
 const EMPTY_FEATURES = {
-  guardianAlerts: false,
   bulkSignup: false,
   reporting: true,
   departmentsEnabled: true,
@@ -234,7 +233,6 @@ export default function OrganizationTypes() {
                   {([
                     ["reporting", "Members can file reports"],
                     ["departmentsEnabled", "Use department queues"],
-                    ["guardianAlerts", "Guardian SOS alerts"],
                     ["bulkSignup", "Bulk member import"],
                   ] as const).map(([key, label]) => (
                     <label key={key} className="flex items-center gap-2 border rounded-xl px-3 py-2">

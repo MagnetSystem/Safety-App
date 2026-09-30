@@ -13,7 +13,7 @@ import {
   resetOwnerPassword,
   type CreateOrganizationInput,
 } from "../../services/organizationsService";
-import { getIndustryCatalog, type IndustryCatalog } from "../../services/departmentsService";
+import { builtInIndustryCatalog, getIndustryCatalog } from "../../services/departmentsService";
 import { onboardClient } from "../../services/organizationTypesService";
 import type { Organization } from "../../types/organization";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
@@ -65,9 +65,10 @@ export default function Organizations() {
   const colleges = Array.isArray(data?.items) ? data.items : [];
   const error = actionError || (isError ? "Could not load organizations." : "");
 
-  const { data: types = [] } = useQuery({
+  const { data: types = builtInIndustryCatalog, isError: typesError, refetch: refetchTypes } = useQuery({
     queryKey: queryKeys.industryCatalog,
-    queryFn: () => getIndustryCatalog().catch(() => [] as IndustryCatalog[]),
+    queryFn: getIndustryCatalog,
+    placeholderData: builtInIndustryCatalog,
   });
 
   const { data: fetchedDetail, isFetching: detailLoading } = useQuery({
@@ -106,7 +107,7 @@ export default function Organizations() {
           district: form.district,
           principal: form.principal,
           phone: form.phone,
-          email: form.email,
+          email: form.email?.trim() || undefined,
           ownerName: form.ownerName,
           ownerEmail: form.ownerEmail,
           ownerPassword: form.ownerPassword,
@@ -459,6 +460,9 @@ export default function Organizations() {
                     <option key={t.id} value={t.id}>{t.label}</option>
                   ))}
                 </select>
+                {typesError && (
+                  <QueryError message="Could not load organization types from the server. Showing built-in types. Retry to load custom types." retry={refetchTypes} />
+                )}
                 <p className="text-[11px] text-slate-400 mt-1">Missing a type? Create it under Organization types first.</p>
               </div>
               <Field label="Name" required value={form.name} onChange={(v) => setForm({ ...form, name: v })} full />

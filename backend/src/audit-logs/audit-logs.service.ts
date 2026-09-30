@@ -63,6 +63,15 @@ export class AuditLogsService {
       this.prisma.auditLog.count({ where }),
     ]);
 
-    return { items, total, page, pageSize };
+    const incidentIds = items.filter((item) => item.entityType === 'Incident' && item.entityId)
+      .map((item) => item.entityId!);
+    const anonymous = await this.prisma.incident.findMany({
+      where: { id: { in: incidentIds }, isAnonymous: true }, select: { id: true },
+    });
+    const anonymousIds = new Set(anonymous.map((incident) => incident.id));
+    const safeItems = items.map((item) => item.entityType === 'Incident' && item.entityId && anonymousIds.has(item.entityId)
+      ? { ...item, actorId: null, actor: null, ipAddress: null, metadata: null }
+      : item);
+    return { items: safeItems, total, page, pageSize };
   }
 }

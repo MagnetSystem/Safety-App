@@ -1,28 +1,21 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
-import { useRouter, useLocalSearchParams } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { GlassInput, ScreenHeader } from '../../src/components/ui-kit';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, spacing, typography, shadows } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
-import { getPendingGuardianCode } from '../../src/services/pendingGuardianCode';
 import { ChevronRight, ChevronLeft, Check } from 'lucide-react-native';
 
 export default function RegisterScreen() {
   const router = useRouter();
   const { register } = useAuth();
-  const params = useLocalSearchParams<{ purpose?: string }>();
 
   const [step, setStep] = useState(1);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [joinCode, setJoinCode] = useState('');
-  // Explicit choice — inferring "guardian" from "no organization yet" was wrong, since a real
-  // member who just hasn't joined an org yet would get incorrectly treated as guardian-only.
-  // Arriving here from a guardian-invite deep link (?purpose=guardian) is itself an explicit
-  // signal, so it pre-selects Guardian instead of defaulting to Member and hoping they notice.
-  const [purpose, setPurpose] = useState<'member' | 'guardian'>(params.purpose === 'guardian' ? 'guardian' : 'member');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -38,14 +31,8 @@ export default function RegisterScreen() {
         name: name.trim(),
         email: email.trim(),
         password,
-        joinCode: purpose === 'member' ? joinCode.trim() || undefined : undefined,
-        accountPurpose: purpose,
+        joinCode: joinCode.trim() || undefined,
       });
-      const pendingGuardianCode = await getPendingGuardianCode();
-      if (pendingGuardianCode) {
-        router.replace(`/guardian/accept?code=${encodeURIComponent(pendingGuardianCode)}` as any);
-        return;
-      }
       router.replace('/(auth)/complete-profile' as any); // complete-profile itself routes onward via '/' once done
     } catch (err: any) {
       setError(err.message ?? 'Could not create your account.');
@@ -59,7 +46,7 @@ export default function RegisterScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <ScreenHeader
           title="Create account"
-          subtitle={step === 1 ? 'Step 1: Your details' : 'Step 2: Member or Guardian'}
+          subtitle={step === 1 ? 'Step 1: Your details' : 'Step 2: Organization'}
           back={step === 1 ? '/(auth)/login' : undefined}
           onBack={step === 2 ? () => setStep(1) : undefined}
         />
@@ -101,30 +88,6 @@ export default function RegisterScreen() {
 
           {step === 2 && (
             <>
-              <Text style={styles.label}>Are you joining as a Member or a Guardian?</Text>
-              <View style={styles.purposeRow}>
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: purpose === 'member' }}
-                  onPress={() => setPurpose('member')}
-                  style={[styles.purposeCard, purpose === 'member' && styles.purposeCardActive]}
-                >
-                  <Text style={[styles.purposeTitle, purpose === 'member' && styles.purposeTitleActive]}>Member</Text>
-                  <Text style={styles.purposeDesc}>You'll report incidents and can trigger Emergency SOS.</Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ checked: purpose === 'guardian' }}
-                  onPress={() => setPurpose('guardian')}
-                  style={[styles.purposeCard, purpose === 'guardian' && styles.purposeCardActive]}
-                >
-                  <Text style={[styles.purposeTitle, purpose === 'guardian' && styles.purposeTitleActive]}>Guardian</Text>
-                  <Text style={styles.purposeDesc}>You'll watch over someone else's emergency alerts only.</Text>
-                </Pressable>
-              </View>
-
-              {purpose === 'member' ? (
-                <>
                   <GlassInput
                     label="Organization join code (optional)"
                     placeholder="e.g. DEMOJOIN"
@@ -135,13 +98,6 @@ export default function RegisterScreen() {
                   <Text style={styles.noticeText}>
                     Ask your owner or admin for the join code. You can also join later from Profile.
                   </Text>
-                </>
-              ) : (
-                <Text style={styles.noticeText}>
-                  You'll accept a guardian invite code right after this (or anytime later from Profile → Who I'm watching).
-                </Text>
-              )}
-
               {error && <Text style={styles.error}>{error}</Text>}
 
               <View style={styles.buttonRow}>
@@ -150,8 +106,8 @@ export default function RegisterScreen() {
                   onPress={() => setStep(1)}
                   disabled={submitting}
                 >
-                  <ChevronLeft size={20} color={colors.indigoink} />
-                  <Text style={[styles.buttonText, { color: colors.indigoink }]}>Back</Text>
+                  <ChevronLeft size={20} color={colors.primary} />
+                  <Text style={[styles.buttonText, { color: colors.primary }]}>Back</Text>
                 </Pressable>
 
                 <Pressable
@@ -186,38 +142,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.ink,
   },
-  purposeRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    marginTop: spacing.sm,
-    marginBottom: spacing.sm,
-  },
-  purposeCard: {
-    flex: 1,
-    borderRadius: 16,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.1)',
-    backgroundColor: 'rgba(255,255,255,0.6)',
-    gap: 4,
-  },
-  purposeCardActive: {
-    borderColor: colors.indigoink,
-    backgroundColor: 'rgba(91,110,232,0.08)',
-  },
-  purposeTitle: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 15,
-    color: colors.ink,
-  },
-  purposeTitleActive: {
-    color: colors.indigoink,
-  },
-  purposeDesc: {
-    ...typography.caption,
-    color: colors.subink,
-    lineHeight: 16,
-  },
   progressContainer: {
     flexDirection: 'row',
     gap: 8,
@@ -231,7 +155,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
   },
   progressActive: {
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
   },
   form: {
     marginTop: spacing.xl,
@@ -245,13 +169,13 @@ const styles = StyleSheet.create({
   },
   error: {
     ...typography.caption,
-    color: '#C0433E',
+    color: colors.error,
     textAlign: 'center',
     marginTop: spacing.lg,
   },
   button: {
     flexDirection: 'row',
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
     borderRadius: 16,
     paddingVertical: 16,
     paddingHorizontal: 20,
@@ -268,7 +192,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     flex: 1,
-    backgroundColor: 'rgba(255,255,255,0.7)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.1)',
   },

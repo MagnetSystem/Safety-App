@@ -59,14 +59,6 @@ export class UpdateMemberProfileDto {
 
   @IsOptional()
   @IsString()
-  guardianName?: string;
-
-  @IsOptional()
-  @IsString()
-  guardianPhone?: string;
-
-  @IsOptional()
-  @IsString()
   emergencyContactName?: string;
 
   @IsOptional()

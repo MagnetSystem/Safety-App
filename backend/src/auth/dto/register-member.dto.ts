@@ -1,4 +1,4 @@
-import { IsEmail, IsIn, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
 
 export class RegisterMemberDto {
   @IsEmail()
@@ -12,7 +12,7 @@ export class RegisterMemberDto {
   @MinLength(2)
   name!: string;
 
-  /** Optional. Standalone members can use SOS + guardians without joining an org. */
+  /** Optional. Standalone members can use SOS without joining an org. */
   @IsOptional()
   @IsString()
   joinCode?: string;
@@ -21,9 +21,4 @@ export class RegisterMemberDto {
   @IsString()
   mobile?: string;
 
-  /** Explicit signup choice, not inferred from joinCode — a real member may simply not
-   *  have joined an org yet. Drives which UI (full member vs. guardian-only) the client shows. */
-  @IsOptional()
-  @IsIn(['member', 'guardian'])
-  accountPurpose?: 'member' | 'guardian';
 }

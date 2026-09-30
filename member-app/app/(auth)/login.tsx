@@ -6,7 +6,6 @@ import { Glass, GlassInput } from '../../src/components/ui-kit';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, spacing, typography, shadows } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
-import { getPendingGuardianCode } from '../../src/services/pendingGuardianCode';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -24,14 +23,6 @@ export default function LoginScreen() {
     setSubmitting(true);
     try {
       await login(email.trim(), password);
-      const pendingGuardianCode = await getPendingGuardianCode();
-      if (pendingGuardianCode) {
-        router.replace(`/guardian/accept?code=${encodeURIComponent(pendingGuardianCode)}` as any);
-        return;
-      }
-      // Let index.tsx decide the destination — it knows about profile completeness and
-      // whether this is a guardian-only (no-organization) account, which this component's
-      // stale `incomplete` return value doesn't reflect fast enough after login() resolves.
       router.replace('/');
     } catch (err: any) {
       setError(err.message ?? 'Could not sign in.');
@@ -45,7 +36,7 @@ export default function LoginScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <Glass style={styles.header}>
-          <View style={styles.brand}><ShieldCheck size={22} color={colors.mintInk} /><Text style={styles.brandText}>SAFETY PLATFORM</Text></View>
+          <View style={styles.brand}><ShieldCheck size={22} color={colors.primaryInk} /><Text style={styles.brandText}>SAFETY PLATFORM</Text></View>
           <View pointerEvents="none" style={styles.orbit} />
           <Text style={styles.title}>Your space.{'\n'}Your support.</Text>
           <Text style={styles.subtitle}>A trusted circle, a way to speak up, and help within reach.</Text>
@@ -109,12 +100,12 @@ const styles = StyleSheet.create({
   },
   header: { borderRadius: 32, padding: 26, overflow: 'hidden', gap: 18 },
   brand: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  brandText: { ...typography.label, fontSize: 11, color: colors.mintInk, letterSpacing: 1.5 },
-  orbit: { position: 'absolute', right: -85, top: 30, width: 210, height: 210, borderRadius: 105, borderWidth: 1, borderColor: 'rgba(255,255,255,0.85)' },
+  brandText: { ...typography.label, fontSize: 11, color: colors.primaryInk, letterSpacing: 1.5 },
+  orbit: { position: 'absolute', right: -85, top: 30, width: 210, height: 210, borderRadius: 105, borderWidth: 1, borderColor: colors.border },
   title: { ...typography.h1, fontSize: 37, color: colors.ink, lineHeight: 43 },
   subtitle: { ...typography.body, fontSize: 15, color: colors.subink, maxWidth: 255 },
-  tag: { alignSelf: 'flex-start', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: 'rgba(213,242,228,0.8)' },
-  tagText: { ...typography.caption, color: '#244A3A' },
+  tag: { alignSelf: 'flex-start', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: colors.primaryTint },
+  tagText: { ...typography.caption, color: colors.primaryInk },
   welcome: { ...typography.h2, color: colors.ink, marginTop: 28 },
   form: {
     marginTop: 20,
@@ -122,12 +113,12 @@ const styles = StyleSheet.create({
   },
   error: {
     ...typography.caption,
-    color: '#C0433E',
+    color: colors.error,
     textAlign: 'center',
     marginTop: spacing.sm,
   },
   button: {
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
     borderRadius: 16,
     paddingVertical: 16,
     paddingHorizontal: 20,
@@ -146,7 +137,7 @@ const styles = StyleSheet.create({
   linkText: {
     ...typography.body,
     fontSize: 13,
-    color: colors.indigoink,
+    color: colors.primary,
     textAlign: 'center',
     marginTop: spacing.xl,
   },

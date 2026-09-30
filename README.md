@@ -13,9 +13,9 @@ This repository is structureds as a **Monorepo**, housing the following core ser
   - Database Management: Prisma ORM
   - Purpose: Serves endpoints for user authentication, incident reporting, notifications, and data management.
 
-- **`/member-app`** - The Member (and Guardian) mobile app.
+- **`/member-app`** - The Member mobile app.
   - Framework: React Native / Expo
-  - Purpose: Sign up alone or join an organization, file reports, trigger Emergency SOS, and link a Guardian who is alerted only in emergencies.
+  - Purpose: Sign up alone or join an organization, file reports, and trigger Emergency SOS to alert organization security.
 
 - **`/admin-portal`** - The organization dashboard.
   - Purpose: Owners, Admins, and Staff review cases. Support (Magnet Systems) manages the platform itself.

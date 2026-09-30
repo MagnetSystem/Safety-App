@@ -10,13 +10,10 @@ import {
   Modal,
   KeyboardAvoidingView,
   Platform,
-  Share,
 } from 'react-native';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import * as Clipboard from 'expo-clipboard';
-import * as Linking from 'expo-linking';
 import {
   HeartPulse,
   Edit2,
@@ -26,14 +23,10 @@ import {
   Trash2,
   IdCard,
   Building2,
-  UserPlus,
-  Eye,
   Lock,
   Shield,
   LogOut,
   ChevronRight,
-  Copy,
-  Share2,
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, GlassInput } from '../../src/components/ui-kit';
@@ -42,15 +35,14 @@ import {
   getMyProfile, updateMyProfile, exportMyData, deleteMyAccount, joinOrganization,
 } from '../../src/services/membersService';
 import { changePassword } from '../../src/services/authService';
-import { inviteGuardian, listMyGuardians, acceptGuardianCode, revokeGuardian, listWards } from '../../src/services/guardiansService';
-import { buildProfilePatch, isValidIsoDate, valuesFromProfile, resolveMemberFields, isGuardianOnlyProfile } from '../../src/lib/profileFields';
+import { buildProfilePatch, isValidIsoDate, valuesFromProfile, resolveMemberFields } from '../../src/lib/profileFields';
 import type { ProfileFieldDef, StudentProfile } from '../../src/types';
 import { colors, radius, spacing, typography } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
-import { tapFeedback, successFeedback } from '../../src/services/haptics';
+import { tapFeedback } from '../../src/services/haptics';
 import { confirmAsync } from '../../src/utils/confirm';
 
-type ProfileSheet = 'academic' | 'medical' | 'org' | 'myGuardians' | 'watching' | 'password' | 'privacy';
+type ProfileSheet = 'academic' | 'medical' | 'org' | 'password' | 'privacy';
 
 type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
 
@@ -82,7 +74,7 @@ function MenuRow({
       onPress={onPress}
     >
       <View style={[styles.menuIcon, destructive && styles.menuIconDanger]}>
-        <Icon size={18} strokeWidth={1.8} color={destructive ? '#C0433E' : colors.indigoink} />
+        <Icon size={18} strokeWidth={1.8} color={destructive ? colors.error : colors.primary} />
       </View>
       <Text style={[styles.menuLabel, destructive && styles.deleteText]} numberOfLines={1}>
         {label}
@@ -99,72 +91,11 @@ const SHEET_TITLES: Record<ProfileSheet, string> = {
   academic: 'Role & contact details',
   medical: 'Emergency medical info',
   org: 'Organization',
-  myGuardians: 'My guardians',
-  watching: "Who I'm watching",
   password: 'Change password',
   privacy: 'Privacy & data',
 };
 
-function InviteCodeCard({ generating, code }: { generating: boolean; code: string | null }) {
-  const [copied, setCopied] = useState(false);
-  const copiedTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
-  React.useEffect(() => () => { if (copiedTimer.current) clearTimeout(copiedTimer.current); }, []);
-
-  if (!generating && !code) return null;
-
-  const handleCopy = async () => {
-    if (!code || generating) return;
-    const ok = await Clipboard.setStringAsync(code);
-    if (Platform.OS !== 'web' || ok) {
-      setCopied(true);
-      successFeedback();
-      if (copiedTimer.current) clearTimeout(copiedTimer.current);
-      copiedTimer.current = setTimeout(() => setCopied(false), 2000);
-    } else {
-      Alert.alert('Could not copy', 'Use Share instead.');
-    }
-  };
-
-  const handleShare = async () => {
-    if (!code || generating) return;
-    const link = Linking.createURL('guardian/accept', { queryParams: { code } });
-    const message = `You've been invited as a Safety app guardian. Tap to accept: ${link}\n\nOr open the app → Profile → Guardian and enter code ${code}.`;
-    try {
-      await Share.share({ message, title: 'Guardian invite code' });
-    } catch {
-      await Clipboard.setStringAsync(code);
-      setCopied(true);
-      successFeedback();
-    }
-  };
-
-  return (
-    <View style={styles.codeCard}>
-      <Text style={styles.codeLabel}>
-        {generating ? 'Generating invite code' : 'Share this one-time code'}
-      </Text>
-      <Text style={[styles.codeDigits, generating && styles.codeDigitsLive]}>{generating ? 'Preparing...' : code}</Text>
-      <Text style={styles.codeHint}>
-        {generating ? 'This only takes a moment…' : 'Your guardian enters this in their app'}
-      </Text>
-      {!generating && code ? (
-        <View style={styles.codeActions}>
-          <Pressable style={styles.codeActionBtn} onPress={handleCopy}>
-            <Copy size={16} color={colors.indigoink} />
-            <Text style={styles.codeActionText}>{copied ? 'Copied' : 'Copy'}</Text>
-          </Pressable>
-          <Pressable style={styles.codeActionBtn} onPress={handleShare}>
-            <Share2 size={16} color={colors.indigoink} />
-            <Text style={styles.codeActionText}>Share</Text>
-          </Pressable>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 const NOT_SET = 'Not set';
-
 const KNOWN_MEDICAL_KEYS = new Set(['bloodGroup', 'emergencyContactName', 'emergencyContactPhone']);
 
 const BLOOD_GROUP_FIELD: ProfileFieldDef = {
@@ -191,10 +122,7 @@ export default function ProfileScreen() {
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<ProfileSheet | null>(null);
   useFocusEffect(useCallback(() => {
-    if (section === 'guardian') {
-      setSheet('myGuardians');
-      router.setParams({ section: undefined });
-    } else if (section === 'org') {
+    if (section === 'org') {
       setSheet(section);
       router.setParams({ section: undefined });
     }
@@ -223,9 +151,6 @@ export default function ProfileScreen() {
   const [medicalValues, setMedicalValues] = useState<Record<string, string>>({});
   const setMedicalValue = (key: string, value: string) => setMedicalValues((prev) => ({ ...prev, [key]: value }));
 
-  const [guardians, setGuardians] = useState<{ id: string; status: string; guardian: { email: string } | null }[]>([]);
-  const [revokingId, setRevokingId] = useState<string | null>(null);
-  const [wards, setWards] = useState<{ id: string; member: { id: string; name: string } }[]>([]);
 
   const applyProfile = useCallback((p: StudentProfile) => {
     setProfile(p);
@@ -251,8 +176,6 @@ export default function ProfileScreen() {
       .then((p) => {
         applyProfile(p);
         setError(null);
-        listMyGuardians().then(setGuardians).catch(() => undefined);
-        listWards().then(setWards).catch(() => undefined);
       })
       .catch(() => setError('Could not load your profile.'))
       .finally(() => setLoading(false));
@@ -267,10 +190,6 @@ export default function ProfileScreen() {
   const [busy, setBusy] = useState<null | 'export' | 'delete'>(null);
   const [joinCode, setJoinCode] = useState('');
   const [joining, setJoining] = useState(false);
-  const [guardianCode, setGuardianCode] = useState<string | null>(null);
-  const [guardianCodeLinkId, setGuardianCodeLinkId] = useState<string | null>(null);
-  const [inviting, setInviting] = useState(false);
-  const [acceptCode, setAcceptCode] = useState('');
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -326,6 +245,14 @@ export default function ProfileScreen() {
     setBusy('export');
     try {
       const data = await exportMyData();
+      if (Platform.OS === 'web') {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url; link.download = `safety-platform-data-${Date.now()}.json`;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        return;
+      }
       const file = new File(Paths.cache, `safety-platform-data-${Date.now()}.json`);
       file.write(JSON.stringify(data, null, 2));
       if (await Sharing.isAvailableAsync()) {
@@ -419,68 +346,10 @@ export default function ProfileScreen() {
     }
   };
 
-  const handleInviteGuardian = async () => {
-    if (inviting) return;
-    tapFeedback();
-    setInviting(true);
-    setGuardianCode(null);
-    setGuardianCodeLinkId(null);
-    const started = Date.now();
-    try {
-      const invited = await inviteGuardian();
-      const wait = Math.max(0, 1100 - (Date.now() - started));
-      if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
-      setGuardianCode(invited.code);
-      setGuardianCodeLinkId(invited.id);
-      successFeedback();
-      listMyGuardians().then(setGuardians).catch(() => undefined);
-    } catch {
-      Alert.alert('Could not create invite', 'Please try again in a moment.');
-    } finally {
-      setInviting(false);
-    }
-  };
-
-  const handleRevokeGuardian = async (id: string, isPending: boolean) => {
-    const confirmed = await confirmAsync({
-      title: isPending ? 'Cancel this invite?' : 'Remove this guardian?',
-      message: isPending
-        ? 'The invite code will stop working.'
-        : 'They will no longer be alerted if you trigger Emergency SOS.',
-      confirmLabel: isPending ? 'Cancel invite' : 'Remove',
-      destructive: true,
-    });
-    if (!confirmed) return;
-    setRevokingId(id);
-    try {
-      await revokeGuardian(id);
-      if (id === guardianCodeLinkId) {
-        setGuardianCode(null);
-        setGuardianCodeLinkId(null);
-      }
-      await listMyGuardians().then(setGuardians);
-    } catch {
-      Alert.alert('Could not remove', 'Please try again in a moment.');
-    } finally {
-      setRevokingId(null);
-    }
-  };
-
-  const handleAcceptGuardian = async () => {
-    try {
-      await acceptGuardianCode(acceptCode.trim());
-      Alert.alert('Connected', 'You will be alerted if they trigger Emergency SOS.');
-      setAcceptCode('');
-      listMyGuardians().then(setGuardians).catch(() => undefined);
-    } catch (err: any) {
-      Alert.alert('Could not accept', err?.response?.data?.message ?? 'Invalid code.');
-    }
-  };
-
   if (loading) {
     return (
       <Screen padded>
-        <ActivityIndicator color={colors.indigoink} style={styles.loading} />
+        <ActivityIndicator color={colors.primary} style={styles.loading} />
       </Screen>
     );
   }
@@ -494,7 +363,6 @@ export default function ProfileScreen() {
     .slice(0, 2)
     .toUpperCase();
   const orgName = profile?.college?.name ?? profile?.organization?.name;
-  const isGuardianOnly = !!profile && isGuardianOnlyProfile(profile);
   const canEditSheet = sheet === 'academic' || sheet === 'medical';
   const detailsPreviewField = detailFields.find((f) => f.group === 'role' && detailValues[f.key]) ?? detailFields.find((f) => detailValues[f.key]);
   const detailsPreview = detailsPreviewField ? detailValues[detailsPreviewField.key] : undefined;
@@ -606,91 +474,6 @@ export default function ProfileScreen() {
       );
     }
 
-    if (sheet === 'myGuardians') {
-      return (
-        <>
-          <Text style={styles.medicalDesc}>
-            Invite someone you trust to watch over you. They are alerted if you send Emergency SOS.
-          </Text>
-          <View style={styles.sheetSection}>
-            <Pressable
-              style={[styles.sheetBtn, inviting && styles.sheetBtnDisabled]}
-              disabled={inviting}
-              onPress={handleInviteGuardian}
-            >
-              <Text style={styles.sheetBtnText}>
-                {inviting ? 'Generating…' : guardianCode ? 'Generate a new code' : 'Generate invite code'}
-              </Text>
-            </Pressable>
-            <InviteCodeCard generating={inviting} code={guardianCode} />
-          </View>
-          {guardians.length > 0 && (
-            <>
-              <Text style={styles.sectionLabel}>Your guardians</Text>
-              {guardians.map((g) => (
-                <View key={g.id} style={styles.guardianRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.rowLabel}>{g.status === 'PENDING' ? 'Pending' : 'Active'}</Text>
-                    <Text style={styles.rowValue}>{g.guardian?.email ?? 'Waiting to accept'}</Text>
-                  </View>
-                  <Pressable
-                    style={styles.guardianRemoveBtn}
-                    onPress={() => handleRevokeGuardian(g.id, g.status === 'PENDING')}
-                    disabled={revokingId === g.id}
-                    hitSlop={8}
-                  >
-                    {revokingId === g.id ? (
-                      <ActivityIndicator size="small" color="#C0433E" />
-                    ) : (
-                      <Trash2 size={16} color="#C0433E" />
-                    )}
-                  </Pressable>
-                </View>
-              ))}
-            </>
-          )}
-        </>
-      );
-    }
-
-    if (sheet === 'watching') {
-      return (
-        <>
-          <Text style={styles.medicalDesc}>
-            Enter a code someone shared with you to watch over them — you'll be alerted if they send Emergency SOS.
-          </Text>
-          <View style={styles.sheetSection}>
-            <GlassInput label="Guardian invite code" placeholder="CODE" value={acceptCode} onChangeText={(t) => setAcceptCode(t.toUpperCase())} autoCapitalize="characters" />
-            <Pressable style={[styles.sheetBtn, !acceptCode.trim() && styles.sheetBtnDisabled]} disabled={!acceptCode.trim()} onPress={handleAcceptGuardian}>
-              <Text style={styles.sheetBtnText}>Accept code</Text>
-            </Pressable>
-          </View>
-          {wards.length > 0 && (
-            <>
-              <Text style={styles.sectionLabel}>People you're watching</Text>
-              {wards.map((w) => (
-                <View key={w.id} style={styles.guardianRow}>
-                  <Text style={styles.rowValue}>{w.member.name}</Text>
-                </View>
-              ))}
-              <View style={styles.sheetSection}>
-                <Pressable
-                  style={[styles.privacyRow, styles.flushRow]}
-                  onPress={() => {
-                    setSheet(null);
-                    router.push('/(tabs)/wards' as any);
-                  }}
-                >
-                  <Text style={styles.privacyRowText}>View their emergency alerts</Text>
-                  <ChevronRight size={16} color={colors.mutedink} />
-                </Pressable>
-              </View>
-            </>
-          )}
-        </>
-      );
-    }
-
     if (sheet === 'password') {
       return (
         <View style={styles.sheetSection}>
@@ -732,14 +515,14 @@ export default function ProfileScreen() {
       return (
         <>
           <Pressable style={styles.privacyRow} onPress={handleExport} disabled={busy !== null}>
-            <Download size={16} color={colors.indigoink} />
+            <Download size={16} color={colors.primary} />
             <Text style={styles.privacyRowText}>
               {busy === 'export' ? 'Preparing…' : 'Export my data'}
             </Text>
           </Pressable>
           <View style={styles.divider} />
           <Pressable style={styles.privacyRow} onPress={handleDeleteAccount} disabled={busy !== null}>
-            <Trash2 size={16} color="#C0433E" />
+            <Trash2 size={16} color={colors.error} />
             <Text style={[styles.privacyRowText, styles.deleteText]}>
               {busy === 'delete' ? 'Deleting…' : 'Delete my account'}
             </Text>
@@ -778,8 +561,6 @@ export default function ProfileScreen() {
         </Glass>
         <Text style={styles.groupTitle}>Safety setup</Text>
         <Glass style={styles.menuCard}>
-          {!isGuardianOnly && (
-            <>
               <MenuRow
                 icon={HeartPulse}
                 label="Emergency medical info"
@@ -787,27 +568,11 @@ export default function ProfileScreen() {
                 onPress={() => openSheet('medical')}
               />
               <View style={styles.menuDivider} />
-            </>
-          )}
           <MenuRow
             icon={Building2}
             label="Organization"
             value={orgName ?? 'Not joined'}
             onPress={() => openSheet('org')}
-          />
-          <View style={styles.menuDivider} />
-          <MenuRow
-            icon={UserPlus}
-            label="My guardians"
-            value={guardians.some(g => g.status === 'ACTIVE') ? 'Connected' : guardians.some(g => g.status === 'PENDING') ? 'Invite pending' : 'Set up'}
-            onPress={() => openSheet('myGuardians')}
-          />
-          <View style={styles.menuDivider} />
-          <MenuRow
-            icon={Eye}
-            label="Who I'm watching"
-            value={wards.length > 0 ? `${wards.length} ${wards.length === 1 ? 'person' : 'people'}` : 'Nobody yet'}
-            onPress={() => openSheet('watching')}
           />
         </Glass>
         <Text style={styles.groupTitle}>Account & privacy</Text>
@@ -855,7 +620,7 @@ export default function ProfileScreen() {
               <View style={styles.sheetHeaderActions}>
                 {canEditSheet && !isEditing && (
                   <Pressable onPress={() => setIsEditing(true)} style={styles.editButton}>
-                    <Edit2 size={16} color={colors.indigoink} />
+                    <Edit2 size={16} color={colors.primary} />
                     <Text style={styles.editButtonText}>Edit</Text>
                   </Pressable>
                 )}
@@ -880,7 +645,7 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  groupTitle: { ...typography.h3, color: colors.mintInk, marginBottom: 10, marginTop: 12 },
+  groupTitle: { ...typography.h3, color: colors.primaryInk, marginBottom: 10, marginTop: 12 },
   scrollContent: {
     paddingBottom: spacing.xxl,
   },
@@ -896,12 +661,12 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: colors.lavenderTint,
+    backgroundColor: colors.primaryTint,
     borderRadius: radius.pill,
   },
   editButtonText: {
     ...typography.body,
-    color: colors.indigoink,
+    color: colors.primary,
     fontFamily: 'Inter_500Medium',
   },
   loading: {
@@ -909,18 +674,18 @@ const styles = StyleSheet.create({
   },
   error: {
     ...typography.caption,
-    color: '#C0433E',
+    color: colors.error,
     textAlign: 'center',
     marginBottom: spacing.md,
   },
   sheetError: {
     ...typography.caption,
-    color: '#C0433E',
+    color: colors.error,
     paddingHorizontal: spacing.lg,
     marginBottom: spacing.sm,
   },
   avatarSection: {
-    backgroundColor: 'rgba(235,231,251,0.6)',
+    backgroundColor: colors.surface,
     borderRadius: 30,
     padding: 24,
     alignItems: 'center',
@@ -930,7 +695,7 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
     borderRadius: 48,
-    backgroundColor: '#DDD5F9',
+    backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.lg,
@@ -938,7 +703,7 @@ const styles = StyleSheet.create({
   avatarInitials: {
     fontFamily: 'Inter_600SemiBold',
     fontSize: 24,
-    color: colors.indigoink,
+    color: colors.primary,
   },
   name: {
     ...typography.h1,
@@ -973,12 +738,12 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: colors.lavenderTint,
+    backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
   },
   menuIconDanger: {
-    backgroundColor: 'rgba(192, 67, 62, 0.1)',
+    backgroundColor: colors.errorTint,
   },
   menuLabel: {
     ...typography.body,
@@ -994,7 +759,7 @@ const styles = StyleSheet.create({
   },
   menuDivider: {
     height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    backgroundColor: colors.surface,
     marginLeft: 64,
   },
   modalRoot: {
@@ -1008,10 +773,10 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(34, 35, 42, 0.45)',
   },
   popup: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: colors.surface,
     borderRadius: radius.card,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.8)',
+    borderColor: colors.border,
     maxHeight: '82%',
     overflow: 'hidden',
     ...Platform.select({
@@ -1078,8 +843,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.6)',
-    backgroundColor: 'rgba(255, 255, 255, 0.55)',
+    borderColor: colors.surface,
+    backgroundColor: colors.surface,
     alignItems: 'center',
   },
   sheetBtnDisabled: {
@@ -1088,74 +853,7 @@ const styles = StyleSheet.create({
   sheetBtnText: {
     fontFamily: 'Inter_500Medium',
     fontSize: 15,
-    color: colors.indigoink,
-  },
-  codeCard: {
-    marginTop: spacing.sm,
-    marginBottom: spacing.md,
-    paddingVertical: spacing.xl,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radius.card,
-    backgroundColor: colors.lavenderTint,
-    borderWidth: 1,
-    borderColor: 'rgba(15, 118, 110, 0.16)',
-    alignItems: 'center',
-  },
-  codeLabel: {
-    ...typography.caption,
-    color: colors.mintInk,
-    marginBottom: spacing.sm,
-    textAlign: 'center',
-  },
-  codeDigits: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 28,
-    letterSpacing: 6,
-    color: colors.indigoink,
-    textAlign: 'center',
-  },
-  codeDigitsLive: {
-    fontFamily: 'Inter_500Medium',
-    letterSpacing: 5,
-    color: colors.subink,
-  },
-  codeHint: {
-    ...typography.caption,
-    color: colors.mutedink,
-    marginTop: spacing.sm,
-    textAlign: 'center',
-  },
-  codeActions: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.lg,
-    width: '100%',
-  },
-  codeActionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: radius.input,
-    backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: 'rgba(15, 118, 110, 0.16)',
-  },
-  codeActionText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 13,
-    color: colors.indigoink,
-  },
-  sectionLabel: {
-    ...typography.caption,
-    color: colors.mutedink,
-    paddingHorizontal: spacing.lg,
-    marginTop: spacing.sm,
-    marginBottom: 2,
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    color: colors.primary,
   },
   medicalDesc: {
     ...typography.caption,
@@ -1172,22 +870,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: spacing.lg,
     gap: spacing.md,
-  },
-  guardianRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 10,
-    paddingHorizontal: spacing.lg,
-    gap: spacing.md,
-  },
-  guardianRemoveBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(192, 67, 62, 0.1)',
   },
   rowLabel: {
     ...typography.caption,
@@ -1218,11 +900,11 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   deleteText: {
-    color: '#C0433E',
+    color: colors.error,
   },
   passwordOk: {
     ...typography.caption,
-    color: colors.mintInk,
+    color: colors.success,
     marginBottom: spacing.sm,
   },
   editForm: {
@@ -1245,12 +927,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cancelBtn: {
-    backgroundColor: 'rgba(255,255,255,0.7)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: 'rgba(0,0,0,0.1)',
   },
   saveBtn: {
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
   },
   actionBtnDisabled: {
     opacity: 0.5,

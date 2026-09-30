@@ -38,6 +38,27 @@ export class IncidentsService {
   ) {}
 
   async create(user: AuthenticatedUser, dto: CreateIncidentDto) {
+    const result = await this.prisma.$transaction(async () => {
+      // Serialize retries before creating or notifying, including concurrent requests.
+      if (dto.requestId) {
+        await this.prisma.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${dto.requestId}, 0))`;
+        const existing = await this.prisma.incident.findUnique({
+          where: { clientRequestId: dto.requestId }, include: DETAIL_INCLUDE,
+        });
+        if (existing) {
+          const member = await this.prisma.member.findUnique({ where: { userId: user.id }, select: { id: true } });
+          if (existing.memberId !== member?.id) throw new ForbiddenException('Request identifier is already in use');
+          return existing;
+        }
+      }
+      const incident = await this.createReport(user, dto);
+      await this.notifyOnSubmit(incident, user.id, dto.type === 'EMERGENCY');
+      return incident;
+    });
+    return maskAnonymousIncident(result);
+  }
+
+  private async createReport(user: AuthenticatedUser, dto: CreateIncidentDto) {
     const member = await this.prisma.member.findUnique({
       where: { userId: user.id },
       include: { organization: true },
@@ -63,10 +84,17 @@ export class IncidentsService {
     const departmentId = isEmergency || !settings?.features.departmentsEnabled
       ? null
       : ((dto as { departmentId?: string }).departmentId ?? member.assignedDepartmentId ?? null);
+    if (departmentId) {
+      const department = await this.prisma.department.findFirst({
+        where: { id: departmentId, organizationId: member.organizationId ?? '' }, select: { id: true },
+      });
+      if (!department) throw new BadRequestException('Department must belong to your organization');
+    }
 
     const incident = await this.prisma.incident.create({
       data: {
         code,
+        clientRequestId: dto.requestId,
         organizationId: member.organizationId,
         memberId: member.id,
         departmentId,
@@ -90,9 +118,7 @@ export class IncidentsService {
       include: DETAIL_INCLUDE,
     });
 
-    await this.notifyOnSubmit(incident, user.id, isEmergency);
-
-    return maskAnonymousIncident(incident);
+    return incident;
   }
 
   private async notifyOnSubmit(
@@ -138,38 +164,15 @@ export class IncidentsService {
       );
     }
 
-    if (isEmergency && incident.memberId) {
-      const links = await this.prisma.guardianLink.findMany({
-        where: { memberId: incident.memberId, status: 'ACTIVE', guardianUserId: { not: null } },
-        select: { guardianUserId: true },
-      });
-      const memberName = incident.isAnonymous ? 'Your linked member' : (incident.member?.name ?? 'Your linked member');
-      const locationBit =
-        incident.gpsLat != null && incident.gpsLng != null
-          ? ` Last known location: ${incident.gpsLat.toFixed(5)}, ${incident.gpsLng.toFixed(5)}.`
-          : '';
-      await this.notifications.createMany(
-        links
-          .filter((link) => link.guardianUserId)
-          .map((link) => ({
-            userId: link.guardianUserId!,
-            type: 'GUARDIAN_EMERGENCY' as const,
-            title: 'Emergency SOS',
-            body: `${memberName} triggered an emergency alert.${locationBit}`,
-            data: {
-              incidentId: incident.id,
-              gpsLat: incident.gpsLat,
-              gpsLng: incident.gpsLng,
-            },
-          })),
-      );
-    }
   }
 
   async findAll(user: AuthenticatedUser, query: QueryIncidentsDto): Promise<Paginated<unknown>> {
     const page = query.page ?? 1;
     const pageSize = query.pageSize ?? 20;
     const where: Prisma.IncidentWhereInput = {};
+    if (!([UserRole.MEMBER, UserRole.STAFF, UserRole.ADMIN, UserRole.OWNER, UserRole.SUPPORT] as UserRole[]).includes(user.role)) {
+      throw new ForbiddenException('This account cannot access incidents');
+    }
 
     if (user.role === UserRole.MEMBER) {
       let memberId = user.memberId ?? null;
@@ -179,13 +182,6 @@ export class IncidentsService {
         memberId = member.id;
       }
       where.memberId = memberId;
-    } else if (user.role === UserRole.GUARDIAN) {
-      const links = await this.prisma.guardianLink.findMany({
-        where: { guardianUserId: user.id, status: 'ACTIVE' },
-        select: { memberId: true },
-      });
-      where.memberId = { in: links.map((l) => l.memberId) };
-      where.type = 'EMERGENCY';
     } else if (user.role === UserRole.STAFF) {
       // Staff only see cases assigned to them, plus every emergency org-wide so someone
       // can respond before an admin gets to assign it. Department membership alone no
@@ -263,7 +259,9 @@ export class IncidentsService {
     });
     if (!incident) throw new NotFoundException('Incident not found');
     await this.assertAccess(user, incident);
-    return incident.timeline;
+    return incident.isAnonymous
+      ? incident.timeline.map((row) => ({ ...row, actorId: null }))
+      : incident.timeline;
   }
 
   async updateStatus(user: AuthenticatedUser, id: string, dto: UpdateIncidentStatusDto) {
@@ -364,16 +362,17 @@ export class IncidentsService {
   async listMessages(user: AuthenticatedUser, id: string) {
     const incident = await this.prisma.incident.findUnique({
       where: { id },
-      select: { organizationId: true, memberId: true, assignedToUserId: true, type: true },
+      select: { organizationId: true, memberId: true, assignedToUserId: true, type: true, isAnonymous: true },
     });
     if (!incident) throw new NotFoundException('Incident not found');
     await this.assertAccess(user, incident);
 
-    return this.prisma.incidentMessage.findMany({
+    const messages = await this.prisma.incidentMessage.findMany({
       where: { incidentId: id },
       orderBy: { createdAt: 'asc' },
       select: { id: true, body: true, authorRole: true, authorId: true, createdAt: true },
     });
+    return incident.isAnonymous ? messages.map((row) => ({ ...row, authorId: null })) : messages;
   }
 
   async addMessage(user: AuthenticatedUser, id: string, dto: CreateMessageDto) {
@@ -385,6 +384,7 @@ export class IncidentsService {
         assignedToUserId: true,
         type: true,
         code: true,
+        isAnonymous: true,
         member: { select: { userId: true } },
       },
     });
@@ -422,7 +422,7 @@ export class IncidentsService {
       });
     }
 
-    return message;
+    return incident.isAnonymous ? { ...message, authorId: null } : message;
   }
 
   private async staffRecipientIds(incident: { organizationId: string | null; assignedToUserId: string | null }) {
@@ -455,17 +455,6 @@ export class IncidentsService {
       if (incident.organizationId !== user.organizationId) {
         throw new ForbiddenException('This incident belongs to a different organization');
       }
-      return;
-    }
-
-    if (user.role === UserRole.GUARDIAN) {
-      if (incident.type !== 'EMERGENCY' || !incident.memberId) {
-        throw new ForbiddenException('Guardians are only notified of emergencies');
-      }
-      const link = await this.prisma.guardianLink.findFirst({
-        where: { guardianUserId: user.id, memberId: incident.memberId, status: 'ACTIVE' },
-      });
-      if (!link) throw new ForbiddenException('You do not have access to this incident');
       return;
     }
 

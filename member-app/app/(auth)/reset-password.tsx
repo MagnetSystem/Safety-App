@@ -43,7 +43,7 @@ export default function ResetPasswordScreen() {
           </Text>
         ) : done ? (
           <View style={styles.doneBox}>
-            <ShieldCheck size={40} strokeWidth={1.5} color={colors.mintInk} />
+            <ShieldCheck size={40} strokeWidth={1.5} color={colors.success} />
             <Text style={styles.doneText}>Your password has been updated.</Text>
             <Pressable style={styles.button} onPress={() => router.replace('/(auth)/login')}>
               <Text style={styles.buttonText}>Sign in</Text>
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
   form: { marginTop: spacing.xl, gap: spacing.lg },
   button: {
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
     borderRadius: 16,
     paddingVertical: 16,
     alignItems: 'center',
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   buttonText: { fontFamily: 'Inter_500Medium', fontSize: 15, color: '#FFFFFF' },
   error: {
     ...typography.caption,
-    color: '#C0433E',
+    color: colors.error,
     textAlign: 'center',
     marginTop: spacing.md,
     lineHeight: 18,

@@ -49,7 +49,8 @@ export class AuditLogInterceptor implements NestInterceptor {
 function safeMetadata(body: unknown) {
   if (!body || typeof body !== 'object') return undefined;
   const clone: Record<string, unknown> = { ...(body as Record<string, unknown>) };
-  delete clone.password;
-  delete clone.passwordHash;
+  for (const key of Object.keys(clone)) {
+    if (/password|secret|token/i.test(key)) delete clone[key];
+  }
   return clone;
 }

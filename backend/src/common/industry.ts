@@ -28,7 +28,6 @@ export interface CategoryDef {
 export interface OrgSettings {
   categories: string[];
   features: {
-    guardianAlerts: boolean;
     bulkSignup: boolean;
     reporting: boolean;
     departmentsEnabled: boolean;
@@ -66,8 +65,8 @@ const SHARED_EMERGENCY: ProfileFieldDef[] = [
 const EDUCATION: IndustryCatalog = {
   id: 'EDUCATION',
   label: 'Education (college / school)',
-  blurb: 'Campus safety, ragging, hostel and academic cases. Guardian alerts stay on.',
-  features: { guardianAlerts: true, bulkSignup: false, reporting: true, departmentsEnabled: true },
+  blurb: 'Campus safety, ragging, hostel and academic cases.',
+  features: { bulkSignup: false, reporting: true, departmentsEnabled: true },
   categories: [
     { key: 'PHYSICAL_RAGGING', label: 'Physical ragging' },
     { key: 'VERBAL_ABUSE', label: 'Verbal abuse' },
@@ -116,8 +115,8 @@ const EDUCATION: IndustryCatalog = {
 const CORPORATE: IndustryCatalog = {
   id: 'CORPORATE',
   label: 'IT / Corporate',
-  blurb: 'HR, safety and workplace conduct. Guardian alerts are off by default.',
-  features: { guardianAlerts: false, bulkSignup: false, reporting: true, departmentsEnabled: true },
+  blurb: 'HR, safety and workplace conduct.',
+  features: { bulkSignup: false, reporting: true, departmentsEnabled: true },
   categories: [
     { key: 'HARASSMENT', label: 'Harassment' },
     { key: 'DISCRIMINATION', label: 'Discrimination' },
@@ -157,8 +156,8 @@ const CORPORATE: IndustryCatalog = {
 const CARE_HOME: IndustryCatalog = {
   id: 'CARE_HOME',
   label: 'Care home / supported living',
-  blurb: 'Safeguarding and resident safety. Guardian alerts and bulk signup are on.',
-  features: { guardianAlerts: true, bulkSignup: true, reporting: true, departmentsEnabled: true },
+  blurb: 'Safeguarding and resident safety. Bulk signup is available.',
+  features: { bulkSignup: true, reporting: true, departmentsEnabled: true },
   categories: [
     { key: 'SAFEGUARDING', label: 'Safeguarding concern' },
     { key: 'NEGLECT', label: 'Neglect' },
@@ -202,7 +201,7 @@ const CUSTOM: IndustryCatalog = {
   id: 'CUSTOM',
   label: 'Other / custom',
   blurb: 'Configure categories, departments and profile fields yourself.',
-  features: { guardianAlerts: false, bulkSignup: false, reporting: true, departmentsEnabled: false },
+  features: { bulkSignup: false, reporting: true, departmentsEnabled: false },
   categories: [{ key: 'OTHER', label: 'Other' }],
   defaultDepartments: [],
   orgSetupFields: [
@@ -247,7 +246,6 @@ export function parseSettings(raw: unknown, industry?: string | null): OrgSettin
   return {
     categories: Array.isArray(value.categories) ? value.categories.map(String) : fallback.categories,
     features: {
-      guardianAlerts: value.features?.guardianAlerts ?? fallback.features.guardianAlerts,
       bulkSignup: value.features?.bulkSignup ?? fallback.features.bulkSignup,
       reporting: value.features?.reporting ?? fallback.features.reporting,
       departmentsEnabled: value.features?.departmentsEnabled ?? fallback.features.departmentsEnabled,

@@ -27,8 +27,8 @@ export class StaffController {
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.staffService.findOne(id);
+  findOne(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.staffService.findOne(user, id);
   }
 
   @Patch(':id')
@@ -39,14 +39,14 @@ export class StaffController {
 
   @Patch(':id/activate')
   @Audit({ action: 'STAFF_ACTIVATED', entityType: 'OrgStaff' })
-  activate(@Param('id', ParseUUIDPipe) id: string) {
-    return this.staffService.updateStatus(id, true);
+  activate(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.staffService.updateStatus(user, id, true);
   }
 
   @Patch(':id/deactivate')
   @Audit({ action: 'STAFF_DEACTIVATED', entityType: 'OrgStaff' })
-  deactivate(@Param('id', ParseUUIDPipe) id: string) {
-    return this.staffService.updateStatus(id, false);
+  deactivate(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.staffService.updateStatus(user, id, false);
   }
 
   @Patch(':id/reset-password')

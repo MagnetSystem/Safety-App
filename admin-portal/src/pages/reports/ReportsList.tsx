@@ -2,9 +2,10 @@ import QueryError from '../../components/QueryError';
 import { useDebouncedValue } from '../../hooks/useDebouncedValue';
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUpRight, Download, FolderOpen, Search, ShieldCheck, X } from "lucide-react";
 import { getReportById, getReports } from "../../services/incidentsService";
+import { getOrganizations } from "../../services/organizationsService";
 import { formatEnum, STATUS_TABS, type ComplaintStatus, type Report } from "../../types/report";
 import { queryKeys } from "../../lib/queryKeys";
 import { useAuth } from "../../context/auth";
@@ -52,6 +53,17 @@ export default function ReportsList() {
   const { role } = useAuth();
   const queryClient = useQueryClient();
   const [searchParams] = useSearchParams();
+  const isSupport = role === 'support';
+  const [selectedOrganizationId, setSelectedOrganizationId] = useState(() => searchParams.get('organizationId') ?? '');
+  const organizationsQuery = useInfiniteQuery({
+    queryKey: [...queryKeys.organizations.all, 'case-selector'],
+    queryFn: ({ pageParam }) => getOrganizations({ page: pageParam, pageSize: 100 }),
+    initialPageParam: 1,
+    getNextPageParam: last => last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    enabled: isSupport,
+  });
+  const organizations = organizationsQuery.data?.pages.flatMap(result => result.items) ?? [];
+  const organizationId = isSupport ? selectedOrganizationId || undefined : undefined;
   const [filter, setFilter] = useState<ComplaintStatus | "All">("All");
   const [search, setSearch] = useState(() => searchParams.get("q") ?? "");
   const debouncedSearch = useDebouncedValue(search.trim(), 300);
@@ -59,9 +71,11 @@ export default function ReportsList() {
   const status = filter === "All" ? undefined : filter;
   const searchParam = debouncedSearch || undefined;
   const { data, isLoading: loading, isError, isFetching, refetch } = useQuery({
-    queryKey: queryKeys.reports.list({ status, search: searchParam, page, pageSize: PAGE_SIZE }),
-    queryFn: () => getReports({ status, search: searchParam, page, pageSize: PAGE_SIZE }),
-    placeholderData: keepPreviousData,
+    queryKey: queryKeys.reports.list({ status, search: searchParam, page, pageSize: PAGE_SIZE, organizationId }),
+    queryFn: () => getReports({ status, search: searchParam, page, pageSize: PAGE_SIZE, organizationId }),
+    enabled: !isSupport || !!organizationId,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey.at(-1) === (organizationId ?? '') ? keepPreviousData(previous) : undefined,
   });
   const reports = data?.items ?? [];
   const total = data?.total ?? 0;
@@ -91,6 +105,39 @@ export default function ReportsList() {
         </button>
       </div>
 
+      {isSupport && (
+        <div className="surface-card p-4 space-y-3">
+          <label className="block text-sm font-medium">
+            Organization
+            <select
+              value={selectedOrganizationId}
+              onChange={event => { setSelectedOrganizationId(event.target.value); setPage(1); }}
+              className="mt-2 min-h-11 w-full rounded-xl border border-border bg-white px-3 text-sm"
+            >
+              <option value="">Select an organization to view cases</option>
+              {selectedOrganizationId && !organizations.some(org => org.id === selectedOrganizationId) && (
+                <option value={selectedOrganizationId}>Selected organization</option>
+              )}
+              {organizations.map(org => <option key={org.id} value={org.id}>{org.name} ({org.code})</option>)}
+            </select>
+          </label>
+          {organizationsQuery.isLoading && <p role="status" className="text-sm text-muted-foreground">Loading organizations…</p>}
+          {organizationsQuery.isError && <QueryError message="Could not load organizations." retry={() => organizationsQuery.refetch()} />}
+          {organizationsQuery.hasNextPage && (
+            <button
+              onClick={() => void organizationsQuery.fetchNextPage()}
+              disabled={organizationsQuery.isFetchingNextPage}
+              className="min-h-11 rounded-xl border border-border px-4 text-sm disabled:opacity-50"
+            >
+              {organizationsQuery.isFetchingNextPage ? 'Loading…' : 'Load more organizations'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {isSupport && !organizationId ? (
+        <p className="surface-card p-5 text-sm text-muted-foreground">Select an organization above to view its case queue.</p>
+      ) : (
       <div className="surface-card overflow-hidden">
       <div className="flex flex-col gap-4 border-b border-border p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex items-center gap-3">
@@ -195,6 +242,7 @@ export default function ReportsList() {
 
       {!loading && !isError && <div className="border-t border-border p-4"><Pagination page={page} pageSize={PAGE_SIZE} total={total} onPageChange={setPage} /></div>}
       </div>
+      )}
       <p className="flex items-center justify-center gap-2 text-center text-xs text-muted-foreground"><ShieldCheck size={14} className="shrink-0" aria-hidden="true" />Handle case information with care. Export only when needed.</p>
     </div>
   );

@@ -1,5 +1,6 @@
 import { File } from 'expo-file-system';
-import api from './api';
+import { Platform } from 'react-native';
+import api, { captureSession, sessionConfig } from './api';
 import type { EvidenceItem, EvidenceType } from '../types';
 
 export interface LocalAttachment {
@@ -27,6 +28,8 @@ export async function uploadEvidence(
   complaintId: string,
   att: LocalAttachment,
 ): Promise<EvidenceItem> {
+  const session = await captureSession();
+  const config = sessionConfig(session);
   const { data: signed } = await api.post<{
     uploadUrl: string;
     token: string;
@@ -34,17 +37,15 @@ export async function uploadEvidence(
   }>(`/incidents/${complaintId}/evidence/upload-url`, {
     fileName: att.name,
     type: att.type,
-  });
+  }, config);
 
-  const file = new File(att.uri);
-  const result = await file.upload(signed.uploadUrl, {
-    httpMethod: 'PUT',
-    headers: {
-      'x-upsert': 'true',
-      ...(att.mimeType ? { 'Content-Type': att.mimeType } : {}),
-    },
-  });
-  if (result.status >= 300) {
+  const headers = { 'x-upsert': 'true', ...(att.mimeType ? { 'Content-Type': att.mimeType } : {}) };
+  const result = Platform.OS === 'web'
+    ? await fetch(signed.uploadUrl, { method: 'PUT', headers, body: await (await fetch(att.uri)).blob() })
+    : await new File(att.uri).upload(signed.uploadUrl, {
+      httpMethod: 'PUT', headers,
+    });
+  if (result.status < 200 || result.status >= 300) {
     throw new Error(`Upload failed (${result.status})`);
   }
 
@@ -54,7 +55,7 @@ export async function uploadEvidence(
     type: att.type,
     mimeType: att.mimeType,
     sizeBytes: att.size,
-  });
+  }, config);
   return data;
 }
 

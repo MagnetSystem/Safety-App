@@ -1,4 +1,4 @@
-import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 
@@ -51,5 +51,11 @@ export class StorageService {
       throw new InternalServerErrorException('Could not create a download URL');
     }
     return data.signedUrl;
+  }
+
+  async verifyUploadedObject(path: string) {
+    const { data, error } = await this.getClient().storage.from(this.bucket).info(path);
+    if (error || !data) throw new BadRequestException('Upload is not complete or the object is unavailable');
+    return { sizeBytes: data.size ?? data.metadata?.size, mimeType: data.contentType ?? data.metadata?.mimetype };
   }
 }

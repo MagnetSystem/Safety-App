@@ -7,7 +7,6 @@ import { QueryMembersDto } from './dto/query-members.dto';
 import { UpdateMemberProfileDto } from './dto/update-member-profile.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { Paginated } from '../common/dto/pagination.dto';
-import { generateInviteCode, hashToken } from '../common/codes';
 import { isOrgOperator } from '../common/org-roles';
 
 const BCRYPT_ROUNDS = 10;
@@ -115,9 +114,14 @@ export class MembersService {
     if (!member) throw new NotFoundException('Member profile not found');
 
     const { studentNumber, assignedDepartmentId, profile, ...rest } = dto;
-    // Merge into the existing JSON blob rather than replacing it — a form only ever submits the
-    // fields it renders (e.g. just `mobile` for a guardian-only account), so a naive replace would
-    // silently wipe unrelated keys already stored there, such as `accountPurpose`.
+    if (assignedDepartmentId) {
+      const department = await this.prisma.department.findFirst({
+        where: { id: assignedDepartmentId, organizationId: member.organizationId ?? '' },
+        select: { id: true },
+      });
+      if (!department) throw new BadRequestException('Department must belong to your organization');
+    }
+    // Preserve existing profile answers when saving only a subset of fields.
     const existingProfile = (member.profile && typeof member.profile === 'object' ? member.profile : {}) as object;
     return this.prisma.member.update({
       where: { userId },
@@ -192,13 +196,13 @@ export class MembersService {
     const member = await this.prisma.member.findUnique({ where: { userId } });
     if (!member) throw new NotFoundException('Member profile not found');
 
-    await this.prisma.$transaction([
-      this.prisma.incident.updateMany({
+    await this.prisma.$transaction(async (tx) => {
+      await tx.incident.updateMany({
         where: { memberId: member.id },
         data: { memberId: null },
-      }),
-      this.prisma.user.delete({ where: { id: userId } }),
-    ]);
+      });
+      await tx.user.delete({ where: { id: userId } });
+    });
 
     return { success: true };
   }
@@ -214,13 +218,13 @@ export class MembersService {
 
   async bulkImport(
     requester: AuthenticatedUser,
-    rows: { name: string; email: string; memberNumber?: string; guardianName?: string; guardianEmail?: string }[],
+    rows: { name: string; email: string; memberNumber?: string }[],
   ) {
     if (!requester.organizationId) throw new ForbiddenException('Organization is required');
     if (rows.length === 0) throw new BadRequestException('No rows to import');
     if (rows.length > 500) throw new BadRequestException('Import is limited to 500 rows at a time');
 
-    const created: { email: string; temporaryPassword: string; guardianInviteCode?: string }[] = [];
+    const created: { email: string; temporaryPassword: string }[] = [];
     const errors: { email: string; error: string }[] = [];
 
     for (const row of rows) {
@@ -230,7 +234,7 @@ export class MembersService {
         const temporaryPassword = `Tmp-${Math.random().toString(36).slice(2, 10)}A1`;
         const passwordHash = await bcrypt.hash(temporaryPassword, BCRYPT_ROUNDS);
 
-        const user = await this.prisma.user.create({
+        await this.prisma.user.create({
           data: {
             email: row.email,
             passwordHash,
@@ -240,28 +244,13 @@ export class MembersService {
                 name: row.name,
                 organizationId: requester.organizationId,
                 memberNumber: row.memberNumber,
-                guardianName: row.guardianName,
               },
             },
           },
           include: { member: true },
         });
 
-        let guardianInviteCode: string | undefined;
-        if (row.guardianEmail || row.guardianName) {
-          const raw = generateInviteCode();
-          await this.prisma.guardianLink.create({
-            data: {
-              memberId: user.member!.id,
-              inviteCodeHash: hashToken(raw),
-              inviteCodeExpiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-              status: 'PENDING',
-            },
-          });
-          guardianInviteCode = raw;
-        }
-
-        created.push({ email: row.email, temporaryPassword, guardianInviteCode });
+        created.push({ email: row.email, temporaryPassword });
       } catch (err) {
         errors.push({ email: row.email, error: err instanceof Error ? err.message : 'Failed' });
       }

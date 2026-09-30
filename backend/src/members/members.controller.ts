@@ -27,13 +27,6 @@ class BulkMemberRowDto {
   @IsString()
   memberNumber?: string;
 
-  @IsOptional()
-  @IsString()
-  guardianName?: string;
-
-  @IsOptional()
-  @IsEmail()
-  guardianEmail?: string;
 }
 
 class BulkImportDto {

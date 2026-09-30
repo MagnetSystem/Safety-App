@@ -12,28 +12,27 @@ export function Glass({ children, style }: { children: React.ReactNode, style?: 
 
 export function LoadingCards() {
   return <View accessibilityLabel="Loading content" accessibilityRole="progressbar" style={{ gap: 12 }}>
-    {[0, 1, 2].map(i => <View key={i} style={{ padding: 20, borderRadius: 20, backgroundColor: 'rgba(255,255,255,0.6)', gap: 12 }}>
-      <View style={{ width: '55%', height: 16, borderRadius: 8, backgroundColor: '#E4EEEB' }} />
-      <View style={{ width: '80%', height: 12, borderRadius: 6, backgroundColor: '#EDF3F1' }} />
+    {[0, 1, 2].map(i => <View key={i} style={{ padding: 20, borderRadius: 20, backgroundColor: colors.surface, gap: 12 }}>
+      <View style={{ width: '55%', height: 16, borderRadius: 8, backgroundColor: colors.border }} />
+      <View style={{ width: '80%', height: 12, borderRadius: 6, backgroundColor: colors.neutralTint }} />
     </View>)}
   </View>;
 }
 
 export function EmptyState({ title, message, onRetry }: { title: string; message: string; onRetry?: () => void }) {
   return <Glass style={{ alignItems: 'center', padding: 24, gap: 12 }}>
-    <View style={{ width: 56, height: 56, borderRadius: 20, backgroundColor: colors.mintTint, alignItems: 'center', justifyContent: 'center' }}><HeartHandshake size={28} color={colors.mintInk} /></View>
+    <View style={{ width: 56, height: 56, borderRadius: 20, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' }}><HeartHandshake size={28} color={colors.primaryInk} /></View>
     <Text style={{ ...typography.h3, color: colors.ink, textAlign: 'center' }}>{title}</Text>
     <Text style={{ ...typography.body, color: colors.subink, textAlign: 'center' }}>{message}</Text>
-    {onRetry && <Pressable accessibilityRole="button" onPress={onRetry} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 24, borderRadius: 14, backgroundColor: colors.mintTint }}><Text style={{ ...typography.label, color: colors.mintInk }}>Try again</Text></Pressable>}
+    {onRetry && <Pressable accessibilityRole="button" onPress={onRetry} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 24, borderRadius: 14, backgroundColor: colors.primaryTint }}><Text style={{ ...typography.label, color: colors.primaryInk }}>Try again</Text></Pressable>}
   </Glass>;
 }
 
 export function StatusPill({ status }: { status: ComplaintStatus }) {
   const isResolved = status === 'RESOLVED';
   const isClosed = status === 'CLOSED';
-  const needsInfo = status === 'MORE_INFO_REQUESTED';
-  const bg = isResolved ? colors.mintTint : isClosed ? colors.neutralTint : needsInfo ? colors.amberTint : colors.lavenderTint;
-  const color = isResolved ? colors.mintInk : isClosed ? colors.neutralInk : needsInfo ? colors.amberInk : colors.lavender;
+  const bg = isResolved ? colors.successTint : isClosed ? colors.neutralTint : colors.warningTint;
+  const color = isResolved ? colors.success : isClosed ? colors.neutralInk : colors.warning;
 
   return (
     <View style={[styles.statusPill, { backgroundColor: bg, maxWidth: '100%' }]}>
@@ -56,7 +55,7 @@ export function ScreenHeader({ title, subtitle, back, onBack }: { title: string,
             if (back) router.replace(back as any);
           }}
         >
-          <ChevronLeft size={16} color={colors.indigoink} />
+          <ChevronLeft size={16} color={colors.primary} />
           <Text style={styles.backText}>Back</Text>
         </Pressable>
       )}
@@ -104,19 +103,19 @@ const styles = StyleSheet.create({
     ...glassSurface,
 
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.88)',
+    borderColor: colors.border,
     borderRadius: radius.card,
     padding: spacing.lg,
     ...Platform.select({
       web: {
-        boxShadow: '0 8px 28px -14px rgba(102, 93, 154, 0.22), inset 0 1px 0 rgba(255,255,255,0.9)',
+        boxShadow: '0 8px 28px -14px rgba(32, 36, 61, 0.08), inset 0 1px 0 rgba(255,255,255,0.9)',
       } as any,
     }),
   },
   glassNative: {
-    backgroundColor: 'rgba(255,255,255,0.6)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.88)',
+    borderColor: colors.border,
     borderRadius: radius.card,
     padding: spacing.lg,
     overflow: 'hidden',
@@ -149,7 +148,7 @@ const styles = StyleSheet.create({
   backText: {
     ...typography.body,
     fontSize: 14,
-    color: colors.indigoink,
+    color: colors.primary,
     marginLeft: 4,
   },
   title: {
@@ -172,10 +171,10 @@ const styles = StyleSheet.create({
   },
   glassInputWeb: {
     minHeight: 52,
-    backgroundColor: 'rgba(255,255,255,0.6)',
+    backgroundColor: colors.surface,
     backdropFilter: 'blur(20px)',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.88)',
+    borderColor: colors.border,
     borderRadius: radius.input,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -185,14 +184,14 @@ const styles = StyleSheet.create({
     outlineStyle: 'none',
   } as any,
   glassInputNative: {
-    backgroundColor: 'rgba(255,255,255,0.6)',
+    backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.88)',
+    borderColor: colors.border,
     borderRadius: radius.input,
     overflow: 'hidden',
   },
   glassInputFocused: {
-    borderColor: colors.mint,
+    borderColor: colors.primary,
   },
   nativeInput: {
     minHeight: 52,

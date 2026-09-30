@@ -146,15 +146,15 @@ export function SOSButton({ onArmed, dark = false }: { onArmed: () => void; dark
   return (
     <View style={styles.wrap}>
       <View style={styles.sosContainer}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sosRing, { backgroundColor: '#e05c5c' }, ringStyle(wave1)]} />
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sosRing, { backgroundColor: '#e05c5c' }, ringStyle(wave2)]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sosRing, { backgroundColor: colors.error }, ringStyle(wave1)]} />
+        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sosRing, { backgroundColor: colors.error }, ringStyle(wave2)]} />
 
         <Svg width={SIZE} height={SIZE} style={styles.progressSvg}>
           <Circle
             cx={SIZE / 2}
             cy={SIZE / 2}
             r={RADIUS}
-            stroke="rgba(224, 96, 92, 0.22)"
+            stroke="rgba(185, 56, 54, 0.22)"
             strokeWidth={STROKE}
             fill="none"
           />
@@ -226,7 +226,7 @@ const styles = StyleSheet.create({
     height: BUTTON,
     borderRadius: BUTTON / 2,
     overflow: 'hidden',
-    shadowColor: '#E0605C',
+    shadowColor: colors.error,
     shadowOffset: { width: 0, height: 18 },
     shadowOpacity: 0.18,
     shadowRadius: 40,
@@ -255,7 +255,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   holdHintActive: {
-    color: '#E0605C',
+    color: colors.error,
     fontFamily: 'Inter_500Medium',
   },
 });

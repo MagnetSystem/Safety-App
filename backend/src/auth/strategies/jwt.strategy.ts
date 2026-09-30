@@ -6,11 +6,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 import { effectiveOrgUserRole } from '../../common/org-roles';
 import type { AuthenticatedUser, JwtPayload } from '../types/jwt-payload.interface';
 
-const SESSION_TTL_MS = 30_000;
-
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
-  private readonly sessionCache = new Map<string, { user: AuthenticatedUser; expiresAt: number }>();
 
   constructor(
     configService: ConfigService,
@@ -24,17 +21,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload): Promise<AuthenticatedUser> {
-    const organizationId = payload.organizationId ?? payload.collegeId ?? null;
-    const cacheKey = `${payload.sub}:${organizationId ?? ''}`;
-    const cached = this.sessionCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
-      return {
-        ...cached.user,
-        memberId: payload.memberId ?? null,
-        orgStaffId: payload.orgStaffId ?? null,
-      };
-    }
-
     const row = await this.prisma.bypassRls(() =>
       this.prisma.user.findUnique({
         where: { id: payload.sub },
@@ -43,16 +29,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
           email: true,
           role: true,
           isActive: true,
-          orgStaff: { select: { orgRole: true, organization: { select: { id: true, status: true } } } },
-          member: { select: { organization: { select: { id: true, status: true } } } },
+          orgStaff: { select: { id: true, orgRole: true, organization: { select: { id: true, status: true } } } },
+          member: { select: { id: true, organization: { select: { id: true, status: true } } } },
         },
       }),
     );
     if (!row || !row.isActive) {
-      this.sessionCache.delete(cacheKey);
       throw new UnauthorizedException('Account no longer active');
     }
 
+    const membership = row.member?.organization ?? row.orgStaff?.organization;
+    const organizationId = row.role === 'SUPPORT'
+      ? payload.organizationId ?? payload.collegeId ?? null
+      : membership?.id ?? null;
     if (organizationId) {
       const org =
         row.orgStaff?.organization?.id === organizationId
@@ -66,7 +55,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
                 }),
               );
       if (!org || org.status !== 'ACTIVE') {
-        this.sessionCache.delete(cacheKey);
         throw new UnauthorizedException('Organization account has been suspended');
       }
     }
@@ -77,16 +65,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       role: effectiveOrgUserRole(row.role, row.orgStaff?.orgRole),
       organizationId,
       collegeId: organizationId,
-      memberId: payload.memberId ?? null,
-      orgStaffId: payload.orgStaffId ?? null,
+      memberId: row.member?.id ?? null,
+      orgStaffId: row.orgStaff?.id ?? null,
     };
-    this.sessionCache.set(cacheKey, { user, expiresAt: Date.now() + SESSION_TTL_MS });
-    if (this.sessionCache.size > 2_000) {
-      const now = Date.now();
-      for (const [key, value] of this.sessionCache) {
-        if (value.expiresAt <= now) this.sessionCache.delete(key);
-      }
-    }
     return user;
   }
 }

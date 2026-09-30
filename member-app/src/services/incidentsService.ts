@@ -1,4 +1,5 @@
 import api from './api';
+import type { AxiosRequestConfig } from 'axios';
 import type { Report, ReportType, IncidentCategoryEnum } from '../types';
 
 interface Paginated<T> {
@@ -24,6 +25,7 @@ export const getReportById = async (id: string) => {
 };
 
 export interface CreateComplaintInput {
+  requestId?: string;
   type: ReportType;
   category: IncidentCategoryEnum;
   description: string;
@@ -37,11 +39,12 @@ export interface CreateComplaintInput {
   deviceInfo?: string;
 }
 
-export const createComplaint = async (input: CreateComplaintInput) => {
-  const { data } = await api.post<Report>('/incidents', input);
+export const createComplaint = async (input: CreateComplaintInput, config?: AxiosRequestConfig) => {
+  const { data } = await api.post<Report>('/incidents', input, config);
   return data;
 };
 
+// Include the retired role only to render existing message history.
 export type MessageAuthorRole = 'MEMBER' | 'GUARDIAN' | 'STAFF' | 'ADMIN' | 'OWNER' | 'SUPPORT';
 
 export interface ComplaintMessage {

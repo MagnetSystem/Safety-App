@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
-import api from './api';
+import api, { captureSession, isCurrentSession, sessionConfig } from './api';
 import { getItem, setItem, deleteItem } from './storage';
 
 const TOKEN_KEY = 'expoPushToken';
@@ -49,17 +49,15 @@ export async function registerForPush(): Promise<void> {
     }
     if (status !== 'granted') return;
 
+    const session = await captureSession();
     const pid = projectId();
     if (!pid) return;
 
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId: pid });
     if (!token) return;
 
-    const stored = await getItem(TOKEN_KEY);
-    if (stored === token) return; // already registered this device
-
-    await api.post('/notifications/push-token', { token, platform: Platform.OS });
-    await setItem(TOKEN_KEY, token);
+    await api.post('/notifications/push-token', { token, platform: Platform.OS }, sessionConfig(session));
+    if (isCurrentSession(session)) await setItem(TOKEN_KEY, token);
   } catch {
     // best-effort — never block sign-in on push setup
   }
@@ -70,10 +68,12 @@ export async function unregisterPush(): Promise<void> {
   try {
     const token = await getItem(TOKEN_KEY);
     if (token) {
-      await api.delete('/notifications/push-token', { data: { token } });
-      await deleteItem(TOKEN_KEY);
+      const session = await captureSession();
+      await api.delete('/notifications/push-token', { ...sessionConfig(session), data: { token } });
     }
   } catch {
-    // ignore
+    // Server ownership will be reassigned on the next sign-in.
+  } finally {
+    await deleteItem(TOKEN_KEY);
   }
 }

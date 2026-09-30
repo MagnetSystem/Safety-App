@@ -6,6 +6,10 @@ import { ReportType } from '@prisma/client';
 const CREATABLE_REPORT_TYPES = [ReportType.NORMAL, ReportType.EMERGENCY] as const;
 
 export class CreateIncidentDto {
+  @IsOptional()
+  @IsUUID()
+  requestId?: string;
+
   @IsIn(CREATABLE_REPORT_TYPES)
   type!: ReportType;
 

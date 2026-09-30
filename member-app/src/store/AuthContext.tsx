@@ -1,12 +1,13 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useRouter, useSegments } from 'expo-router';
-import { getItem, setItem, deleteItem } from '../services/storage';
-import { setAuthFailureHandler } from '../services/api';
+import { getItem, setItem } from '../services/storage';
+import { clearSessionTokens, replaceSessionTokens, captureSession, isCurrentSession, isTransientError, setActiveSession, setAuthFailureHandler } from '../services/api';
+import { AppState } from 'react-native';
 import { flushSos } from '../services/pendingSos';
 import { registerForPush, unregisterPush } from '../services/push';
 import { login as loginRequest, registerStudent as registerRequest, getMe, RegisterStudentInput } from '../services/authService';
 import { getMyProfile } from '../services/membersService';
-import { isProfileComplete, isGuardianOnlyProfile } from '../lib/profileFields';
+import { isProfileComplete } from '../lib/profileFields';
 
 interface SessionUser {
   id: string;
@@ -21,9 +22,6 @@ interface AuthContextValue {
   isLoading: boolean;
   isAuthenticated: boolean;
   profileIncomplete: boolean;
-  /** True only when the account explicitly signed up as a Guardian (not merely "has no
-   *  organization yet" — a real member without an org would be wrongly treated as guardian-only). */
-  isGuardianOnly: boolean;
   error: string | null;
   login: (email: string, password: string) => Promise<boolean>;
   register: (input: RegisterStudentInput) => Promise<boolean>;
@@ -41,26 +39,38 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [profileIncomplete, setProfileIncomplete] = useState(true);
-  const [isGuardianOnly, setIsGuardianOnly] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const router = useRouter();
   const segments = useSegments();
 
-  // Fails safe: if the profile can't be checked (network hiccup, cold token),
-  // treat it as incomplete rather than silently letting the member skip it.
-  const checkProfileStatus = useCallback(async (): Promise<{ incomplete: boolean; guardianOnly: boolean }> => {
+  // Cached completion only controls offline navigation; the server still authorizes requests.
+  const checkProfileStatus = useCallback(async (): Promise<{ incomplete: boolean }> => {
+    const session = await captureSession();
     try {
       const profile = await getMyProfile();
-      return { incomplete: !isProfileComplete(profile), guardianOnly: isGuardianOnlyProfile(profile) };
-    } catch {
-      return { incomplete: true, guardianOnly: false };
+      if (!isCurrentSession(session)) throw new Error('Session changed');
+      const incomplete = !isProfileComplete(profile);
+      const cached = await getItem('cachedSession');
+      if (cached && isCurrentSession(session)) {
+        const data = JSON.parse(cached);
+        if (data.user?.id === session.userId) await setItem('cachedSession', JSON.stringify({ ...data, profileIncomplete: incomplete }));
+      }
+      return { incomplete };
+    } catch (failure) {
+      if (isTransientError(failure) && isCurrentSession(session)) {
+        const cached = await getItem('cachedSession');
+        if (cached) {
+          const data = JSON.parse(cached);
+          if (data.user?.id === session.userId) return { incomplete: data.profileIncomplete !== false };
+        }
+      }
+      return { incomplete: true };
     }
   }, []);
 
   const refreshProfileStatus = useCallback(async () => {
-    const { incomplete, guardianOnly } = await checkProfileStatus();
+    const { incomplete } = await checkProfileStatus();
     setProfileIncomplete(incomplete);
-    setIsGuardianOnly(guardianOnly);
   }, [checkProfileStatus]);
 
   // When the axios layer detects a dead session (refresh failed / account
@@ -78,62 +88,79 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (isLoading) return;
     const inAuthGroup = segments[0] === '(auth)';
-    // The guardian accept screen has to work with no session at all (a deep link can be the
-    // very first thing someone opens) and handles its own routing once it's done, so it's
-    // exempt from both guards here.
-    const inGuardianAccept = segments[0] === 'guardian';
-    if (!user && !inAuthGroup && !inGuardianAccept) {
+    if (!user && !inAuthGroup) {
       router.replace('/(auth)/login');
-    } else if (user && profileIncomplete && !inAuthGroup && !inGuardianAccept) {
+    } else if (user && profileIncomplete && !inAuthGroup) {
       router.replace('/(auth)/complete-profile');
     }
-  }, [user, profileIncomplete, segments, isLoading]);
+  }, [user, profileIncomplete, segments, isLoading, router]);
 
-  // Once signed in, flush any offline SOS alerts and register for push.
+  // Foreground polling works in Expo Go as well as native builds; paused in the background.
   useEffect(() => {
-    if (user) {
-      flushSos().catch(() => {});
-      registerForPush().catch(() => {});
-    }
-  }, [user?.id]);
+    if (!user) return;
+    let stopped = false;
+    let busy = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let delay = 10_000;
+    const tick = async () => {
+      if (stopped || busy || AppState.currentState === 'background') return;
+      busy = true;
+      try {
+        await flushSos();
+        delay = 10_000;
+      } catch { delay = Math.min(delay * 2, 60_000); }
+      finally {
+        busy = false;
+        if (!stopped) { clearTimeout(timer); timer = setTimeout(() => void tick(), delay); }
+      }
+    };
+    void tick();
+    void registerForPush();
+    const sub = AppState.addEventListener('change', state => { if (state === 'active') void tick(); });
+    const online = () => void tick();
+    if (typeof window !== 'undefined') window.addEventListener('online', online);
+    return () => {
+      stopped = true; clearTimeout(timer); sub.remove();
+      if (typeof window !== 'undefined') window.removeEventListener('online', online);
+    };
+  }, [user]);
 
   useEffect(() => {
     (async () => {
-      const token = await getItem('accessToken');
-      if (!token) {
-        setIsLoading(false);
-        return;
-      }
       try {
+        const token = await getItem('accessToken');
+        if (!token) return;
+        const cached = await getItem('cachedSession');
+        if (cached) {
+          const session = JSON.parse(cached);
+          if (session.user?.id) {
+            setActiveSession(session.user.id);
+            setUser(session.user);
+            setProfileIncomplete(session.profileIncomplete !== false);
+          }
+        }
         const me = await getMe();
-        const organizationId =
-          me.member?.organizationId ??
-          me.student?.collegeId ??
-          me.orgStaff?.organizationId ??
-          me.collegeAdmin?.collegeId ??
-          null;
-        setUser({
-          id: me.id,
-          email: me.email,
-          role: me.role,
-          organizationId,
-          collegeId: organizationId,
-        });
-        const { incomplete, guardianOnly } = await checkProfileStatus();
+        const organizationId = me.member?.organizationId ?? me.student?.collegeId ?? me.orgStaff?.organizationId ?? me.collegeAdmin?.collegeId ?? null;
+        const restored = { id: me.id, email: me.email, role: me.role, organizationId, collegeId: organizationId };
+        setActiveSession(me.id);
+        setUser(restored);
+        const previous = cached ? JSON.parse(cached) : null;
+        await setItem('cachedSession', JSON.stringify({ user: restored, profileIncomplete: previous?.user?.id === me.id ? previous.profileIncomplete : true }));
+        const { incomplete } = await checkProfileStatus();
         setProfileIncomplete(incomplete);
-        setIsGuardianOnly(guardianOnly);
-      } catch {
-        await deleteItem('accessToken');
-        await deleteItem('refreshToken');
-      } finally {
-        setIsLoading(false);
-      }
+      } catch (failure) {
+        // Offline state grants no server authorization: all submissions still need a valid JWT.
+        if (!isTransientError(failure)) {
+          setUser(null);
+          await clearSessionTokens();
+        }
+      } finally { setIsLoading(false); }
     })();
-  }, []);
+  }, [checkProfileStatus]);
 
   const persistSession = useCallback(async (data: { accessToken: string; refreshToken: string; user: SessionUser }) => {
-    await setItem('accessToken', data.accessToken);
-    await setItem('refreshToken', data.refreshToken);
+    await replaceSessionTokens(data.user.id, data.accessToken, data.refreshToken);
+    await setItem('cachedSession', JSON.stringify({ user: data.user, profileIncomplete: true }));
     setUser(data.user);
   }, []);
 
@@ -142,9 +169,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const data = await loginRequest(email, password);
       await persistSession(data);
-      const { incomplete, guardianOnly } = await checkProfileStatus();
+      const { incomplete } = await checkProfileStatus();
       setProfileIncomplete(incomplete);
-      setIsGuardianOnly(guardianOnly);
       return incomplete;
     } catch (err) {
       const message = extractErrorMessage(err, 'Could not sign in. Check your email and password.');
@@ -158,9 +184,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const data = await registerRequest(input);
       await persistSession(data);
-      const { incomplete, guardianOnly } = await checkProfileStatus();
+      const { incomplete } = await checkProfileStatus();
       setProfileIncomplete(incomplete);
-      setIsGuardianOnly(guardianOnly);
       return incomplete;
     } catch (err) {
       const message = extractErrorMessage(err, 'Could not create your account.');
@@ -171,16 +196,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(async () => {
     await unregisterPush(); // needs the still-valid token to make the authed call
-    await deleteItem('accessToken');
-    await deleteItem('refreshToken');
+    await clearSessionTokens();
     setUser(null);
     setProfileIncomplete(true);
-    setIsGuardianOnly(false);
   }, []);
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, isAuthenticated: !!user, profileIncomplete, isGuardianOnly, error, login, register, logout, refreshProfileStatus }}
+      value={{ user, isLoading, isAuthenticated: !!user, profileIncomplete, error, login, register, logout, refreshProfileStatus }}
     >
       {children}
     </AuthContext.Provider>

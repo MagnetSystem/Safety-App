@@ -62,7 +62,7 @@ export default function ReportsScreen() {
         keyExtractor={(r) => r.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.indigoink} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} />}
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
         ListHeaderComponent={
@@ -79,15 +79,15 @@ export default function ReportsScreen() {
           )
         }
         ListFooterComponent={
-          loadingMore ? <ActivityIndicator color={colors.indigoink} style={styles.footerLoading} /> : null
+          loadingMore ? <ActivityIndicator color={colors.primary} style={styles.footerLoading} /> : null
         }
         renderItem={({ item: r }) => (
           <Pressable accessibilityRole="button" onPress={() => router.push(`/reports/${r.id}`)} style={styles.cardWrap}>
             <Glass style={styles.card}>
               <View style={styles.content}>
                 <View style={styles.info}>
-                  <View style={[styles.typeBadge, { backgroundColor: r.type === 'ANONYMOUS' ? colors.lavenderTint : colors.mintTint }]}>
-                    <Text style={[styles.typeText, { color: r.type === 'ANONYMOUS' ? colors.lavender : colors.mintInk }]}>
+                  <View style={[styles.typeBadge, { backgroundColor: r.type === 'ANONYMOUS' ? colors.primaryTint : colors.primaryTint }]}>
+                    <Text style={[styles.typeText, { color: r.type === 'ANONYMOUS' ? colors.primary : colors.primaryInk }]}>
                       {r.type === 'ANONYMOUS' ? 'Anonymous' : r.type === 'EMERGENCY' ? 'Emergency' : 'Named report'}
                     </Text>
                   </View>

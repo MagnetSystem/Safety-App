@@ -4,8 +4,8 @@ export const queryKeys = {
 
   reports: {
     all: ["reports"] as const,
-    list: (params: { status?: string; search?: string; page?: number; pageSize?: number; assignedToUserId?: string } = {}) =>
-      ["reports", "list", params.status ?? "all", params.search ?? "", params.page ?? 1, params.pageSize ?? 20, params.assignedToUserId ?? ""] as const,
+    list: (params: { status?: string; search?: string; page?: number; pageSize?: number; assignedToUserId?: string; organizationId?: string } = {}) =>
+      ["reports", "list", params.status ?? "all", params.search ?? "", params.page ?? 1, params.pageSize ?? 20, params.assignedToUserId ?? "", params.organizationId ?? ""] as const,
     detail: (id: string) => ["reports", "detail", id] as const,
     evidence: (id: string) => ["reports", "evidence", id] as const,
     messages: (id: string) => ["reports", "messages", id] as const,

@@ -99,7 +99,7 @@ export default function Onboarding() {
             </div>
             <div className="text-center">
               <h2 className="text-xl font-semibold">Share the join code</h2>
-              <p className="text-sm text-slate-500 mt-2">Members enter this in the app. Guardians are invited separately, and only see emergencies.</p>
+              <p className="text-sm text-slate-500 mt-2">Members enter this in the app.</p>
             </div>
             <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-slate-950 text-white font-mono text-lg tracking-[0.3em]">
               {joinCode || "--------"}
@@ -113,7 +113,7 @@ export default function Onboarding() {
             <ul className="text-sm text-slate-600 space-y-2">
               <li className="flex gap-2"><Check size={14} className="mt-0.5 text-teal-600" /> Add departments if your team is large enough to split the queue</li>
               <li className="flex gap-2"><Check size={14} className="mt-0.5 text-teal-600" /> Invite admins, then staff — you can handle cases yourself until then</li>
-              <li className="flex gap-2"><Check size={14} className="mt-0.5 text-teal-600" /> Emergencies alert org security and the linked guardian at the same time</li>
+              <li className="flex gap-2"><Check size={14} className="mt-0.5 text-teal-600" /> Emergencies alert organization security</li>
             </ul>
             <button onClick={handleFinish} className="w-full py-3 rounded-xl bg-teal-600 text-white font-medium">
               Go to dashboard

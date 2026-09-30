@@ -92,7 +92,7 @@ export default function ReportDetailScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.indigoink} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} />}
       >
         <ScreenHeader
           title={categoryLabel(report.category)}
@@ -103,8 +103,8 @@ export default function ReportDetailScreen() {
         {error && <EmptyState title="Something needs another try" message={error} onRetry={() => load(true)} />}
         <View style={styles.badgesRow}>
           <StatusPill status={report.status} />
-          <View style={[styles.typeBadge, { backgroundColor: report.type === 'ANONYMOUS' ? colors.lavenderTint : colors.mintTint }]}>
-            <Text style={[styles.typeText, { color: report.type === 'ANONYMOUS' ? colors.lavender : colors.mintInk }]}>
+          <View style={[styles.typeBadge, { backgroundColor: report.type === 'ANONYMOUS' ? colors.primaryTint : colors.primaryTint }]}>
+            <Text style={[styles.typeText, { color: report.type === 'ANONYMOUS' ? colors.primary : colors.primaryInk }]}>
               {report.type === 'ANONYMOUS' ? 'Anonymous' : report.type === 'EMERGENCY' ? 'Emergency' : 'Normal'}
             </Text>
           </View>
@@ -119,7 +119,7 @@ export default function ReportDetailScreen() {
           <Glass style={styles.card}>
             <Text style={styles.label}>Location</Text>
             <View style={styles.locationRow}>
-              <MapPin size={16} color={colors.indigoink} style={styles.locationIcon} />
+              <MapPin size={16} color={colors.primary} style={styles.locationIcon} />
               <Text style={styles.bodyText}>{report.location}</Text>
             </View>
           </Glass>
@@ -128,7 +128,7 @@ export default function ReportDetailScreen() {
         {report.resolutionReport && (
           <Glass style={[styles.card, styles.resolutionCard]}>
             <View style={styles.resolutionHeader}>
-              <FileCheck2 size={16} color={colors.mintInk} />
+              <FileCheck2 size={16} color={colors.success} />
               <Text style={styles.resolutionLabel}>Committee&apos;s resolution</Text>
             </View>
             <Text style={styles.bodyText}>{report.resolutionReport}</Text>
@@ -145,7 +145,7 @@ export default function ReportDetailScreen() {
                   style={styles.evidenceRow}
                   onPress={() => e.downloadUrl && Linking.openURL(e.downloadUrl)}
                 >
-                  <Paperclip size={15} color={colors.indigoink} />
+                  <Paperclip size={15} color={colors.primary} />
                   <Text style={styles.evidenceName} numberOfLines={1}>{e.fileName}</Text>
                 </Pressable>
               ))}
@@ -271,8 +271,8 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
   },
   resolutionCard: {
-    borderColor: 'rgba(79, 184, 155, 0.35)',
-    backgroundColor: 'rgba(225, 245, 238, 0.5)',
+    borderColor: colors.success,
+    backgroundColor: colors.successTint,
   },
   resolutionHeader: {
     flexDirection: 'row',
@@ -283,7 +283,7 @@ const styles = StyleSheet.create({
   resolutionLabel: {
     ...typography.caption,
     fontFamily: 'Inter_500Medium',
-    color: colors.mintInk,
+    color: colors.success,
   },
   evidenceList: {
     gap: spacing.sm,
@@ -296,12 +296,12 @@ const styles = StyleSheet.create({
   evidenceName: {
     ...typography.body,
     fontSize: 15,
-    color: colors.indigoink,
+    color: colors.primary,
     flex: 1,
   },
   conversationHighlight: {
-    borderColor: 'rgba(166, 106, 31, 0.4)',
-    backgroundColor: 'rgba(255, 243, 221, 0.5)',
+    borderColor: colors.warning,
+    backgroundColor: colors.warningTint,
   },
   conversationEmpty: {
     ...typography.caption,
@@ -319,11 +319,11 @@ const styles = StyleSheet.create({
     maxWidth: '90%',
   },
   bubbleMine: {
-    backgroundColor: colors.lavenderTint,
+    backgroundColor: colors.primaryTint,
     alignSelf: 'flex-end',
   },
   bubbleThem: {
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    backgroundColor: colors.surface,
     alignSelf: 'flex-start',
   },
   bubbleAuthor: {
@@ -355,7 +355,7 @@ const styles = StyleSheet.create({
     ...typography.body,
     fontSize: 16,
     color: colors.ink,
-    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    backgroundColor: colors.surface,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -365,7 +365,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 20,
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -417,7 +417,7 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   dotDone: {
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
   },
   dotUpcoming: {
     backgroundColor: '#FFFFFF',
@@ -430,7 +430,7 @@ const styles = StyleSheet.create({
     minHeight: 24,
   },
   lineDone: {
-    backgroundColor: 'rgba(91, 110, 232, 0.4)',
+    backgroundColor: colors.primary,
   },
   lineUpcoming: {
     backgroundColor: colors.neutralTint,

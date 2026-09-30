@@ -11,7 +11,7 @@ export interface ProfileFieldDef {
 
 export interface OrgSettings {
   categories?: string[];
-  features?: { guardianAlerts?: boolean; bulkSignup?: boolean; reporting?: boolean; departmentsEnabled?: boolean };
+  features?: { bulkSignup?: boolean; reporting?: boolean; departmentsEnabled?: boolean };
   profileFields?: string[];
   profileFieldDefs?: ProfileFieldDef[];
   defaultDepartments?: { name: string; slug: string; description: string }[];
@@ -35,8 +35,6 @@ export interface Member {
   medicalConditions?: string | null;
   allergies?: string | null;
   disability?: string | null;
-  guardianName?: string | null;
-  guardianPhone?: string | null;
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;
   permanentAddress?: string | null;

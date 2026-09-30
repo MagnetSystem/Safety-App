@@ -201,7 +201,7 @@ function OrganizationPanel() {
         district: org.district ?? "",
         principal: org.contactName ?? "",
         phone: org.phone ?? "",
-        email: org.email ?? "",
+        email: org.email?.trim() || undefined,
       });
       setOrg(updated);
       queryClient.setQueryData(queryKeys.organizations.me, updated);
@@ -276,7 +276,6 @@ function FeaturesPanel() {
       {[
         ["reporting", "Members can file routine reports"],
         ["departmentsEnabled", "Route cases by department"],
-        ["guardianAlerts", "Alert linked guardians on SOS"],
         ["bulkSignup", "Allow bulk member import"],
       ].map(([key, label]) => (
         <label key={key} className="flex items-center gap-3 text-sm border rounded-xl px-3 py-2">

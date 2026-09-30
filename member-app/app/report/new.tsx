@@ -40,9 +40,9 @@ export default function NewReportScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [uploadNote, setUploadNote] = useState<string | null>(null);
 
-  const accentText = colors.mintInk;
-  const accentBg = colors.mintTint;
-  const submitBg = colors.mint;
+  const accentText = colors.primaryInk;
+  const accentBg = colors.primaryTint;
+  const submitBg = colors.primary;
 
   const canSubmit = description.trim().length >= 3 && !submitting;
   const canAddMore = attachments.length < MAX_ATTACHMENTS;
@@ -156,7 +156,7 @@ export default function NewReportScreen() {
         />
 
         <View accessibilityLabel={`Step ${step + 1} of 3`} style={styles.steps}>
-          {['Incident', 'Details', 'Review'].map((label, index) => <View key={label} style={styles.stepItem}><View style={[styles.stepNumber, index <= step && { backgroundColor: colors.mint }]}><Text style={{ ...typography.label, color: index <= step ? '#FFFFFF' : colors.subink }}>{index + 1}</Text></View><Text style={{ ...typography.label, color: index === step ? colors.mintInk : colors.subink }}>{label}</Text></View>)}
+          {['Incident', 'Details', 'Review'].map((label, index) => <View key={label} style={styles.stepItem}><View style={[styles.stepNumber, index <= step && { backgroundColor: colors.primary }]}><Text style={{ ...typography.label, color: index <= step ? '#FFFFFF' : colors.subink }}>{index + 1}</Text></View><Text style={{ ...typography.label, color: index === step ? colors.primaryInk : colors.subink }}>{label}</Text></View>)}
         </View>
         <View style={[styles.identityPill, { backgroundColor: accentBg }]}>
           <Text style={[styles.identityText, { color: accentText }]}>Identity shared</Text>
@@ -257,7 +257,7 @@ export default function NewReportScreen() {
             <Text style={styles.label}>Location</Text><Text style={{ ...typography.body, color: colors.ink }}>{location.trim() || 'Not provided'}</Text>
             <Text style={styles.label}>Evidence</Text><Text style={{ ...typography.body, color: colors.ink }}>{attachments.length ? attachments.map(a => a.name).join(', ') : 'No attachments'}</Text>
             <Text style={{ ...typography.caption, color: colors.subink }}>If you allow location access, your current GPS location will also be included.</Text>
-            <Pressable accessibilityRole="button" disabled={submitting} onPress={() => goToStep(1)} style={styles.editDetails}><Text style={{ ...typography.label, color: colors.mintInk }}>Edit details</Text></Pressable>
+            <Pressable accessibilityRole="button" disabled={submitting} onPress={() => goToStep(1)} style={styles.editDetails}><Text style={{ ...typography.label, color: colors.primaryInk }}>Edit details</Text></Pressable>
           </Glass>}
           {error && <Text style={styles.error}>{error}</Text>}
           {uploadNote && <Text style={styles.uploadNote}>{uploadNote}</Text>}
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
   },
   chipInactive: {
-    backgroundColor: 'rgba(255, 255, 255, 0.6)',
+    backgroundColor: colors.surface,
   },
   chipText: {
     ...typography.caption,
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: 'rgba(255, 255, 255, 0.55)',
+    backgroundColor: colors.surface,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -373,8 +373,8 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: 'rgba(255, 255, 255, 0.8)',
-    backgroundColor: 'rgba(255, 255, 255, 0.45)',
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
     paddingVertical: 16,
   },
   evidenceButtonText: {
@@ -387,7 +387,7 @@ const styles = StyleSheet.create({
   },
   error: {
     ...typography.caption,
-    color: '#C0433E',
+    color: colors.error,
     textAlign: 'center',
   },
   uploadNote: {

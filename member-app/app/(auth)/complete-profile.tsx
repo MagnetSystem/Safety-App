@@ -6,10 +6,12 @@ import { ProfileFieldInput } from '../../src/components/ProfileFieldInput';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, spacing, typography, shadows } from '../../src/constants/theme';
 import { getMyProfile, updateMyProfile } from '../../src/services/membersService';
-import { isValidIsoDate, buildProfilePatch, resolveMemberFields, isGuardianOnlyProfile, FALLBACK_PROFILE_FIELDS } from '../../src/lib/profileFields';
+import { dayFirstDateToIso, formatDayFirstDate, isValidIsoDate, buildProfilePatch, resolveMemberFields, FALLBACK_PROFILE_FIELDS } from '../../src/lib/profileFields';
 import { useAuth } from '../../src/store/AuthContext';
 import { Check } from 'lucide-react-native';
 import type { ProfileFieldDef } from '../../src/types';
+
+const DAY_FIRST_DATE_FIELDS = new Set(['dateOfBirth', 'startDate']);
 
 export default function CompleteProfileScreen() {
   const router = useRouter();
@@ -17,7 +19,6 @@ export default function CompleteProfileScreen() {
   const [fields, setFields] = useState<ProfileFieldDef[]>(FALLBACK_PROFILE_FIELDS);
   const [values, setValues] = useState<Record<string, string>>({});
   const [orgLabel, setOrgLabel] = useState<string | null>(null);
-  const [isGuardian, setIsGuardian] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -27,14 +28,14 @@ export default function CompleteProfileScreen() {
       .then((p) => {
         const usable = resolveMemberFields(p);
         setFields(usable);
-        setIsGuardian(isGuardianOnlyProfile(p));
         setOrgLabel(p.organization?.organizationType?.label ?? p.organization?.name ?? null);
         const next: Record<string, string> = {};
         for (const f of usable) {
           const fromColumn = (p as Record<string, unknown>)[f.key];
           const fromProfile = p.profile?.[f.key];
           const raw = fromColumn ?? fromProfile ?? '';
-          next[f.key] = raw === true ? 'true' : raw === false ? 'false' : String(raw ?? '');
+          const value = raw === true ? 'true' : raw === false ? 'false' : String(raw ?? '');
+          next[f.key] = DAY_FIRST_DATE_FIELDS.has(f.key) ? formatDayFirstDate(value) : value;
         }
         setValues(next);
       })
@@ -48,7 +49,7 @@ export default function CompleteProfileScreen() {
     return fields.every((f) => {
       const value = (values[f.key] ?? '').toString().trim();
       if (f.required && value.length === 0) return false;
-      if (f.type === 'date' && value && !isValidIsoDate(value)) return false;
+      if (f.type === 'date' && value && !(DAY_FIRST_DATE_FIELDS.has(f.key) ? dayFirstDateToIso(value) : isValidIsoDate(value))) return false;
       return true;
     });
   }, [fields, values]);
@@ -58,10 +59,16 @@ export default function CompleteProfileScreen() {
     setError(null);
     setSubmitting(true);
     try {
-      const { columnPatch, profile } = buildProfilePatch(fields, values);
+      const apiValues = { ...values };
+      for (const field of fields) {
+        if (!DAY_FIRST_DATE_FIELDS.has(field.key) || !apiValues[field.key]?.trim()) continue;
+        const isoDate = dayFirstDateToIso(apiValues[field.key]);
+        if (!isoDate) throw new Error(`Enter ${field.label} as DD/MM/YYYY.`);
+        apiValues[field.key] = isoDate;
+      }
+      const { columnPatch, profile } = buildProfilePatch(fields, apiValues);
       await updateMyProfile({ ...columnPatch, profile } as any);
       await refreshProfileStatus();
-      // Let index.tsx pick Home vs. the guardian-only Alerts tab based on organization status.
       router.replace('/');
     } catch (err: any) {
       const raw = err.response?.data?.message;
@@ -79,7 +86,7 @@ export default function CompleteProfileScreen() {
   if (loading) {
     return (
       <Screen padded>
-        <ActivityIndicator color={colors.indigoink} style={{ marginTop: 40 }} />
+        <ActivityIndicator color={colors.primary} style={{ marginTop: 40 }} />
       </Screen>
     );
   }
@@ -90,9 +97,7 @@ export default function CompleteProfileScreen() {
         <ScreenHeader
           title="Complete profile"
           subtitle={
-            isGuardian
-              ? "Just so the people you watch over can reach you."
-              : orgLabel
+            orgLabel
                 ? `Fields for ${orgLabel}. Medical details are only used in emergencies.`
                 : 'Only what responders need if you trigger SOS.'
           }
@@ -103,7 +108,7 @@ export default function CompleteProfileScreen() {
             <View key={group} style={{ gap: spacing.md }}>
               <Text style={styles.sectionTitle}>{group.replace(/_/g, ' ')}</Text>
               {groupFields.map((f) => (
-                <ProfileFieldInput key={f.key} field={f} value={values[f.key] ?? ''} onChange={(v) => setValue(f.key, v)} />
+                <ProfileFieldInput key={f.key} field={f} value={values[f.key] ?? ''} onChange={(v) => setValue(f.key, v)} dateFormat={DAY_FIRST_DATE_FIELDS.has(f.key) ? 'day-first' : 'iso'} />
               ))}
             </View>
           ))}
@@ -133,11 +138,11 @@ export default function CompleteProfileScreen() {
 const styles = StyleSheet.create({
   scrollContent: { paddingBottom: spacing.xxl },
   form: { marginTop: spacing.xl, gap: spacing.lg },
-  sectionTitle: { ...typography.h3, fontSize: 16, color: colors.indigoink, textTransform: 'capitalize' },
-  error: { ...typography.caption, color: '#C0433E', textAlign: 'center' },
+  sectionTitle: { ...typography.h3, fontSize: 16, color: colors.primary, textTransform: 'capitalize' },
+  error: { ...typography.caption, color: colors.error, textAlign: 'center' },
   button: {
     flexDirection: 'row',
-    backgroundColor: colors.indigoink,
+    backgroundColor: colors.primary,
     borderRadius: 16,
     paddingVertical: 16,
     alignItems: 'center',

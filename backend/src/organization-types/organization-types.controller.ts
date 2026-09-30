@@ -66,10 +66,6 @@ class DepartmentDto {
 class FeaturesDto {
   @IsOptional()
   @IsBoolean()
-  guardianAlerts?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
   bulkSignup?: boolean;
 
   @IsOptional()

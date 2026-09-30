@@ -63,7 +63,6 @@ export class AuthService {
               name: dto.name,
               organizationId,
               mobile: dto.mobile,
-              ...(dto.accountPurpose ? { profile: { accountPurpose: dto.accountPurpose } } : {}),
             },
           },
         },
@@ -188,11 +187,21 @@ export class AuthService {
     }
 
     const user = await this.prisma.bypassRls(() =>
-      this.prisma.user.findUnique({ where: { id: payload.sub }, include: { orgStaff: true } }),
+      this.prisma.user.findUnique({ where: { id: payload.sub }, include: { orgStaff: true, member: true } }),
     );
     if (!user || !user.isActive) throw new UnauthorizedException('Account no longer active');
 
-    const organizationId = payload.organizationId ?? payload.collegeId ?? null;
+    const organizationId = user.role === UserRole.SUPPORT
+      ? payload.organizationId ?? payload.collegeId ?? null
+      : user.member?.organizationId ?? user.orgStaff?.organizationId ?? null;
+    if (organizationId) {
+      const organization = await this.prisma.bypassRls(() =>
+        this.prisma.organization.findUnique({ where: { id: organizationId }, select: { status: true } }),
+      );
+      if (!organization || organization.status !== 'ACTIVE') {
+        throw new UnauthorizedException('This organization account has been suspended');
+      }
+    }
     const effectiveRole = effectiveOrgUserRole(user.role, user.orgStaff?.orgRole);
     return this.issueTokens(user.id, user.email, effectiveRole, organizationId);
   }
@@ -222,7 +231,7 @@ export class AuthService {
   }
 
   private buildResetLink(role: JwtPayload['role'], token: string): string {
-    if (role === UserRole.MEMBER || role === UserRole.GUARDIAN) {
+    if (role === UserRole.MEMBER) {
       const scheme = this.configService.get<string>('STUDENT_APP_SCHEME') ?? 'studentapp';
       return `${scheme}://reset-password?token=${token}`;
     }
@@ -241,16 +250,17 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
-    await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id: record.userId }, data: { passwordHash } }),
-      this.prisma.passwordResetToken.update({
-        where: { id: record.id },
+    await this.prisma.$transaction(async (tx) => {
+      const consumed = await tx.passwordResetToken.updateMany({
+        where: { id: record.id, usedAt: null, expiresAt: { gt: new Date() } },
         data: { usedAt: new Date() },
-      }),
-      this.prisma.passwordResetToken.deleteMany({
+      });
+      if (consumed.count !== 1) throw new BadRequestException('This reset link is invalid or has expired.');
+      await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      await tx.passwordResetToken.deleteMany({
         where: { userId: record.userId, usedAt: null, id: { not: record.id } },
-      }),
-    ]);
+      });
+    });
 
     return { message: 'Your password has been updated. You can now sign in.' };
   }
@@ -276,13 +286,6 @@ export class AuthService {
         createdAt: true,
         member: { include: { organization: { select: { id: true, name: true, code: true, industry: true, joinCode: false, settings: true } } } },
         orgStaff: { include: { organization: true } },
-        guardianLinks: {
-          where: { status: 'ACTIVE' },
-          select: {
-            id: true,
-            member: { select: { id: true, name: true } },
-          },
-        },
       },
     });
   }

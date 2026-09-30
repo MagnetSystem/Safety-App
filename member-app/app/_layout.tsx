@@ -1,9 +1,11 @@
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useRouter, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useFonts, Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from '@expo-google-fonts/inter';
+import { useFonts } from 'expo-font';
+import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
+import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
+import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import * as Notifications from 'expo-notifications';
 import { PhoneFrame } from '../src/components/PhoneFrame';
-import { usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -67,7 +69,6 @@ export default function RootLayout() {
             <Stack.Screen name="report/emergency" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
             <Stack.Screen name="report/new" />
             <Stack.Screen name="reports/[id]" />
-            <Stack.Screen name="guardian/accept" />
             <Stack.Screen name="notifications" />
             <Stack.Screen name="help" />
           </Stack>

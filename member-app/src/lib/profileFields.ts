@@ -7,22 +7,6 @@ export const FALLBACK_PROFILE_FIELDS: ProfileFieldDef[] = [
   { key: 'emergencyContactPhone', label: 'Emergency contact phone', type: 'tel', group: 'emergency', required: true },
 ];
 
-/** A guardian-only account never files reports or triggers its own SOS — it just needs to be
- *  reachable, so Complete Profile only asks for a mobile number instead of the full member form. */
-export const GUARDIAN_PROFILE_FIELDS: ProfileFieldDef[] = [
-  { key: 'mobile', label: 'Mobile number', type: 'tel', group: 'identity', required: true },
-];
-
-type GuardianCheckProfile = Pick<StudentProfile, 'organizationId' | 'college' | 'profile'>;
-
-/** True only for an account that explicitly signed up as Guardian and has no organization —
- *  see AuthContext's isGuardianOnly for why this can't be inferred from "no org" alone. */
-export function isGuardianOnlyProfile(profile: GuardianCheckProfile): boolean {
-  const accountPurpose = profile.profile?.accountPurpose as string | undefined;
-  const hasOrg = !!(profile.organizationId || profile.college?.id);
-  return accountPurpose === 'guardian' && !hasOrg;
-}
-
 /**
  * The field set a member is expected to fill, resolved the same way for every screen that renders or
  * checks it. An org's own `settings.profileFieldDefs` (its customized copy, editable by the owner from
@@ -30,9 +14,8 @@ export function isGuardianOnlyProfile(profile: GuardianCheckProfile): boolean {
  * actually takes effect instead of being silently overridden by the template.
  */
 export function resolveMemberFields(
-  profile: Pick<StudentProfile, 'organization'> & GuardianCheckProfile,
+  profile: Pick<StudentProfile, 'organization'>,
 ): ProfileFieldDef[] {
-  if (isGuardianOnlyProfile(profile)) return GUARDIAN_PROFILE_FIELDS;
   const defs =
     profile.organization?.settings?.profileFieldDefs ??
     profile.organization?.organizationType?.memberFields ??
@@ -71,6 +54,27 @@ export function isValidIsoDate(value: string): boolean {
 export function maskIsoDate(text: string): string {
   const digits = text.replace(/\D/g, '').slice(0, 8);
   return [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6, 8)].filter(Boolean).join('-');
+}
+
+/** Convert a date entered as DD/MM/YYYY to the API's calendar date format. */
+export function dayFirstDateToIso(value: string): string | null {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+  if (!match) return null;
+  const iso = `${match[3]}-${match[2]}-${match[1]}`;
+  return isValidIsoDate(iso) ? iso : null;
+}
+
+/** Display stored ISO dates, including API timestamps, as DD/MM/YYYY. */
+export function formatDayFirstDate(value: string): string {
+  const iso = value.slice(0, 10);
+  if (!isValidIsoDate(iso)) return value;
+  const [year, month, day] = iso.split('-');
+  return `${day}/${month}/${year}`;
+}
+
+export function maskDayFirstDate(text: string): string {
+  const digits = text.replace(/\D/g, '').slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter(Boolean).join('/');
 }
 
 export function fieldHint(field: ProfileFieldDef): string | undefined {

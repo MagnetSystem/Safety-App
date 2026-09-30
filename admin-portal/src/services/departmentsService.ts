@@ -1,4 +1,8 @@
 import api from './api';
+import { publicCatalog } from '../../../backend/src/common/industry';
+
+// Use the same built-in definitions as the API while its catalog is loading.
+export const builtInIndustryCatalog = publicCatalog();
 
 export interface Department {
   id: string;
@@ -14,7 +18,6 @@ export interface IndustryCatalog {
   label: string;
   blurb: string;
   features: {
-    guardianAlerts: boolean;
     bulkSignup: boolean;
     reporting: boolean;
     departmentsEnabled: boolean;
