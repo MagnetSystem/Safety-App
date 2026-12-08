@@ -62,11 +62,12 @@ Project `sayaa` → **+ New → Application** → GitHub repo, branch `main`.
 | Base directory | `/backend` |
 | Ports exposes | `3000` |
 | Domain | `https://api.sayaa.in` (once DNS is live) |
-| Pre-deployment command | `npm run migrate:deploy` |
 | Health check path | `/api/health` |
 
-Migrations run in the pre-deployment step, not on container start, so a failed migration
-stops the deploy instead of crash-looping the API.
+Leave the **pre-deployment command empty**. Coolify runs it inside the *old* container, so it
+can't apply new migrations. Instead the container runs `prisma migrate deploy` on start
+(see `backend/Dockerfile`); if a migration fails the new container never becomes healthy and
+Coolify keeps the old version running.
 
 ### Environment variables
 

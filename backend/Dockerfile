@@ -36,7 +36,9 @@ EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
   CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
 
-# Migrations are NOT run here: Coolify runs `npm run migrate:deploy` as the
-# pre-deployment command, so a failed migration stops the deploy instead of
-# crash-looping the API.
-CMD ["node", "dist/main"]
+# Apply pending migrations, then start the API. If a migration fails the
+# container exits, the healthcheck never passes, and Coolify keeps the old
+# version running. (Coolify's pre-deployment command runs in the *old*
+# container, so it can't be used for migrations.) Prisma takes an advisory
+# lock, so overlapping containers during a rolling update are safe.
+CMD ["sh", "-c", "./node_modules/.bin/prisma migrate deploy && exec node dist/main"]
