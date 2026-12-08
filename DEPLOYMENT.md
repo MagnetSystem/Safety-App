@@ -18,22 +18,25 @@ Coolify's Postgres user is a **superuser**, and superusers ignore row-level secu
 The schema relies on RLS (`FORCE ROW LEVEL SECURITY`) for tenant isolation, so the API
 must connect as a normal role that owns the schema. Do this **before the first deploy**.
 
-Coolify → `safety-postgres` → **Terminal** → run `psql -U $POSTGRES_USER -d safety_platform`, then:
+Coolify → `safety-postgres` → **Terminal** → run `psql -U "$POSTGRES_USER" -d postgres`, then:
 
 ```sql
-CREATE ROLE safety_app LOGIN PASSWORD '<strong random password>'
-  NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
-ALTER DATABASE safety_platform OWNER TO safety_app;
-ALTER SCHEMA public OWNER TO safety_app;
+CREATE ROLE sayaa_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+\password sayaa_app
+CREATE DATABASE sayaa OWNER sayaa_app;
 ```
 
-The app's `DATABASE_URL` is the internal Postgres URL with the user and password swapped:
+(`\password` prompts without echoing, so the password stays out of the shell history.)
+The default `postgres` database is left for admin use; the app lives in `sayaa`.
+
+The app's `DATABASE_URL` is the Coolify **internal** Postgres URL with the user, password and
+database swapped:
 
 ```
-postgres://safety_app:<password>@<internal-host>:5432/safety_platform?schema=public
+postgres://sayaa_app:<password>@<internal-host>:5432/sayaa?schema=public
 ```
 
-Check: `SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'safety_app';` → `f | f`.
+Check: `SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'sayaa_app';` → `f | f`.
 
 ---
 
@@ -71,7 +74,7 @@ stops the deploy instead of crash-looping the API.
 |-----|-------|
 | `NODE_ENV` | `production` |
 | `PORT` | `3000` |
-| `DATABASE_URL` | `safety_app` URL from step 1 |
+| `DATABASE_URL` | `sayaa_app` URL from step 1 |
 | `DIRECT_URL` | same as `DATABASE_URL` |
 | `REDIS_URL` | `safety-redis` **internal** URL |
 | `JWT_ACCESS_SECRET` | `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"` |

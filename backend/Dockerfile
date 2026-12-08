@@ -8,7 +8,8 @@ WORKDIR /app
 
 COPY package.json package-lock.json ./
 COPY prisma ./prisma
-RUN npm ci
+# --include=dev: the build needs the Nest CLI even if NODE_ENV=production is passed in.
+RUN npm ci --include=dev
 
 COPY . .
 # `build` runs `prisma generate` + `nest build`; `build:scripts` compiles the seed
