@@ -1,121 +1,107 @@
-# Deploying for Testing
+# Deployment
 
-This guide gets a shared test environment live:
+| Piece | Host | URL |
+|-------|------|-----|
+| Backend API | Hostinger KVM 2 VPS, deployed by Coolify (`backend/Dockerfile`) | `https://api.sayaa.in/api` |
+| PostgreSQL 17 + Redis | Same VPS, Coolify-managed, private (no public ports) | internal only |
+| Evidence files + DB backups | Cloudflare R2 (S3-compatible) | private buckets |
+| Admin portal | Cloudflare Pages *(not migrated yet)* | `https://admin.sayaa.in` |
+| Member app | Google Play (built locally) | — |
 
-| Piece | Host | URL shape |
-|-------|------|-----------|
-| Backend API | Render (`render.yaml`) | `https://safety-platform-api.onrender.com/api` |
-| Admin portal | Vercel (`vercel.json`) | `https://<project>.vercel.app` |
-| Student app | Expo Go + tunnel | QR code from your machine |
-| Database | Existing Supabase Postgres | — |
-
----
-
-## 0. Rotate the database password (do this first)
-
-The old password was committed to a local `.env` and is weak.
-
-1. Supabase dashboard → Project Settings → Database → **Reset database password** → generate a strong one.
-2. Copy the new **Connection string (URI)** for both the pooled and direct URLs.
-3. Update `backend/.env` locally (`DATABASE_URL`, `DIRECT_URL`) so local dev keeps working.
-4. You'll paste the same values into Render in step 2.
+Until DNS for `sayaa.in` is live, Coolify is reached at `http://<VPS_IP>:8000`.
 
 ---
 
-## 1. Push the code to GitHub
+## 1. One-time: create the app database role
 
-Render and Vercel both deploy from a branch. Merge this branch to `main` (or push it and
-point the hosts at it):
+Coolify's Postgres user is a **superuser**, and superusers ignore row-level security.
+The schema relies on RLS (`FORCE ROW LEVEL SECURITY`) for tenant isolation, so the API
+must connect as a normal role that owns the schema. Do this **before the first deploy**.
 
-```bash
-git push origin main
+Coolify → `safety-postgres` → **Terminal** → run `psql -U $POSTGRES_USER -d safety_platform`, then:
+
+```sql
+CREATE ROLE safety_app LOGIN PASSWORD '<strong random password>'
+  NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS;
+ALTER DATABASE safety_platform OWNER TO safety_app;
+ALTER SCHEMA public OWNER TO safety_app;
 ```
 
----
+The app's `DATABASE_URL` is the internal Postgres URL with the user and password swapped:
 
-## 2. Backend → Render
+```
+postgres://safety_app:<password>@<internal-host>:5432/safety_platform?schema=public
+```
 
-1. [dashboard.render.com](https://dashboard.render.com) → **New → Blueprint** → connect this repo.
-   Render reads `render.yaml` and creates the `safety-platform-api` service.
-2. Fill in the secret env vars (marked `sync: false`) in the service's **Environment** tab:
-
-   | Key | Value |
-   |-----|-------|
-   | `DATABASE_URL` | rotated Supabase pooled URI |
-   | `DIRECT_URL` | rotated Supabase direct URI |
-   | `JWT_ACCESS_SECRET` | `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"` |
-   | `JWT_REFRESH_SECRET` | run the command again (different value) |
-   | `CORS_ORIGINS` | your Vercel URL, e.g. `https://admin-portal.vercel.app` (fill in after step 3, comma-separated, no trailing slash) |
-   | `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | only if you want evidence-file uploads in this test; otherwise leave blank |
-   | `SEED_SUPER_ADMIN_EMAIL` / `SEED_SUPER_ADMIN_PASSWORD` | for the one-time seed below |
-
-3. Deploy. `npm run start:prod` runs `prisma migrate deploy` automatically, so the schema is
-   created on first boot.
-4. Seed the first super-admin: Render service → **Shell** tab →
-
-   ```bash
-   npm run prisma:seed
-   ```
-
-5. Verify: open `https://<your-service>.onrender.com/api/health` → expect
-   `{"status":"ok","database":"ok",...}`.
-
-> Free Render services spin down after ~15 min idle; the first request after that takes
-> ~30–60s. Fine for testing.
+Check: `SELECT rolsuper, rolbypassrls FROM pg_roles WHERE rolname = 'safety_app';` → `f | f`.
 
 ---
 
-## 3. Admin portal → Vercel
+## 2. Cloudflare R2
 
-1. [vercel.com/new](https://vercel.com/new) → import this repo.
-2. **Root Directory**: `admin-portal`. Vercel detects Vite from
-   `vercel.json`.
-3. Environment variable:
-
-   | Key | Value |
-   |-----|-------|
-   | `VITE_API_BASE_URL` | `https://<your-render-service>.onrender.com/api` |
-
-4. Deploy. Then go back to Render and set `CORS_ORIGINS` to this Vercel URL, and redeploy the
-   backend.
-5. Log in with the seeded super-admin credentials.
+1. Cloudflare → **R2** → create buckets `sayaa-evidence` and `sayaa-db-backups`.
+2. R2 → **Manage API tokens** → create a token with **Object Read & Write**, scoped to those
+   two buckets. Note the Access Key ID, Secret Access Key, and the S3 endpoint
+   (`https://<ACCOUNT_ID>.r2.cloudflarestorage.com`).
+3. Only if the member app is used **on the web**: add a CORS rule on `sayaa-evidence`
+   allowing `PUT`/`GET` from the web origin with headers `Content-Type`, `x-upsert`.
+   Native Android/iOS uploads don't need CORS.
 
 ---
 
-## 4. Student app → Expo Go
+## 3. Backend in Coolify
 
-1. Set the API URL so testers' phones can reach the backend. Edit `member-app/.env`:
+Project `sayaa` → **+ New → Application** → GitHub repo, branch `main`.
 
-   ```
-   EXPO_PUBLIC_API_BASE_URL=https://<your-render-service>.onrender.com/api
-   ```
+| Setting | Value |
+|---------|-------|
+| Build pack | **Dockerfile** |
+| Base directory | `/backend` |
+| Ports exposes | `3000` |
+| Domain | `https://api.sayaa.in` (once DNS is live) |
+| Pre-deployment command | `npm run migrate:deploy` |
+| Health check path | `/api/health` |
 
-   Commit and push (it's not a secret).
-2. From `member-app/`:
+Migrations run in the pre-deployment step, not on container start, so a failed migration
+stops the deploy instead of crash-looping the API.
 
-   ```bash
-   npm install
-   npx expo start --tunnel
-   ```
+### Environment variables
 
-3. Testers install **Expo Go** (App Store / Play Store) and scan the QR code from your
-   terminal. The tunnel keeps working as long as this command runs on your machine.
+| Key | Value |
+|-----|-------|
+| `NODE_ENV` | `production` |
+| `PORT` | `3000` |
+| `DATABASE_URL` | `safety_app` URL from step 1 |
+| `DIRECT_URL` | same as `DATABASE_URL` |
+| `REDIS_URL` | `safety-redis` **internal** URL |
+| `JWT_ACCESS_SECRET` | `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"` |
+| `JWT_REFRESH_SECRET` | run it again (different value) |
+| `CORS_ORIGINS` | `https://admin.sayaa.in` (comma-separated, no trailing slash) |
+| `S3_ENDPOINT` | `https://<ACCOUNT_ID>.r2.cloudflarestorage.com` |
+| `S3_REGION` | `auto` |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | R2 token from step 2 |
+| `S3_EVIDENCE_BUCKET` | `sayaa-evidence` |
+| `ADMIN_PORTAL_URL` | `https://admin.sayaa.in` |
+| `SMTP_*`, `MAIL_FROM` | optional — without them reset links are only logged |
+| `SEED_SUPER_ADMIN_EMAIL` / `SEED_SUPER_ADMIN_PASSWORD` | for the one-time seed below |
 
-> To hand testers a real installable app instead (no dependency on your machine), you'd need
-> EAS Build: add `ios.bundleIdentifier` + `android.package` to `app.json`, an Expo account,
-> and run `eas build --profile preview`. Not required for this round.
+### First deploy
+
+1. **Deploy**, then open `https://api.sayaa.in/api/health` (or check the Coolify logs) →
+   `{"status":"ok","database":"ok","redis":"ok",...}`.
+2. Seed the super-admin once: application → **Terminal** → `npm run seed:prod`.
+3. Remove `SEED_SUPER_ADMIN_PASSWORD` from the env vars and change the password after first login.
 
 ---
 
-## Known limitations for this test round
+## 4. Backups
 
-- **Push notifications don't fire.** The in-app notification feed works but only refreshes on
-  screen load — no real-time delivery. An emergency SOS reaches the admin portal feed, not a
-  push to anyone's phone.
-- **Evidence upload** needs `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` set, plus a private
-  `evidence` bucket in Supabase Storage. Skip if not testing that flow.
-- **No automated tests** — exercise auth and cross-college isolation manually.
-- `npm audit` shows 3 highs in the `prisma` CLI (build-time dev dependency, not shipped in the
-  runtime bundle). `npm audit --omit=dev` is clean.
-- Admin portal ships one ~780 kB JS chunk (jsPDF + html2canvas). Loads fine; optimize later
-  with dynamic imports.
+`safety-postgres` → **Backups** → add the `sayaa-db-backups` R2 bucket as an S3 destination
+(Coolify → Settings → S3 Storages), schedule daily, and **test a restore once**.
+
+---
+
+## Not migrated yet
+
+- Admin portal still has `vercel.json`; it moves to Cloudflare Pages with a `_headers` file.
+- Member app needs `android.package` and a real name in `app.json` before the first Play upload.

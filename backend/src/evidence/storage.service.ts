@@ -1,61 +1,102 @@
-import { BadRequestException, Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+
+const UPLOAD_URL_TTL_SECONDS = 2 * 60 * 60; // matches the upload reservation lifetime
 
 /**
- * Thin wrapper around Supabase Storage (private bucket). The backend never
- * touches raw file bytes — it only issues short-lived signed URLs that clients
- * upload to / download from directly.
+ * Thin wrapper around an S3-compatible private bucket (Cloudflare R2 in production).
+ * The backend never touches raw file bytes — it only issues short-lived presigned
+ * URLs that clients upload to / download from directly.
  */
 @Injectable()
 export class StorageService {
   private readonly logger = new Logger(StorageService.name);
-  private client: SupabaseClient | null = null;
+  private client: S3Client | null = null;
   private readonly bucket: string;
 
   constructor(private readonly configService: ConfigService) {
-    this.bucket = this.configService.get<string>('SUPABASE_EVIDENCE_BUCKET') ?? 'evidence';
+    this.bucket =
+      this.configService.get<string>('S3_EVIDENCE_BUCKET') ?? 'evidence';
   }
 
-  private getClient(): SupabaseClient {
+  private getClient(): S3Client {
     if (this.client) return this.client;
 
-    const url = this.configService.get<string>('SUPABASE_URL');
-    const key = this.configService.get<string>('SUPABASE_SERVICE_ROLE_KEY');
-    if (!url || !key) {
+    const endpoint = this.configService.get<string>('S3_ENDPOINT');
+    const accessKeyId = this.configService.get<string>('S3_ACCESS_KEY_ID');
+    const secretAccessKey = this.configService.get<string>(
+      'S3_SECRET_ACCESS_KEY',
+    );
+    if (!endpoint || !accessKeyId || !secretAccessKey) {
       throw new InternalServerErrorException(
-        'File storage is not configured yet — set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY',
+        'File storage is not configured yet — set S3_ENDPOINT, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY',
       );
     }
-    this.client = createClient(url, key);
+    this.client = new S3Client({
+      endpoint,
+      region: this.configService.get<string>('S3_REGION') || 'auto',
+      credentials: { accessKeyId, secretAccessKey },
+      // R2 rejects the checksum query params newer SDKs add to presigned URLs by default.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
+      forcePathStyle: true,
+    });
     return this.client;
   }
 
   async createSignedUploadUrl(path: string) {
-    const { data, error } = await this.getClient()
-      .storage.from(this.bucket)
-      .createSignedUploadUrl(path);
-    if (error) {
-      this.logger.error(error.message);
+    try {
+      const signedUrl = await getSignedUrl(
+        this.getClient(),
+        new PutObjectCommand({ Bucket: this.bucket, Key: path }),
+        { expiresIn: UPLOAD_URL_TTL_SECONDS },
+      );
+      // `token` kept for API compatibility with clients built against Supabase Storage.
+      return { signedUrl, path, token: '' };
+    } catch (err) {
+      if (err instanceof InternalServerErrorException) throw err;
+      this.logger.error((err as Error).message);
       throw new InternalServerErrorException('Could not create an upload URL');
     }
-    return data; // { signedUrl, path, token }
   }
 
   async createSignedDownloadUrl(path: string, expiresInSeconds = 300) {
-    const { data, error } = await this.getClient()
-      .storage.from(this.bucket)
-      .createSignedUrl(path, expiresInSeconds);
-    if (error) {
-      this.logger.error(error.message);
+    try {
+      return await getSignedUrl(
+        this.getClient(),
+        new GetObjectCommand({ Bucket: this.bucket, Key: path }),
+        { expiresIn: expiresInSeconds },
+      );
+    } catch (err) {
+      if (err instanceof InternalServerErrorException) throw err;
+      this.logger.error((err as Error).message);
       throw new InternalServerErrorException('Could not create a download URL');
     }
-    return data.signedUrl;
   }
 
   async verifyUploadedObject(path: string) {
-    const { data, error } = await this.getClient().storage.from(this.bucket).info(path);
-    if (error || !data) throw new BadRequestException('Upload is not complete or the object is unavailable');
-    return { sizeBytes: data.size ?? data.metadata?.size, mimeType: data.contentType ?? data.metadata?.mimetype };
+    try {
+      const head = await this.getClient().send(
+        new HeadObjectCommand({ Bucket: this.bucket, Key: path }),
+      );
+      return { sizeBytes: head.ContentLength, mimeType: head.ContentType };
+    } catch (err) {
+      if (err instanceof InternalServerErrorException) throw err;
+      throw new BadRequestException(
+        'Upload is not complete or the object is unavailable',
+      );
+    }
   }
 }

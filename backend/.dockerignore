@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-scripts
+coverage
+test
+.env
+.env.*
+!.env.example
+*.log
+.claude

@@ -16,9 +16,12 @@ export const envValidationSchema = Joi.object({
   JWT_ACCESS_EXPIRES_IN: Joi.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: Joi.string().default('7d'),
 
-  SUPABASE_URL: Joi.string().allow('').optional(),
-  SUPABASE_SERVICE_ROLE_KEY: Joi.string().allow('').optional(),
-  SUPABASE_EVIDENCE_BUCKET: Joi.string().default('evidence'),
+  // S3-compatible evidence storage (Cloudflare R2 in production).
+  S3_ENDPOINT: Joi.string().uri().allow('').optional(),
+  S3_REGION: Joi.string().default('auto'),
+  S3_ACCESS_KEY_ID: Joi.string().allow('').optional(),
+  S3_SECRET_ACCESS_KEY: Joi.string().allow('').optional(),
+  S3_EVIDENCE_BUCKET: Joi.string().default('evidence'),
 
   SEED_SUPER_ADMIN_EMAIL: Joi.string().email().optional(),
   SEED_SUPER_ADMIN_PASSWORD: Joi.string().min(8).optional(),
@@ -30,7 +33,9 @@ export const envValidationSchema = Joi.object({
   SMTP_PORT: Joi.number().optional(),
   SMTP_USER: Joi.string().allow('').optional(),
   SMTP_PASS: Joi.string().allow('').optional(),
-  MAIL_FROM: Joi.string().default('Safety Platform <no-reply@safety-platform.app>'),
+  MAIL_FROM: Joi.string().default(
+    'Safety Platform <no-reply@safety-platform.app>',
+  ),
 
   // Where password-reset links point.
   ADMIN_PORTAL_URL: Joi.string().uri().allow('').optional(),
