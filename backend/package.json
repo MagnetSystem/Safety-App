@@ -24,7 +24,8 @@
     "prisma:studio": "prisma studio",
     "prisma:seed": "ts-node prisma/seed.ts",
     "build:scripts": "tsc -p tsconfig.scripts.json",
-    "seed:prod": "node dist-scripts/prisma/seed.js"
+    "seed:prod": "node dist-scripts/prisma/seed-prod.js",
+    "reset:prod": "node dist-scripts/prisma/reset-to-superadmin.js"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"

@@ -94,7 +94,15 @@ Coolify keeps the old version running.
 1. **Deploy**, then open `https://api.sayaa.in/api/health` (or check the Coolify logs) →
    `{"status":"ok","database":"ok","redis":"ok",...}`.
 2. Seed the super-admin once: application → **Terminal** → `npm run seed:prod`.
+   This creates only the super-admin and the built-in organization types — no demo data.
+   Re-running it is safe (an existing super-admin keeps its password).
 3. Remove `SEED_SUPER_ADMIN_PASSWORD` from the env vars and change the password after first login.
+
+`npm run reset:prod` deletes **every** organization, member, incident and non-super-admin user.
+Use it only to clear test data before real customers are on the platform.
+
+Never run `prisma db seed` / `prisma/seed.ts` against production: it is the local demo seed
+(sample organizations and logins with the shared password `ChangeMe123!`).
 
 ---
 

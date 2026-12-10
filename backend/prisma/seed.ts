@@ -1,8 +1,10 @@
 import { PrismaClient, OrgRole, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
-import { INDUSTRY_CATALOG, catalogFor, settingsFor } from '../src/common/industry';
+import { catalogFor, settingsFor } from '../src/common/industry';
+import { seedOrganizationTypes } from './seed-catalog';
+import { createBypassRlsClient } from './script-client';
 
-const prisma = new PrismaClient();
+let prisma: PrismaClient;
 const BCRYPT_ROUNDS = 10;
 
 async function hash(password: string) {
@@ -10,7 +12,7 @@ async function hash(password: string) {
 }
 
 async function main() {
-  await prisma.$executeRaw`SELECT set_config('app.bypass_rls', 'true', false)`;
+  prisma = await createBypassRlsClient();
 
   const supportEmail = process.env.SEED_SUPER_ADMIN_EMAIL ?? 'superadmin@campussafety.dev';
   const supportPassword = process.env.SEED_SUPER_ADMIN_PASSWORD ?? 'ChangeMe123!';
@@ -26,24 +28,7 @@ async function main() {
   });
   console.log(`Support ready: ${supportEmail} / ${supportPassword}`);
 
-  for (const catalog of Object.values(INDUSTRY_CATALOG)) {
-    await prisma.organizationType.upsert({
-      where: { slug: catalog.id },
-      update: {},
-      create: {
-        slug: catalog.id,
-        label: catalog.label,
-        blurb: catalog.blurb,
-        isSystem: true,
-        isActive: true,
-        features: catalog.features as object,
-        categories: catalog.categories as object,
-        defaultDepartments: catalog.defaultDepartments as object,
-        orgSetupFields: catalog.orgSetupFields as object,
-        memberFields: catalog.memberFields as object,
-      },
-    });
-  }
+  await seedOrganizationTypes(prisma);
 
   const educationType = await prisma.organizationType.findUnique({ where: { slug: 'EDUCATION' } });
 
@@ -536,5 +521,5 @@ main()
     process.exit(1);
   })
   .finally(async () => {
-    await prisma.$disconnect();
+    await prisma?.$disconnect();
   });

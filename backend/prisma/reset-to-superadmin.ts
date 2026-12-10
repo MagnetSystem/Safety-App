@@ -1,6 +1,7 @@
 import { PrismaClient, UserRole } from '@prisma/client';
+import { createBypassRlsClient } from './script-client';
 
-const prisma = new PrismaClient();
+let prisma: PrismaClient;
 
 /**
  * Wipes every row of test/demo data while keeping the SUPPORT (super admin) account(s) intact,
@@ -9,7 +10,7 @@ const prisma = new PrismaClient();
  * catalog (Education/Corporate/Care Home/Custom) since that's app configuration, not test data.
  */
 async function main() {
-  await prisma.$executeRaw`SELECT set_config('app.bypass_rls', 'true', false)`;
+  prisma = await createBypassRlsClient();
 
   const counts: Record<string, number> = {};
   const run = async (label: string, fn: () => Promise<{ count: number }>) => {
@@ -48,4 +49,4 @@ main()
     console.error(err);
     process.exit(1);
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => prisma?.$disconnect());
