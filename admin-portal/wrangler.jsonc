@@ -1,0 +1,18 @@
+// Cloudflare Workers static-assets deployment for the admin portal.
+// Cloudflare's Git integration runs `npx wrangler deploy` from admin-portal/;
+// the build step below runs first, so only the built dist/ is ever uploaded.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "safety-app",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "build": {
+    "command": "npm run build"
+  },
+  "assets": {
+    "directory": "./dist",
+    // Unknown paths (/login, /members, ...) serve index.html so React Router handles them.
+    "not_found_handling": "single-page-application"
+  }
+}

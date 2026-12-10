@@ -5,7 +5,7 @@
 | Backend API | Hostinger KVM 2 VPS, deployed by Coolify (`backend/Dockerfile`) | `https://api.sayaa.in/api` |
 | PostgreSQL 17 + Redis | Same VPS, Coolify-managed, private (no public ports) | internal only |
 | Evidence files + DB backups | Cloudflare R2 (S3-compatible) | private buckets |
-| Admin portal | Cloudflare Pages (Git-connected, builds on push to `main`) | `https://admin.sayaa.in` |
+| Admin portal | Cloudflare Workers static assets (Git-connected, builds on push to `main`) | `https://admin.sayaa.in` |
 | Member app | Google Play (built locally) | — |
 
 Until DNS for `sayaa.in` is live, Coolify is reached at `http://<VPS_IP>:8000`.
@@ -106,26 +106,27 @@ Never run `prisma db seed` / `prisma/seed.ts` against production: it is the loca
 
 ---
 
-## 4. Admin portal on Cloudflare Pages
+## 4. Admin portal on Cloudflare (Workers static assets)
 
-Cloudflare → **Workers & Pages → Create → Pages → Connect to Git** → repo, branch `main`.
+Cloudflare → **Workers & Pages → Create → Import a repository** → repo, branch `main`.
+`admin-portal/wrangler.jsonc` does the rest: it runs `npm run build` and uploads only `dist/`,
+with SPA fallback so `/login` etc. serve `index.html`.
 
 | Setting | Value |
 |---------|-------|
-| Framework preset | **Vite** (or None) |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
-| Root directory | `admin-portal` |
-| Variable `VITE_API_BASE_URL` | `https://api.sayaa.in/api` |
-| Variable `NODE_VERSION` | `22` |
+| Root directory (path) | `admin-portal` |
+| Build command | *(empty: wrangler.jsonc builds)* |
+| Deploy command | `npx wrangler deploy` |
+| **Build** variable `VITE_API_BASE_URL` | `https://<api host>/api` |
+| **Build** variable `NODE_VERSION` | `22` |
 
-`VITE_*` values are baked in at build time: after changing one, **retry the deployment**.
-Security headers come from `admin-portal/public/_headers`. SPA routing needs no file: Pages
-serves `index.html` for unknown paths because there is no `404.html`.
+`VITE_*` values are baked in at build time, so set them under **Settings → Build → Variables
+and secrets** (not the runtime "Variables and Secrets"), then **retry the build**.
+Security headers come from `admin-portal/public/_headers`.
 
 The page is HTTPS, so the API must be HTTPS too, or the browser blocks every request.
-Add the `*.pages.dev` address (and later `https://admin.sayaa.in`) to the backend's `CORS_ORIGINS`.
-Custom domain: project → **Custom domains** → `admin.sayaa.in`.
+Add the `*.workers.dev` address (and later `https://admin.sayaa.in`) to the backend's `CORS_ORIGINS`.
+Custom domain: Worker → **Settings → Domains & Routes** → `admin.sayaa.in`.
 
 ---
 
