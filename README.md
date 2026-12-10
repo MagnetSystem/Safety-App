@@ -102,8 +102,8 @@ This repo has **3 automated GitHub Actions workflows** that trigger on every pus
 
 | When you push to `main`... | It deploys to... |
 |---|---|
-| Changes in `backend/**` | 🚂 **Railway** (Backend API) |
-| Changes in `admin-portal/**` | 🔺 **Vercel** (Admin Portal — Production) |
+| Changes in `backend/**` | **Coolify** on the VPS (Backend API, see DEPLOYMENT.md) |
+| Changes in `admin-portal/**` | **Cloudflare Pages** (Admin Portal, see DEPLOYMENT.md) |
 | Changes in `member-app/**` | 📱 **EAS OTA Update** (Member App via Expo Go) |
 
 ---
@@ -118,14 +118,6 @@ Go to **`github.com/MagnetSystem/Safety-App` → Settings → Secrets and variab
 | `RAILWAY_TOKEN` | Railway Dashboard → Account Settings → Tokens → Create Token |
 | `RAILWAY_SERVICE_NAME` | The exact service name in your Railway project |
 | `DATABASE_URL` | Your database connection string (used during build validation) |
-
-#### 🔺 Admin Portal → Vercel
-| Secret | How to get it |
-|---|---|
-| `VERCEL_TOKEN` | Vercel Dashboard → Settings → Tokens → Create |
-| `VERCEL_ORG_ID` | Vercel project settings page, or run `vercel whoami` locally |
-| `VERCEL_PROJECT_ID` | Found in `.vercel/project.json` after running `vercel link` in the admin portal folder |
-| `VITE_API_URL` | Your Railway backend public URL (e.g. `https://your-api.up.railway.app`) |
 
 #### 📱 Member App → EAS (Expo Go)
 | Secret | How to get it |
@@ -179,7 +171,7 @@ iOS testers do not need an APK. They use the **Expo Go** app:
 ### Whose Credentials to Use
 
 Since the code is pushed from a personal account to the company repo, the credentials should belong to **whoever owns the deployment services**. Ideally:
-- Create company accounts on Railway, Vercel, and Expo
+- Create company accounts on Cloudflare and Expo; the backend runs on the Coolify VPS (DEPLOYMENT.md)
 - Generate tokens from those accounts
 - A repo admin stores them as GitHub Secrets in this repo
 - CI/CD then runs entirely under company credentials
