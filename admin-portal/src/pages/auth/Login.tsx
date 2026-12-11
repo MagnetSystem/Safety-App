@@ -205,7 +205,7 @@ export default function Login() {
         </p>
       )}
       <p className="text-center text-xs text-muted-foreground mt-2">
-        Safety Platform — for authorized staff only
+        Sayaa — for authorized staff only
       </p>
     </div>
   );

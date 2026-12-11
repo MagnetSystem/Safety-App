@@ -87,6 +87,11 @@ export const STATUS_TABS: { label: string; value: ComplaintStatus | "All" }[] = 
   { label: "Closed", value: "CLOSED" },
 ];
 
+/** Headline for a case: SOS alerts carry a placeholder category, so name them for what they are. */
+export function caseTitle(r: { type?: string; category: string }): string {
+  return r.type === 'EMERGENCY' ? 'Emergency SOS' : formatEnum(r.category);
+}
+
 export function formatEnum(value: string): string {
   return value
     .toLowerCase()

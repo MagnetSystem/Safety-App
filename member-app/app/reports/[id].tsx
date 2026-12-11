@@ -129,7 +129,7 @@ export default function ReportDetailScreen() {
           <Glass style={[styles.card, styles.resolutionCard]}>
             <View style={styles.resolutionHeader}>
               <FileCheck2 size={16} color={colors.success} />
-              <Text style={styles.resolutionLabel}>Committee&apos;s resolution</Text>
+              <Text style={styles.resolutionLabel}>How it was resolved</Text>
             </View>
             <Text style={styles.bodyText}>{report.resolutionReport}</Text>
           </Glass>
@@ -162,13 +162,13 @@ export default function ReportDetailScreen() {
         >
           <Text style={styles.label}>
             {report.status === 'MORE_INFO_REQUESTED'
-              ? 'The committee needs more information'
-              : 'Conversation with the committee'}
+              ? 'Your safety team needs more information'
+              : 'Conversation with your safety team'}
           </Text>
 
           {messages.length === 0 ? (
             <Text style={styles.conversationEmpty}>
-              No messages yet. You can add anything you remember or want the committee to know.
+              No messages yet. You can add anything you remember or want your safety team to know.
             </Text>
           ) : (
             <View style={styles.messageList}>
@@ -176,7 +176,7 @@ export default function ReportDetailScreen() {
                 const mine = isReporterMessage(m.authorRole);
                 return (
                   <View key={m.id} style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleThem]}>
-                    <Text style={styles.bubbleAuthor}>{mine ? 'You' : 'Committee'}</Text>
+                    <Text style={styles.bubbleAuthor}>{mine ? 'You' : 'Safety team'}</Text>
                     <Text style={styles.bubbleBody}>{m.body}</Text>
                     <Text style={styles.bubbleDate}>{new Date(m.createdAt).toLocaleString()}</Text>
                   </View>
@@ -187,7 +187,7 @@ export default function ReportDetailScreen() {
 
           <View style={styles.composer}>
             <TextInput
-              accessibilityLabel="Message to the committee"
+              accessibilityLabel="Message to your safety team"
               style={styles.composerInput}
               placeholder="Write a message…"
               placeholderTextColor={colors.mutedink}

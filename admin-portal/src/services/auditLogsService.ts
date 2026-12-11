@@ -10,7 +10,7 @@ export interface AuditLogEntry {
   ipAddress: string | null;
   createdAt: string;
   actor: { id: string; email: string; role: string } | null;
-  college: { id: string; name: string } | null;
+  organization: { id: string; name: string } | null;
 }
 
 export const getAuditLogs = async (params: { page?: number; pageSize?: number; collegeId?: string } = {}) => {

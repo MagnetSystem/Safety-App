@@ -9,7 +9,7 @@ export default function AuthLayout() {
         <div className="relative">
           <div className="inline-flex items-center gap-2 text-sm font-medium tracking-wide text-[#dce9ca]">
             <Shield size={18} />
-            Safety Platform
+            Sayaa
           </div>
           <h1 className="mt-16 max-w-md text-4xl font-semibold leading-tight tracking-tight">
             A clear path from concern to care.

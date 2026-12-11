@@ -27,7 +27,7 @@ export default function SuperAdminDashboard() {
       <div className="section-intro">
         <p className="page-overline">Platform</p>
         <h1>Every organization, one view.</h1>
-        <p>A calm snapshot across tenants so support can see volume, emergencies, and resolution rate.</p>
+        <p>A calm snapshot across all organizations so support can see volume, emergencies, and resolution rate.</p>
       </div>
 
       {error && <QueryError message={error} retry={refetch} />}

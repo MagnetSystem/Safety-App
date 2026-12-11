@@ -36,7 +36,7 @@ export default function LoginScreen() {
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <Glass style={styles.header}>
-          <View style={styles.brand}><ShieldCheck size={22} color={colors.primaryInk} /><Text style={styles.brandText}>SAFETY PLATFORM</Text></View>
+          <View style={styles.brand}><ShieldCheck size={22} color={colors.primaryInk} /><Text style={styles.brandText}>SAYAA</Text></View>
           <View pointerEvents="none" style={styles.orbit} />
           <Text style={styles.title}>Your space.{'\n'}Your support.</Text>
           <Text style={styles.subtitle}>A trusted circle, a way to speak up, and help within reach.</Text>
@@ -52,6 +52,7 @@ export default function LoginScreen() {
             onChangeText={setEmail}
             autoCapitalize="none"
             keyboardType="email-address"
+            autoComplete="email"
           />
           <GlassInput
             label="Password"
@@ -77,7 +78,7 @@ export default function LoginScreen() {
           )}
         </Pressable>
 
-        <Pressable accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }} onPress={() => router.push('/(auth)/register' as any)}>
+        <Pressable accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }} onPress={() => router.replace('/(auth)/welcome' as any)}>
           <Text style={styles.linkText}>New here? Create an account</Text>
         </Pressable>
 
@@ -86,7 +87,7 @@ export default function LoginScreen() {
         </Pressable>
 
         <Text style={styles.footnote}>
-          Review what you share before sending a report.
+          Members, staff and organization owners all sign in here.
         </Text>
       </ScrollView>
       </KeyboardAvoidingView>

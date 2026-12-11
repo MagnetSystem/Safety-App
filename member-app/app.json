@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "member-app",
+    "name": "Sayaa",
     "slug": "student-safety",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -8,9 +8,11 @@
     "scheme": "studentapp",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "in.sayaa.app",
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "in.sayaa.app",
       "adaptiveIcon": {
         "backgroundColor": "#F6F8FA",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

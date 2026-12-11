@@ -1,0 +1,156 @@
+import React, { useCallback, useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, Pressable, Share, Linking } from 'react-native';
+import { useRouter, useFocusEffect } from 'expo-router';
+import * as Clipboard from 'expo-clipboard';
+import { Bell, ChevronRight, KeyRound, LogOut, Monitor, LifeBuoy, Share2, RefreshCw, Copy, Check } from 'lucide-react-native';
+import { Screen } from '../../src/components/PhoneFrame';
+import { Glass, ScreenHeader, GlassInput } from '../../src/components/ui-kit';
+import { Button, InfoRow, adminStyles } from '../../src/components/admin-kit';
+import { colors, radius, spacing, typography } from '../../src/constants/theme';
+import { useAuth } from '../../src/store/AuthContext';
+import { canManage, roleLabel } from '../../src/lib/roles';
+import { confirmAsync } from '../../src/utils/confirm';
+import { changePassword } from '../../src/services/authService';
+import { errorMessage, getJoinCode, getMeDetails, getMyOrganization, inviteMessage, rotateJoinCode, type MeResponse, type MyOrganization } from '../../src/services/adminService';
+
+const WEB_DASHBOARD_URL = process.env.EXPO_PUBLIC_ADMIN_URL || 'https://admin.sayaa.in';
+
+export default function MoreScreen() {
+  const router = useRouter();
+  const { user, logout } = useAuth();
+  const manager = canManage(user?.role);
+  const [me, setMe] = useState<MeResponse | null>(null);
+  const [org, setOrg] = useState<MyOrganization | null>(null);
+  const [joinCode, setJoinCode] = useState<string | null>(null);
+  const [rotating, setRotating] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+
+  useFocusEffect(useCallback(() => {
+    getMeDetails().then(setMe).catch(() => {});
+    getMyOrganization().then(setOrg).catch(() => {});
+    if (manager) getJoinCode().then(j => setJoinCode(j.joinCode)).catch(() => {});
+  }, [manager]));
+
+  const orgName = org?.name ?? me?.orgStaff?.organization.name ?? 'Your organization';
+
+  const rotate = async () => {
+    const ok = await confirmAsync({ title: 'Create a new join code?', message: 'The old code stops working right away. People who already joined stay in your organization.', confirmLabel: 'New code', destructive: true });
+    if (!ok) return;
+    setRotating(true);
+    try { const j = await rotateJoinCode(); setJoinCode(j.joinCode); } catch { /* keep old code */ } finally { setRotating(false); }
+  };
+
+  const copy = async () => {
+    if (!joinCode) return;
+    await Clipboard.setStringAsync(joinCode);
+    setCopied(true); setTimeout(() => setCopied(false), 1500);
+  };
+
+  const signOut = async () => {
+    if (await confirmAsync({ title: 'Sign out?', confirmLabel: 'Sign out' })) {
+      await logout();
+      router.replace('/(auth)/welcome' as any);
+    }
+  };
+
+  return (
+    <Screen padded>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={adminStyles.scroll}>
+        <ScreenHeader title="More" subtitle={orgName} />
+
+        <Glass style={styles.profile}>
+          <View style={styles.avatar}><Text style={styles.avatarText}>{(me?.orgStaff?.name ?? user?.email ?? '?').slice(0, 1).toUpperCase()}</Text></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={adminStyles.cardTitle} numberOfLines={1}>{me?.orgStaff?.name ?? 'Your account'}</Text>
+            <Text style={adminStyles.caption} numberOfLines={1}>{user?.email}</Text>
+            <Text style={styles.role}>{roleLabel(user?.role)}</Text>
+          </View>
+        </Glass>
+
+        <Glass style={{ gap: spacing.xs }}>
+          <Text style={[adminStyles.cardTitle, { marginBottom: spacing.sm }]}>Organization</Text>
+          <InfoRow label="Name" value={orgName} />
+          <InfoRow label="Type" value={org?.organizationType?.label} />
+          <InfoRow label="Members" value={org?._count?.members != null ? String(org._count.members) : null} />
+          {manager && joinCode && (
+            <View style={{ gap: spacing.md, marginTop: spacing.md }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Join code ${joinCode}. Tap to copy`} onPress={copy} style={styles.codeBox}>
+                <View>
+                  <Text style={adminStyles.caption}>Join code</Text>
+                  <Text style={styles.code} selectable>{joinCode}</Text>
+                </View>
+                {copied ? <Check size={20} color={colors.success} /> : <Copy size={20} color={colors.primaryInk} />}
+              </Pressable>
+              <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                <Button label="Share" icon={<Share2 size={18} color="#FFFFFF" />} onPress={() => { Share.share({ message: inviteMessage(orgName, joinCode) }).catch(() => {}); }} style={{ flex: 1 }} />
+                <Button tone="ghost" label="New code" icon={<RefreshCw size={16} color={colors.primaryInk} />} onPress={rotate} loading={rotating} style={{ flex: 1 }} />
+              </View>
+            </View>
+          )}
+        </Glass>
+
+        <View style={styles.list}>
+          <Row icon={<Bell size={20} color={colors.primaryInk} />} label="Notifications" onPress={() => router.push('/notifications')} />
+          <Row icon={<KeyRound size={20} color={colors.primaryInk} />} label="Change password" onPress={() => setShowPassword(v => !v)} />
+          {showPassword && <ChangePasswordForm onDone={() => setShowPassword(false)} />}
+          {manager && <Row icon={<Monitor size={20} color={colors.primaryInk} />} label="Open web dashboard" hint="Settings, departments, imports" onPress={() => Linking.openURL(WEB_DASHBOARD_URL)} />}
+          <Row icon={<LifeBuoy size={20} color={colors.primaryInk} />} label="Helplines" onPress={() => router.push('/help')} />
+        </View>
+
+        <Button tone="danger" label="Sign out" icon={<LogOut size={18} color={colors.error} />} onPress={signOut} />
+      </ScrollView>
+    </Screen>
+  );
+}
+
+function Row({ icon, label, hint, onPress }: { icon: React.ReactNode; label: string; hint?: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}>
+      <View style={styles.rowIcon}>{icon}</View>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        {hint && <Text style={adminStyles.caption}>{hint}</Text>}
+      </View>
+      <ChevronRight size={18} color={colors.mutedink} />
+    </Pressable>
+  );
+}
+
+function ChangePasswordForm({ onDone }: { onDone: () => void }) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  const valid = current.length > 0 && next.length >= 8;
+  const save = async () => {
+    setSaving(true); setError(null);
+    try { await changePassword(current, next); setDone(true); setTimeout(onDone, 1200); }
+    catch (err) { setError(errorMessage(err, 'Could not change your password.')); }
+    finally { setSaving(false); }
+  };
+  return (
+    <Glass style={{ gap: spacing.xs }}>
+      {done ? <Text style={[adminStyles.cardTitle, { color: colors.success }]}>Password changed.</Text> : <>
+        <GlassInput label="Current password" value={current} onChangeText={setCurrent} secureTextEntry />
+        <GlassInput label="New password" placeholder="At least 8 characters" value={next} onChangeText={setNext} secureTextEntry />
+        {error && <Text style={[adminStyles.error, { marginBottom: spacing.sm }]}>{error}</Text>}
+        <Button label="Save new password" onPress={save} loading={saving} disabled={!valid} />
+      </>}
+    </Glass>
+  );
+}
+
+const styles = StyleSheet.create({
+  profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  avatar: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: 'Inter_600SemiBold', fontSize: 20, color: colors.primaryInk },
+  role: { ...typography.caption, fontFamily: 'Inter_500Medium', color: colors.primaryInk, marginTop: 2 },
+  codeBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primaryTint, borderRadius: radius.lg, padding: spacing.lg },
+  code: { fontFamily: 'Inter_600SemiBold', fontSize: 22, letterSpacing: 3, color: colors.primaryInk },
+  list: { gap: spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, minHeight: 60 },
+  rowIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { ...typography.label, fontSize: 15, color: colors.ink },
+});

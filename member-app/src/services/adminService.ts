@@ -1,0 +1,139 @@
+import api from './api';
+import type { ComplaintStatus, EvidenceItem, IncidentCategoryEnum, ReportType, TimelineStep } from '../types';
+
+/** API calls used by the organization (Owner / Admin / Staff) side of the app. */
+
+export interface Paginated<T> { items: T[]; total: number; page: number; pageSize: number }
+
+export type CasePriority = 'CRITICAL' | 'HIGH' | 'NORMAL' | 'LOW';
+
+export interface Case {
+  id: string;
+  code: string;
+  type: ReportType;
+  category: IncidentCategoryEnum;
+  status: ComplaintStatus;
+  priority: CasePriority;
+  description: string;
+  location: string | null;
+  incidentDate: string | null;
+  suspectedStudents?: string | null;
+  witnesses?: string | null;
+  gpsLat: number | null;
+  gpsLng: number | null;
+  isAnonymous: boolean;
+  reporterLabel?: string | null;
+  member?: { id: string; name: string; memberNumber: string | null; mobile?: string | null } | null;
+  assignedTo?: { id: string; email: string; role?: string } | null;
+  department?: { id: string; name: string } | null;
+  resolutionReport: string | null;
+  evidence?: EvidenceItem[];
+  timeline?: TimelineStep[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrgDashboard {
+  todayReports: number;
+  emergencyReports: number;
+  pending: number;
+  investigating: number;
+  resolved: number;
+}
+
+export interface MyOrganization {
+  id: string;
+  name: string;
+  code: string;
+  joinCode?: string;
+  industry?: string;
+  organizationType?: { slug: string; label: string } | null;
+  phone?: string | null;
+  email?: string | null;
+  _count?: { members?: number; staff?: number; incidents?: number };
+}
+
+export interface OrgMember {
+  id: string;
+  name: string;
+  memberNumber?: string | null;
+  department?: string | null;
+  mobile?: string | null;
+  bloodGroup?: string | null;
+  medicalConditions?: string | null;
+  allergies?: string | null;
+  emergencyContactName?: string | null;
+  emergencyContactPhone?: string | null;
+  user?: { id: string; email: string; isActive: boolean; createdAt: string };
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  phone: string | null;
+  orgRole?: 'OWNER' | 'ADMIN' | 'STAFF';
+  user: { id: string; email: string; isActive: boolean; createdAt: string };
+}
+
+export interface MeResponse {
+  id: string;
+  email: string;
+  role: string;
+  orgStaff: { id: string; name: string; phone: string | null; orgRole: string; organization: { id: string; name: string } } | null;
+}
+
+export const getMeDetails = async () => (await api.get<MeResponse>('/auth/me')).data;
+
+export const getDashboard = async () => (await api.get<OrgDashboard>('/dashboard/staff')).data;
+
+export const getCases = async (params: { page?: number; pageSize?: number; status?: ComplaintStatus; search?: string } = {}) =>
+  (await api.get<Paginated<Case>>('/incidents', { params })).data;
+export const getCase = async (id: string) => (await api.get<Case>(`/incidents/${id}`)).data;
+export const updateCaseStatus = async (id: string, status: ComplaintStatus, note?: string, resolutionReport?: string) =>
+  (await api.patch<Case>(`/incidents/${id}/status`, { status, note, resolutionReport })).data;
+export const assignCase = async (id: string, assignedToUserId: string) =>
+  (await api.patch<Case>(`/incidents/${id}/assign`, { assignedToUserId })).data;
+
+export const getMyOrganization = async () => (await api.get<MyOrganization>('/organizations/me')).data;
+export const getJoinCode = async () => (await api.get<{ id: string; joinCode: string }>('/organizations/me/join-code')).data;
+export const rotateJoinCode = async () => (await api.post<{ id: string; joinCode: string }>('/organizations/me/join-code')).data;
+
+export const getOrgMembers = async (params: { page?: number; pageSize?: number; search?: string } = {}) =>
+  (await api.get<Paginated<OrgMember>>('/members', { params })).data;
+export const getOrgMember = async (id: string) => (await api.get<OrgMember>(`/members/${id}`)).data;
+
+export const getTeam = async (params: { page?: number; pageSize?: number } = {}) =>
+  (await api.get<Paginated<TeamMember>>('/staff', { params })).data;
+export const createTeamMember = async (input: { name: string; email: string; password: string; phone?: string; orgRole: 'ADMIN' | 'STAFF' }) =>
+  (await api.post<TeamMember>('/staff', input)).data;
+export const setTeamMemberActive = async (id: string, active: boolean) =>
+  (await api.patch<TeamMember>(`/staff/${id}/${active ? 'activate' : 'deactivate'}`)).data;
+
+export interface IndustryOption { id: string; label: string; blurb: string }
+export const getIndustryCatalog = async () => (await api.get<IndustryOption[]>('/catalog/industries')).data;
+
+export interface RegisterOrganizationInput {
+  organizationName: string;
+  industry?: string;
+  ownerName: string;
+  ownerEmail: string;
+  ownerPassword: string;
+  ownerPhone?: string;
+}
+export const registerOrganization = async (input: RegisterOrganizationInput) =>
+  (await api.post<{ accessToken: string; refreshToken: string; user: { id: string; email: string; role: string; organizationId: string | null; collegeId: string | null } }>('/auth/register/organization', input)).data;
+
+/** A link that opens the app's join screen with the code filled in. */
+export function inviteLink(joinCode: string) {
+  return `studentapp://join?code=${encodeURIComponent(joinCode)}`;
+}
+
+export function inviteMessage(orgName: string, joinCode: string) {
+  return `You're invited to join ${orgName} on Sayaa, our safety app.\n\n1. Install Sayaa\n2. Choose "My organization invited me"\n3. Enter the join code: ${joinCode}\n\nOr tap: ${inviteLink(joinCode)}`;
+}
+
+export function errorMessage(err: unknown, fallback: string): string {
+  const msg = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+  if (Array.isArray(msg)) return msg.join('\n');
+  return typeof msg === 'string' ? msg : fallback;
+}

@@ -45,7 +45,7 @@ export default function Settings() {
       <div className="section-intro">
         <p className="page-overline">Settings</p>
         <h1>Account & organization</h1>
-        <p>Manage how you sign in and how this tenant is set up.</p>
+        <p>Manage how you sign in and how your organization is set up.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -523,16 +523,24 @@ function AccessPanel() {
     rotateMutation.mutate();
   };
 
+  const [copiedInvite, setCopiedInvite] = useState(false);
   const copy = async () => {
     if (!joinCode) return;
     try { await navigator.clipboard.writeText(joinCode); setCopied(true); }
+    catch { setActionError("Unable to copy. Select and copy the code manually."); }
+  };
+  // A ready-to-send message: the deep link opens the app on the join screen, the code is the fallback.
+  const copyInvite = async () => {
+    if (!joinCode) return;
+    const text = `Join us on Sayaa so you can report safety concerns and send an SOS to our safety team.\n\n1. Install the Sayaa app\n2. Choose "Join with a code" and enter: ${joinCode}\n\nOr open this link on your phone: studentapp://join?code=${joinCode}`;
+    try { await navigator.clipboard.writeText(text); setCopiedInvite(true); setTimeout(() => setCopiedInvite(false), 2000); }
     catch { setActionError("Unable to copy. Select and copy the code manually."); }
   };
 
   return (
     <div className="surface-card p-5 space-y-4 max-w-xl">
       <p className="text-sm text-slate-500">
-        Members enter this access code in the app to join your organization.
+        Members enter this code in the Sayaa app (Join with a code) to join your organization. Share the invite message by email, WhatsApp or your notice board.
       </p>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex items-center justify-between px-4 py-3 rounded-xl bg-slate-950 text-white font-mono text-lg tracking-[0.25em]">
@@ -550,14 +558,24 @@ function AccessPanel() {
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
+      <div className="flex flex-wrap gap-2">
+      <button
+        type="button"
+        onClick={copyInvite}
+        disabled={!joinCode}
+        className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm disabled:opacity-60"
+      >
+        {copiedInvite ? "Invite message copied" : "Copy invite message"}
+      </button>
       <button
         onClick={rotate}
         disabled={busy || loading}
-        className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm inline-flex items-center gap-2 disabled:opacity-60"
+        className="px-4 py-2 rounded-xl border border-border text-sm inline-flex items-center gap-2 disabled:opacity-60"
       >
         {busy && <Loader2 size={14} className="animate-spin" />}
         {joinCode ? "Generate new access code" : "Generate access code"}
       </button>
+      </div>
 
       <ConfirmDialog
         open={confirmRotate}

@@ -222,7 +222,7 @@ export default function Team() {
             <p className="text-sm text-slate-500 truncate">{ownerRow?.user.email ?? user?.email}</p>
           </div>
           <p className="ml-auto hidden sm:block text-xs text-slate-400 max-w-[220px] text-right">
-            Created the organization. Not an admin or staff account.
+            Full access, including billing, admins and settings.
           </p>
         </div>
       )}

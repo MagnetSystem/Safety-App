@@ -27,7 +27,7 @@ export default function PortalShell({ support = false }: { support?: boolean }) 
   }, [mobileOpen]);
   useEffect(() => {
     contentRef.current?.scrollTo({ top: 0 });
-    document.title = `${title} · Safety Platform`;
+    document.title = `${title} · Sayaa`;
   }, [location.pathname, title]);
   useEffect(() => {
     try { localStorage.setItem("sidebar-collapsed", collapsed ? "1" : "0"); } catch { /* ignore */ }

@@ -48,7 +48,7 @@ export default function AuditLogs() {
     return (
       l.action.toLowerCase().includes(q) ||
       l.actor?.email.toLowerCase().includes(q) ||
-      l.college?.name.toLowerCase().includes(q) ||
+      l.organization?.name.toLowerCase().includes(q) ||
       l.entityType.toLowerCase().includes(q)
     );
   });
@@ -109,7 +109,7 @@ export default function AuditLogs() {
                   <th className="text-left font-medium px-4 py-3">Action</th>
                   <th className="text-left font-medium px-4 py-3">Actor</th>
                   <th className="text-left font-medium px-4 py-3 hidden md:table-cell">Entity</th>
-                  <th className="text-left font-medium px-4 py-3 hidden sm:table-cell">College</th>
+                  <th className="text-left font-medium px-4 py-3 hidden sm:table-cell">Organization</th>
                   <th className="text-left font-medium px-4 py-3">Time</th>
                 </tr>
               </thead>
@@ -121,7 +121,7 @@ export default function AuditLogs() {
                     <td className="px-4 py-3 hidden md:table-cell text-muted-foreground">
                       {l.entityType}{l.entityId ? ` · ${l.entityId.slice(0, 8)}…` : ""}
                     </td>
-                    <td className="px-4 py-3 hidden sm:table-cell">{l.college?.name ?? "—"}</td>
+                    <td className="px-4 py-3 hidden sm:table-cell">{l.organization?.name ?? "Platform"}</td>
                     <td className="px-4 py-3 text-muted-foreground">{timeAgo(l.createdAt)}</td>
                   </tr>
                 ))}

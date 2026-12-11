@@ -187,7 +187,7 @@ export default function Organizations() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="section-intro border-0 p-0">
           <p className="page-overline">Platform</p>
-          <h1>Every tenant, one workspace.</h1>
+          <h1>Every organization, one workspace.</h1>
           <p>Onboard a client: pick or create a type, then create the organization and owner in one step.</p>
         </div>
         <button
@@ -232,7 +232,8 @@ export default function Organizations() {
       {error && <QueryError message={error} retry={refetch} />}
 
       <div className={`grid gap-5 items-start ${detail ? "xl:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}>
-      <div className="surface-card min-w-0 overflow-hidden">
+      <div className="min-w-0 space-y-4">
+      <div className="surface-card min-w-0 overflow-x-auto">
         {isError && !data ? null : loading ? (
           <div className="flex items-center justify-center py-16 text-muted-foreground">
             <Loader2 className="animate-spin mr-2" size={18} /> Loading organizations…
@@ -241,7 +242,7 @@ export default function Organizations() {
           <div className="py-16 text-center text-sm text-muted-foreground">No organizations found.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_button]:whitespace-nowrap [&_span]:whitespace-nowrap">
               <thead>
                 <tr className="border-b border-border text-muted-foreground">
                   <th className="text-left font-medium px-4 py-3">Organization</th>
@@ -310,6 +311,7 @@ export default function Organizations() {
       </div>
 
       <Pagination page={page} pageSize={20} total={data?.total ?? 0} onPageChange={setPage} />
+      </div>
       {detail && (
         <aside className="rounded-xl border border-border bg-card shadow-sm p-6 space-y-5 xl:sticky xl:top-4">
           <div className="flex items-start justify-between gap-3">

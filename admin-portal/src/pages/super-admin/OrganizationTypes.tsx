@@ -126,7 +126,7 @@ export default function OrganizationTypes() {
     <div className="page-shell">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div className="section-intro border-0 p-0">
-          <p className="page-overline">Support</p>
+          <p className="page-overline">Platform</p>
           <h1>Organization types</h1>
           <p>
             When a client is not Education, Corporate or Care, sit with them, capture the fields they actually need, and publish a type.

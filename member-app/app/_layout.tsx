@@ -11,6 +11,8 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { AuthProvider } from '../src/store/AuthContext';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
+import { getItem } from '../src/services/storage';
+import { caseHref } from '../src/lib/roles';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -19,9 +21,13 @@ function useNotificationNavigation() {
   useEffect(() => {
     if (Platform.OS === 'web') return;
 
-    const openFromData = (data: unknown) => {
+    // This hook sits outside AuthProvider, so read the role from the cached session.
+    const openFromData = async (data: unknown) => {
       const complaintId = (data as { complaintId?: string } | undefined)?.complaintId;
-      if (complaintId) router.push(`/reports/${complaintId}`);
+      if (!complaintId) return;
+      const cached = await getItem('cachedSession').catch(() => null);
+      const role = cached ? JSON.parse(cached)?.user?.role : null;
+      router.push(caseHref(role, complaintId) as any);
     };
     Notifications.getLastNotificationResponseAsync().then((res) => {
       if (res) openFromData(res.notification.request.content.data);
@@ -61,11 +67,14 @@ export default function RootLayout() {
         <PhoneFrame isEmergency={isEmergency}>
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="index" />
+            <Stack.Screen name="(auth)/welcome" />
             <Stack.Screen name="(auth)/login" />
             <Stack.Screen name="(auth)/register" />
             <Stack.Screen name="(auth)/forgot-password" />
             <Stack.Screen name="(auth)/reset-password" />
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="(admin)" />
+            <Stack.Screen name="join" />
             <Stack.Screen name="report/emergency" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
             <Stack.Screen name="report/new" />
             <Stack.Screen name="reports/[id]" />

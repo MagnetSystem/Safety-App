@@ -117,6 +117,8 @@ export function buildProfilePatch(fields: ProfileFieldDef[], values: Record<stri
     let parsed: unknown = raw;
     if (f.type === 'number') parsed = raw ? Number(raw) : undefined;
     if (f.type === 'boolean') parsed = raw === 'true' || raw === '1';
+    // The API validates dates as ISO strings and rejects "", so a blank optional date is left out.
+    if (f.type === 'date' && !raw) parsed = undefined;
     if (f.key === 'memberNumber') {
       columnPatch.studentNumber = raw;
     } else if (PROFILE_COLUMN_KEYS.has(f.key)) {

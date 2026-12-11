@@ -1,210 +1,144 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
-import { useRouter } from 'expo-router';
-import { GlassInput, ScreenHeader } from '../../src/components/ui-kit';
+import { View, Text, StyleSheet, Pressable, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { useRouter, useLocalSearchParams } from 'expo-router';
+import { Ticket } from 'lucide-react-native';
+import { Glass, GlassInput, ScreenHeader } from '../../src/components/ui-kit';
+import { Button } from '../../src/components/admin-kit';
 import { Screen } from '../../src/components/PhoneFrame';
-import { colors, spacing, typography, shadows } from '../../src/constants/theme';
+import { colors, spacing, typography } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
-import { ChevronRight, ChevronLeft, Check } from 'lucide-react-native';
 
+type Mode = 'join' | 'personal';
+
+/**
+ * Member sign-up. `mode=join` asks for the organization's code first (prefilled from an invite link);
+ * `mode=personal` skips it entirely, so nobody is blocked by a code they don't have.
+ */
 export default function RegisterScreen() {
   const router = useRouter();
   const { register } = useAuth();
+  const params = useLocalSearchParams<{ mode?: string; code?: string }>();
+  const mode: Mode = params.mode === 'personal' ? 'personal' : 'join';
+  const steps = mode === 'join' ? ['code', 'details'] as const : ['details'] as const;
 
-  const [step, setStep] = useState(1);
+  const [stepIndex, setStepIndex] = useState(0);
+  const [joinCode, setJoinCode] = useState((params.code ?? '').toUpperCase());
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [joinCode, setJoinCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const step1Valid = name.trim().length > 1 && email.trim().length > 0 && password.length >= 8;
-  const canSubmit = step1Valid && !submitting;
+  const step = steps[stepIndex];
+  const codeValid = joinCode.trim().length >= 4;
+  const detailsValid = name.trim().length > 1 && /\S+@\S+\.\S+/.test(email.trim()) && password.length >= 8;
 
-  const handleSubmit = async () => {
-    if (!canSubmit) return;
+  const back = () => {
+    if (stepIndex > 0) { setStepIndex(stepIndex - 1); setError(null); return; }
+    if (router.canGoBack()) router.back(); else router.replace('/(auth)/welcome' as any);
+  };
+
+  const submit = async () => {
+    if (!detailsValid || submitting) return;
     setError(null);
     setSubmitting(true);
     try {
       await register({
         name: name.trim(),
-        email: email.trim(),
+        email: email.trim().toLowerCase(),
         password,
-        joinCode: joinCode.trim() || undefined,
+        joinCode: mode === 'join' ? joinCode.trim() : undefined,
       });
-      router.replace('/(auth)/complete-profile' as any); // complete-profile itself routes onward via '/' once done
+      router.replace('/(auth)/complete-profile' as any); // complete-profile routes onward via '/' once done
     } catch (err: any) {
-      setError(err.message ?? 'Could not create your account.');
+      const message: string = err.message ?? 'Could not create your account.';
+      setError(message);
+      // A bad code is fixed on the code step, not here.
+      if (mode === 'join' && /join code/i.test(message)) setStepIndex(0);
     } finally {
       setSubmitting(false);
     }
   };
 
+  const title = mode === 'join' ? 'Join your organization' : 'Create your account';
+  const subtitle = step === 'code'
+    ? 'Enter the code your organization shared with you.'
+    : mode === 'join' ? 'Now a few details to set up your account.' : 'Get Emergency SOS and helplines. No code needed.';
+
   return (
     <Screen padded>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        <ScreenHeader
-          title="Create account"
-          subtitle={step === 1 ? 'Step 1: Your details' : 'Step 2: Organization'}
-          back={step === 1 ? '/(auth)/login' : undefined}
-          onBack={step === 2 ? () => setStep(1) : undefined}
-        />
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+          <ScreenHeader title={title} subtitle={subtitle} onBack={back} />
 
-        <View style={styles.progressContainer}>
-          <View style={[styles.progressBar, step >= 1 ? styles.progressActive : {}]} />
-          <View style={[styles.progressBar, step >= 2 ? styles.progressActive : {}]} />
-        </View>
-
-        <View style={styles.form}>
-          {step === 1 && (
-            <>
-              <GlassInput label="Full name" placeholder="Aarav Mehta" value={name} onChangeText={setName} />
-              <GlassInput
-                label="Email"
-                placeholder="you@organization.com"
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                keyboardType="email-address"
-              />
-              <GlassInput
-                label="Password"
-                placeholder="At least 8 characters"
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry
-              />
-              <Pressable
-                style={[styles.button, !step1Valid && styles.buttonDisabled]}
-                onPress={() => step1Valid && setStep(2)}
-                disabled={!step1Valid}
-              >
-                <Text style={styles.buttonText}>Next</Text>
-                <ChevronRight size={20} color="#FFF" />
-              </Pressable>
-            </>
+          {steps.length > 1 && (
+            <View style={styles.progress} accessibilityLabel={`Step ${stepIndex + 1} of ${steps.length}`}>
+              {steps.map((s, i) => <View key={s} style={[styles.progressBar, i <= stepIndex && styles.progressActive]} />)}
+            </View>
           )}
 
-          {step === 2 && (
-            <>
-                  <GlassInput
-                    label="Organization join code (optional)"
-                    placeholder="e.g. DEMOJOIN"
-                    value={joinCode}
-                    onChangeText={(t) => setJoinCode(t.toUpperCase())}
-                    autoCapitalize="characters"
-                  />
-                  <Text style={styles.noticeText}>
-                    Ask your owner or admin for the join code. You can also join later from Profile.
-                  </Text>
+          {step === 'code' && (
+            <View style={styles.form}>
+              <GlassInput
+                label="Join code"
+                placeholder="e.g. AB12CD34"
+                value={joinCode}
+                onChangeText={(t) => { setJoinCode(t.toUpperCase().replace(/\s/g, '')); setError(null); }}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                autoFocus={!joinCode}
+                style={styles.codeInput}
+              />
+              <Glass style={styles.hint}>
+                <Ticket size={18} color={colors.primaryInk} />
+                <Text style={styles.hintText}>Your school, college or workplace admin can find the code in their Sayaa dashboard. No code? Go back and choose &quot;Just for me&quot;. You can join later from Profile.</Text>
+              </Glass>
               {error && <Text style={styles.error}>{error}</Text>}
-
-              <View style={styles.buttonRow}>
-                <Pressable
-                  style={[styles.button, styles.backButton]}
-                  onPress={() => setStep(1)}
-                  disabled={submitting}
-                >
-                  <ChevronLeft size={20} color={colors.primary} />
-                  <Text style={[styles.buttonText, { color: colors.primary }]}>Back</Text>
-                </Pressable>
-
-                <Pressable
-                  style={[styles.button, styles.submitButton, !canSubmit && styles.buttonDisabled]}
-                  onPress={handleSubmit}
-                  disabled={!canSubmit}
-                >
-                  {submitting ? (
-                    <ActivityIndicator color="#FFFFFF" />
-                  ) : (
-                    <>
-                      <Text style={styles.buttonText}>Create account</Text>
-                      <Check size={20} color="#FFF" />
-                    </>
-                  )}
-                </Pressable>
-              </View>
-            </>
+              <Button label="Continue" onPress={() => { setError(null); setStepIndex(1); }} disabled={!codeValid} />
+            </View>
           )}
-        </View>
-      </ScrollView>
+
+          {step === 'details' && (
+            <View style={styles.form}>
+              {mode === 'join' && (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Joining with code ${joinCode}. Tap to change`} onPress={() => setStepIndex(0)} style={styles.codeChip}>
+                  <Text style={styles.codeChipText}>Code {joinCode}</Text>
+                  <Text style={styles.codeChipEdit}>Change</Text>
+                </Pressable>
+              )}
+              <GlassInput label="Full name" placeholder="Aarav Mehta" value={name} onChangeText={setName} autoComplete="name" />
+              <GlassInput label="Email" placeholder="you@example.com" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+              <GlassInput label="Password" placeholder="At least 8 characters" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+              {password.length > 0 && password.length < 8 && <Text style={styles.helper}>{8 - password.length} more characters</Text>}
+              {error && <Text style={styles.error}>{error}</Text>}
+              <Button label="Create account" onPress={submit} loading={submitting} disabled={!detailsValid} />
+            </View>
+          )}
+
+          <Pressable accessibilityRole="button" onPress={() => router.replace('/(auth)/login')} style={styles.login}>
+            <Text style={styles.loginText}>Already have an account? <Text style={styles.loginLink}>Sign in</Text></Text>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    paddingBottom: spacing.xxl,
-  },
-  label: {
-    ...typography.body,
-    fontSize: 15,
-    color: colors.ink,
-  },
-  progressContainer: {
-    flexDirection: 'row',
-    gap: 8,
-    marginTop: spacing.md,
-    paddingHorizontal: 4,
-  },
-  progressBar: {
-    flex: 1,
-    height: 4,
-    backgroundColor: 'rgba(0,0,0,0.1)',
-    borderRadius: 2,
-  },
-  progressActive: {
-    backgroundColor: colors.primary,
-  },
-  form: {
-    marginTop: spacing.xl,
-    gap: spacing.lg,
-  },
-  noticeText: {
-    ...typography.caption,
-    color: colors.mutedink,
-    textAlign: 'center',
-    paddingHorizontal: spacing.md,
-  },
-  error: {
-    ...typography.caption,
-    color: colors.error,
-    textAlign: 'center',
-    marginTop: spacing.lg,
-  },
-  button: {
-    flexDirection: 'row',
-    backgroundColor: colors.primary,
-    borderRadius: 16,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.xl,
-    marginBottom: spacing.xl,
-    ...shadows.soft,
-    gap: 8,
-  },
-  buttonRow: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  backButton: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.1)',
-  },
-  submitButton: {
-    flex: 2,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 15,
-    color: '#FFFFFF',
-  },
+  scrollContent: { paddingBottom: spacing.xxl },
+  progress: { flexDirection: 'row', gap: 8, marginTop: -spacing.md, marginBottom: spacing.xl },
+  progressBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  progressActive: { backgroundColor: colors.primary },
+  form: { gap: spacing.xs },
+  codeInput: { fontFamily: 'Inter_600SemiBold', fontSize: 22, letterSpacing: 3 },
+  hint: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start', marginBottom: spacing.lg },
+  hintText: { ...typography.caption, color: colors.subink, flex: 1 },
+  codeChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primaryTint, borderRadius: 14, paddingHorizontal: spacing.lg, minHeight: 48, marginBottom: spacing.lg },
+  codeChipText: { ...typography.label, color: colors.primaryInk, letterSpacing: 1 },
+  codeChipEdit: { ...typography.caption, color: colors.primary },
+  helper: { ...typography.caption, color: colors.subink, marginTop: -spacing.sm, marginBottom: spacing.sm },
+  error: { ...typography.caption, color: colors.error, marginBottom: spacing.md },
+  login: { minHeight: 56, justifyContent: 'center', marginTop: spacing.lg },
+  loginText: { ...typography.body, fontSize: 15, color: colors.subink, textAlign: 'center' },
+  loginLink: { color: colors.primary, fontFamily: 'Inter_500Medium' },
 });

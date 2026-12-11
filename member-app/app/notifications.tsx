@@ -4,6 +4,8 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { Screen } from '../src/components/PhoneFrame';
 import { Glass, ScreenHeader } from '../src/components/ui-kit';
 import { colors, spacing, typography } from '../src/constants/theme';
+import { useAuth } from '../src/store/AuthContext';
+import { caseHref, homeFor, isOperator } from '../src/lib/roles';
 import {
   getNotifications,
   markNotificationRead,
@@ -13,6 +15,7 @@ import {
 
 export default function NotificationsScreen() {
   const router = useRouter();
+  const { user } = useAuth();
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,7 +47,7 @@ export default function NotificationsScreen() {
       }
     }
     const complaintId = notification.data?.complaintId as string | undefined;
-    if (complaintId) router.push(`/reports/${complaintId}`);
+    if (complaintId) router.push(caseHref(user?.role, complaintId) as any);
   };
 
   const handleMarkAllRead = async () => {
@@ -68,9 +71,9 @@ export default function NotificationsScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} />}
         ListHeaderComponent={
           <>
-            <ScreenHeader title="Notifications" subtitle="Updates on your reports" back="/(tabs)/home" />
+            <ScreenHeader title="Notifications" subtitle={isOperator(user?.role) ? 'New cases, SOS alerts and replies' : 'Updates on your reports'} back={homeFor(user?.role)} />
             {hasUnread && (
-              <Pressable onPress={handleMarkAllRead}>
+              <Pressable accessibilityRole="button" onPress={handleMarkAllRead} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-end' }}>
                 <Text style={styles.markAll}>Mark all as read</Text>
               </Pressable>
             )}
@@ -88,7 +91,7 @@ export default function NotificationsScreen() {
           )
         }
         renderItem={({ item: n }) => (
-          <Pressable onPress={() => handlePress(n)} style={styles.cardWrap}>
+          <Pressable accessibilityRole="button" onPress={() => handlePress(n)} style={styles.cardWrap}>
             <Glass style={n.isRead ? styles.card : [styles.card, styles.cardUnread]}>
               <View style={styles.cardHeader}>
                 <Text style={styles.cardTitle}>{n.title}</Text>

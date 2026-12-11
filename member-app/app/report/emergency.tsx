@@ -236,7 +236,7 @@ export default function EmergencyScreen() {
             <View style={styles.stepDivider} />
             <StatusRow
               state={committeeState}
-              label={committeeState === 'pending' ? 'Notifying committee' : 'Committee'}
+              label={committeeState === 'pending' ? 'Notifying your safety team' : 'Safety team'}
               detail={committeeDetail}
             />
           </View>
@@ -270,7 +270,7 @@ export default function EmergencyScreen() {
               onPress={handleSafe}
             >
               <Text style={styles.safeText}>
-                {safeMarked ? "The committee has been told you're safe" : "I'm safe now"}
+                {safeMarked ? "Your safety team knows you're safe" : "I'm safe now"}
               </Text>
             </Pressable>
           )}

@@ -96,14 +96,17 @@ export default function HelpScreen() {
         )}
 
         <Glass style={styles.card}>
-          <Text style={styles.cardTitle}>Anti-ragging</Text>
-          {NATIONAL.map((c) => <Row key={c.value} c={c} />)}
-        </Glass>
-
-        <Glass style={styles.card}>
           <Text style={styles.cardTitle}>Emergency services</Text>
           {EMERGENCY.map((c) => <Row key={c.value} c={c} />)}
         </Glass>
+
+        {/* Anti-ragging contacts only apply to schools and colleges. */}
+        {profile?.organization?.industry === 'EDUCATION' && (
+          <Glass style={styles.card}>
+            <Text style={styles.cardTitle}>Anti-ragging</Text>
+            {NATIONAL.map((c) => <Row key={c.value} c={c} />)}
+          </Glass>
+        )}
       </ScrollView>
     </Screen>
   );

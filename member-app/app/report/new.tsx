@@ -7,7 +7,8 @@ import * as Location from 'expo-location';
 import { ImagePlus, Paperclip, X, FileText } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, GlassInput } from '../../src/components/ui-kit';
-import { CATEGORY_OPTIONS, categoryLabel, type IncidentCategoryEnum } from '../../src/types';
+import { type IncidentCategoryEnum } from '../../src/types';
+import { useOrgCategories } from '../../src/lib/useOrgCategories';
 import { createComplaint } from '../../src/services/incidentsService';
 import {
   uploadAllEvidence,
@@ -32,7 +33,11 @@ export default function NewReportScreen() {
   const scroll = useRef<ScrollView>(null);
   const [step, setStep] = useState(0);
   const goToStep = (next: number) => { setStep(next); setError(null); scroll.current?.scrollTo({ y: 0, animated: false }); };
-  const [category, setCategory] = useState<IncidentCategoryEnum>(CATEGORY_OPTIONS[0]);
+  const categories = useOrgCategories();
+  const [picked, setCategory] = useState<IncidentCategoryEnum | null>(null);
+  // Until the member picks one, default to the organization's first category.
+  const category = picked ?? (categories?.[0]?.key as IncidentCategoryEnum | undefined) ?? null;
+  const categoryName = categories?.find((c) => c.key === category)?.label ?? '';
   const [description, setDescription] = useState('');
   const [location, setLocation] = useState('');
   const [attachments, setAttachments] = useState<LocalAttachment[]>([]);
@@ -116,6 +121,7 @@ export default function NewReportScreen() {
     }
 
     try {
+      if (!category) throw new Error('Choose what kind of incident it was.');
       const complaint = await createComplaint({
         type: 'NORMAL',
         category,
@@ -150,7 +156,7 @@ export default function NewReportScreen() {
       <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <ScreenHeader
           title="Report an issue"
-          subtitle="Filed with your name so the committee can follow up"
+          subtitle="Filed with your name so your safety team can follow up"
           back="/(tabs)/home"
           onBack={step > 0 ? () => goToStep(step - 1) : undefined}
         />
@@ -165,15 +171,16 @@ export default function NewReportScreen() {
         <View style={styles.formContainer}>
           {step === 0 && <Glass style={styles.categoryCard}>
             <Text style={styles.label}>What kind of incident was it?</Text>
+            {!categories && <ActivityIndicator color={colors.primary} />}
             <View style={styles.chipsContainer}>
-              {CATEGORY_OPTIONS.map((c) => {
+              {(categories ?? []).map(({ key: c, label }) => {
                 const active = c === category;
                 return (
                   <Pressable
                     accessibilityRole="radio"
                     accessibilityState={{ checked: active }}
                     key={c}
-                    onPress={() => setCategory(c)}
+                    onPress={() => setCategory(c as IncidentCategoryEnum)}
                     style={[
                       styles.chip,
                       active ? { backgroundColor: accentBg } : styles.chipInactive
@@ -185,7 +192,7 @@ export default function NewReportScreen() {
                         active ? { color: accentText, fontFamily: 'Inter_500Medium' } : styles.chipTextInactive
                       ]}
                     >
-                      {categoryLabel(c)}
+                      {label}
                     </Text>
                   </Pressable>
                 );
@@ -206,7 +213,7 @@ export default function NewReportScreen() {
 
           <GlassInput
             label="Where did it happen? (optional)"
-            placeholder="Hostel B-block, 2nd floor corridor"
+            placeholder="e.g. Main gate, 2nd floor corridor"
             value={location}
             onChangeText={setLocation}
           />
@@ -251,8 +258,8 @@ export default function NewReportScreen() {
           </>}
           {step === 2 && <Glass style={{ gap: 16 }}>
             <Text style={{ ...typography.h2, color: colors.ink }}>Ready when you are</Text>
-            <Text style={{ ...typography.body, color: colors.subink }}>Check the details before sending. Your name will be shared with the committee.</Text>
-            <Text style={styles.label}>Incident</Text><Text style={{ ...typography.body, color: colors.ink }}>{categoryLabel(category)}</Text>
+            <Text style={{ ...typography.body, color: colors.subink }}>Check the details before sending. Your name will be shared with your organization&apos;s safety team.</Text>
+            <Text style={styles.label}>Incident</Text><Text style={{ ...typography.body, color: colors.ink }}>{categoryName}</Text>
             <Text style={styles.label}>Your description</Text><Text style={{ ...typography.body, color: colors.ink }}>{description}</Text>
             <Text style={styles.label}>Location</Text><Text style={{ ...typography.body, color: colors.ink }}>{location.trim() || 'Not provided'}</Text>
             <Text style={styles.label}>Evidence</Text><Text style={{ ...typography.body, color: colors.ink }}>{attachments.length ? attachments.map(a => a.name).join(', ') : 'No attachments'}</Text>
@@ -266,7 +273,7 @@ export default function NewReportScreen() {
             style={[styles.submitButton, { backgroundColor: submitBg }, (step > 0 && !canSubmit) && styles.submitButtonDisabled]}
             accessibilityRole="button"
             onPress={() => step < 2 ? goToStep(step + 1) : void handleSubmit()}
-            disabled={submitting || (step > 0 && !canSubmit)}
+            disabled={submitting || !category || (step > 0 && !canSubmit)}
           >
             {submitting ? (
               <ActivityIndicator color="#FFFFFF" />

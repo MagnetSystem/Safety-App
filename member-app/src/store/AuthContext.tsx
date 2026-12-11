@@ -8,6 +8,7 @@ import { registerForPush, unregisterPush } from '../services/push';
 import { login as loginRequest, registerStudent as registerRequest, getMe, RegisterStudentInput } from '../services/authService';
 import { getMyProfile } from '../services/membersService';
 import { isProfileComplete } from '../lib/profileFields';
+import { isOperator } from '../lib/roles';
 
 interface SessionUser {
   id: string;
@@ -25,6 +26,8 @@ interface AuthContextValue {
   error: string | null;
   login: (email: string, password: string) => Promise<boolean>;
   register: (input: RegisterStudentInput) => Promise<boolean>;
+  /** Start a session from tokens another endpoint issued (e.g. creating an organization). */
+  startSession: (data: { accessToken: string; refreshToken: string; user: SessionUser }) => Promise<void>;
   logout: () => Promise<void>;
   refreshProfileStatus: () => Promise<void>;
 }
@@ -44,7 +47,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const segments = useSegments();
 
   // Cached completion only controls offline navigation; the server still authorizes requests.
-  const checkProfileStatus = useCallback(async (): Promise<{ incomplete: boolean }> => {
+  const checkProfileStatus = useCallback(async (role?: string | null): Promise<{ incomplete: boolean }> => {
+    // Owners, admins and staff have no member profile to fill in.
+    if (isOperator(role)) return { incomplete: false };
     const session = await captureSession();
     try {
       const profile = await getMyProfile();
@@ -69,9 +74,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshProfileStatus = useCallback(async () => {
-    const { incomplete } = await checkProfileStatus();
+    const { incomplete } = await checkProfileStatus(user?.role);
     setProfileIncomplete(incomplete);
-  }, [checkProfileStatus]);
+  }, [checkProfileStatus, user?.role]);
 
   // When the axios layer detects a dead session (refresh failed / account
   // revoked) it calls this — drop the user so the guard below bounces to login.
@@ -87,10 +92,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // navigate there directly on their own success path.
   useEffect(() => {
     if (isLoading) return;
-    const inAuthGroup = segments[0] === '(auth)';
-    if (!user && !inAuthGroup) {
-      router.replace('/(auth)/login');
-    } else if (user && profileIncomplete && !inAuthGroup) {
+    const first = segments[0] as string | undefined;
+    const inAuthGroup = first === '(auth)';
+    // The invite-link screen works signed in or out.
+    if (first === 'join') return;
+    if (!user) {
+      if (!inAuthGroup) router.replace('/(auth)/welcome' as any);
+      return;
+    }
+    const operator = isOperator(user.role);
+    const inAdminArea = first === '(admin)' || first === 'admin';
+    const inMemberArea = first === '(tabs)' || first === 'report' || first === 'reports';
+    if (operator && inMemberArea) {
+      router.replace('/(admin)/home' as any);
+    } else if (!operator && inAdminArea) {
+      router.replace('/(tabs)/home');
+    } else if (!operator && profileIncomplete && !inAuthGroup) {
       router.replace('/(auth)/complete-profile');
     }
   }, [user, profileIncomplete, segments, isLoading, router]);
@@ -118,10 +135,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void registerForPush();
     const sub = AppState.addEventListener('change', state => { if (state === 'active') void tick(); });
     const online = () => void tick();
-    if (typeof window !== 'undefined') window.addEventListener('online', online);
+    // React Native defines `window` but not its DOM event API; this listener is web-only.
+    const canListenOnline = typeof window !== 'undefined' && typeof window.addEventListener === 'function';
+    if (canListenOnline) window.addEventListener('online', online);
     return () => {
       stopped = true; clearTimeout(timer); sub.remove();
-      if (typeof window !== 'undefined') window.removeEventListener('online', online);
+      if (canListenOnline) window.removeEventListener('online', online);
     };
   }, [user]);
 
@@ -146,7 +165,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUser(restored);
         const previous = cached ? JSON.parse(cached) : null;
         await setItem('cachedSession', JSON.stringify({ user: restored, profileIncomplete: previous?.user?.id === me.id ? previous.profileIncomplete : true }));
-        const { incomplete } = await checkProfileStatus();
+        const { incomplete } = await checkProfileStatus(me.role);
         setProfileIncomplete(incomplete);
       } catch (failure) {
         // Offline state grants no server authorization: all submissions still need a valid JWT.
@@ -160,7 +179,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const persistSession = useCallback(async (data: { accessToken: string; refreshToken: string; user: SessionUser }) => {
     await replaceSessionTokens(data.user.id, data.accessToken, data.refreshToken);
-    await setItem('cachedSession', JSON.stringify({ user: data.user, profileIncomplete: true }));
+    await setItem('cachedSession', JSON.stringify({ user: data.user, profileIncomplete: !isOperator(data.user.role) }));
     setUser(data.user);
   }, []);
 
@@ -168,8 +187,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setError(null);
     try {
       const data = await loginRequest(email, password);
+      if (data.user.role === 'SUPPORT') {
+        throw Object.assign(new Error('support'), { response: { data: { message: 'Support accounts sign in on the web dashboard.' } } });
+      }
       await persistSession(data);
-      const { incomplete } = await checkProfileStatus();
+      const { incomplete } = await checkProfileStatus(data.user.role);
       setProfileIncomplete(incomplete);
       return incomplete;
     } catch (err) {
@@ -184,7 +206,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const data = await registerRequest(input);
       await persistSession(data);
-      const { incomplete } = await checkProfileStatus();
+      const { incomplete } = await checkProfileStatus(data.user.role);
       setProfileIncomplete(incomplete);
       return incomplete;
     } catch (err) {
@@ -192,6 +214,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setError(message);
       throw new Error(message);
     }
+  }, [persistSession, checkProfileStatus]);
+
+  const startSession = useCallback(async (data: { accessToken: string; refreshToken: string; user: SessionUser }) => {
+    await persistSession(data);
+    const { incomplete } = await checkProfileStatus(data.user.role);
+    setProfileIncomplete(incomplete);
   }, [persistSession, checkProfileStatus]);
 
   const logout = useCallback(async () => {
@@ -203,7 +231,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, isAuthenticated: !!user, profileIncomplete, error, login, register, logout, refreshProfileStatus }}
+      value={{ user, isLoading, isAuthenticated: !!user, profileIncomplete, error, login, register, startSession, logout, refreshProfileStatus }}
     >
       {children}
     </AuthContext.Provider>

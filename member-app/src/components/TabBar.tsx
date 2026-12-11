@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Home, List, User } from 'lucide-react-native';
+import { Home, List, User, Inbox, Users, Settings2 } from 'lucide-react-native';
 import { Frost } from './GlassSurface';
 import { colors, radius, spacing, typography, shadows } from '../constants/theme';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
@@ -10,12 +10,18 @@ const icons = {
   home: Home,
   reports: List,
   profile: User,
+  cases: Inbox,
+  people: Users,
+  more: Settings2,
 };
 
 const labels = {
   home: 'Home',
   reports: 'My reports',
   profile: 'Profile',
+  cases: 'Cases',
+  people: 'People',
+  more: 'More',
 };
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
@@ -29,7 +35,9 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
         const Icon = icons[route.name as keyof typeof icons];
         const label = labels[route.name as keyof typeof labels] || route.name;
 
-        if (!Icon) return null; // Skip if no icon mapping
+        // Skip unmapped routes and tabs hidden for this role (expo-router turns `href: null` into display: none).
+        const hidden = (StyleSheet.flatten(options.tabBarItemStyle) as { display?: string } | undefined)?.display === 'none';
+        if (!Icon || hidden) return null;
 
         const onPress = () => {
           const event = navigation.emit({

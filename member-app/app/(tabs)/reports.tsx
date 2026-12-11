@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
   statusSection: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexShrink: 0,
+    justifyContent: 'space-between',
   },
   chevron: {
     marginLeft: 4,

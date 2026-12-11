@@ -6,7 +6,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery, useQueryClient } from "@t
 import { ArrowUpRight, Download, FolderOpen, Search, ShieldCheck, X } from "lucide-react";
 import { getReportById, getReports } from "../../services/incidentsService";
 import { getOrganizations } from "../../services/organizationsService";
-import { formatEnum, STATUS_TABS, type ComplaintStatus, type Report } from "../../types/report";
+import { caseTitle, formatEnum, STATUS_TABS, type ComplaintStatus, type Report } from "../../types/report";
 import { queryKeys } from "../../lib/queryKeys";
 import { useAuth } from "../../context/auth";
 import { reportPath } from "../../lib/paths";
@@ -26,7 +26,7 @@ function toCsv(rows: Report[]): string {
     [
       r.code,
       formatEnum(r.type),
-      formatEnum(r.category),
+      caseTitle(r),
       r.reporterLabel ?? "Anonymous",
       formatEnum(r.status),
       formatEnum(r.priority),
@@ -144,7 +144,7 @@ export default function ReportsList() {
           <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><FolderOpen size={20} aria-hidden="true" /></span>
           <div>
             <h2 className="font-semibold">Cases <span className="ml-1.5 rounded-md bg-muted px-2 py-0.5 text-xs tabular-nums text-muted-foreground">{loading ? "…" : total.toLocaleString()}</span></h2>
-            <p className="mt-0.5 text-xs text-muted-foreground">{filter === "All" ? "Your organization's case queue" : `${formatEnum(filter)} cases`}</p>
+            <p className="mt-0.5 text-xs text-muted-foreground">{filter === "All" ? (isSupport ? "This organization's case queue" : "Your organization's case queue") : `${formatEnum(filter)} cases`}</p>
           </div>
         </div>
         <label className="relative block w-full sm:max-w-xs">
@@ -191,7 +191,7 @@ export default function ReportsList() {
             {reports.map(report => (
               <Link key={report.id} to={reportPath(role, report.id)} onFocus={() => prefetch(report.id)} className="block p-4 transition-colors hover:bg-muted/40">
                 <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-mono text-sm font-semibold text-primary">{report.code}</span><PriorityBadge priority={report.priority} /></div>
-                <h3 className="mt-2 text-sm font-semibold">{formatEnum(report.category)}</h3>
+                <h3 className="mt-2 text-sm font-semibold">{caseTitle(report)}</h3>
                 <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{report.description}</p>
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3"><StatusBadge status={report.status} /><span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">{new Date(report.createdAt).toLocaleDateString()}<ArrowUpRight size={16} aria-hidden="true" /></span></div>
               </Link>
@@ -213,7 +213,7 @@ export default function ReportsList() {
               <tbody>
                 {reports.map((r) => (
                   <tr key={r.id} className="border-b border-border last:border-0 hover:bg-muted/30">
-                    <td className="max-w-xs px-5 py-4"><Link to={reportPath(role, r.id)} onMouseEnter={() => prefetch(r.id)} onFocus={() => prefetch(r.id)} className="font-mono text-xs font-semibold text-primary hover:underline">{r.code}</Link><p className="mt-1 font-medium">{formatEnum(r.category)}</p><p className="mt-1 line-clamp-1 max-w-xs text-xs text-muted-foreground">{r.description}</p></td>
+                    <td className="max-w-xs px-5 py-4"><Link to={reportPath(role, r.id)} onMouseEnter={() => prefetch(r.id)} onFocus={() => prefetch(r.id)} className="font-mono text-xs font-semibold text-primary hover:underline">{r.code}</Link><p className="mt-1 font-medium">{caseTitle(r)}</p><p className="mt-1 line-clamp-1 max-w-xs text-xs text-muted-foreground">{r.description}</p></td>
                     <td className="px-4 py-3 hidden xl:table-cell">{r.reporterLabel ?? "Anonymous"}<p className="mt-1 text-xs text-muted-foreground">{formatEnum(r.type)}</p></td>
                     <td className="px-4 py-3"><StatusBadge status={r.status} /></td>
                     <td className="px-4 py-3 hidden sm:table-cell text-muted-foreground">

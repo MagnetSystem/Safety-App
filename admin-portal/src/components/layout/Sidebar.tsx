@@ -30,9 +30,9 @@ export default function Sidebar({ support = false, onNavigate, collapsed = false
   ];
   return <div className="portal-navigation flex h-full min-h-0 flex-col">
     <div className={"flex items-center pb-8 pt-2 " + (collapsed ? "flex-col gap-3 px-0" : "justify-between gap-2 px-3")}>
-      <NavLink to={base || "/"} onClick={onNavigate} className="flex min-w-0 items-center gap-3 text-white" aria-label="Safety Platform home">
+      <NavLink to={base || "/"} onClick={onNavigate} className="flex min-w-0 items-center gap-3 text-white" aria-label="Sayaa home">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10"><ShieldCheck size={23} strokeWidth={1.6} /></span>
-        {!collapsed && <span className="min-w-0"><span className="block truncate text-[17px] font-semibold tracking-tight">Safety Platform</span><span className="mt-0.5 block truncate text-[10px] font-medium uppercase tracking-[0.18em] text-emerald-100/60">{support ? "Platform support" : "Care in action"}</span></span>}
+        {!collapsed && <span className="min-w-0"><span className="block truncate text-[17px] font-semibold tracking-tight">Sayaa</span><span className="mt-0.5 block truncate text-[10px] font-medium uppercase tracking-[0.08em] text-emerald-100/60">{support ? "Support" : "Care in action"}</span></span>}
       </NavLink>
       {onToggleCollapse && <button type="button" onClick={onToggleCollapse} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-emerald-100/60 hover:bg-white/10 hover:text-white">
         {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}

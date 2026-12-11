@@ -48,7 +48,7 @@ export function PhoneFrame({ children }: { children: React.ReactNode, isEmergenc
 export function Screen({ children, padded = true, style, isEmergency = false }: { children: React.ReactNode, padded?: boolean, style?: any, isEmergency?: boolean }) {
   const insets = useSafeAreaInsets();
   const segments = useSegments();
-  const hasTabs = segments[0] === '(tabs)';
+  const hasTabs = segments[0] === '(tabs)' || (segments[0] as string) === '(admin)';
   const bgColors = isEmergency ? gradients.coral : gradients.appBackground;
   const bgLocations = isEmergency ? gradients.coralLocations : gradients.appBackgroundLocations;
 

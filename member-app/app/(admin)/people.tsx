@@ -1,0 +1,237 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { View, Text, StyleSheet, FlatList, RefreshControl, Pressable, Share } from 'react-native';
+import { useRouter, useFocusEffect } from 'expo-router';
+import { ChevronRight, UserPlus, Share2 } from 'lucide-react-native';
+import { Screen } from '../../src/components/PhoneFrame';
+import { Glass, ScreenHeader, LoadingCards, EmptyState, GlassInput } from '../../src/components/ui-kit';
+import { Button, Segmented, adminStyles } from '../../src/components/admin-kit';
+import { colors, radius, spacing, typography } from '../../src/constants/theme';
+import { useAuth } from '../../src/store/AuthContext';
+import { isOwner } from '../../src/lib/roles';
+import { confirmAsync } from '../../src/utils/confirm';
+import { createTeamMember, errorMessage, getOrgMembers, getTeam, setTeamMemberActive, type OrgMember, type TeamMember } from '../../src/services/adminService';
+
+type Tab = 'members' | 'team';
+
+function generatePassword() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let out = '';
+  for (let i = 0; i < 12; i++) out += chars[Math.floor(Math.random() * chars.length)];
+  return out;
+}
+
+export default function PeopleScreen() {
+  const [tab, setTab] = useState<Tab>('members');
+  return (
+    <Screen padded>
+      {tab === 'members' ? <MembersList tab={tab} setTab={setTab} /> : <TeamList tab={tab} setTab={setTab} />}
+    </Screen>
+  );
+}
+
+function Header({ tab, setTab, subtitle }: { tab: Tab; setTab: (t: Tab) => void; subtitle: string }) {
+  return (
+    <View style={{ marginBottom: spacing.lg, gap: spacing.lg }}>
+      <ScreenHeader title="People" subtitle={subtitle} />
+      <View style={{ marginTop: -spacing.lg }}>
+        <Segmented options={[{ label: 'Members', value: 'members' }, { label: 'Team', value: 'team' }]} value={tab} onChange={setTab} />
+      </View>
+    </View>
+  );
+}
+
+function MembersList({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+  const router = useRouter();
+  const [search, setSearch] = useState('');
+  const [query, setQuery] = useState('');
+  const [items, setItems] = useState<OrgMember[]>([]);
+  const [total, setTotal] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(false);
+  const request = useRef(0);
+
+  useEffect(() => { const t = setTimeout(() => setQuery(search.trim()), 350); return () => clearTimeout(t); }, [search]);
+
+  const load = useCallback(async (refresh = false) => {
+    const current = ++request.current;
+    if (refresh) setRefreshing(true);
+    try {
+      const data = await getOrgMembers({ pageSize: 50, search: query || undefined });
+      if (current !== request.current) return;
+      setItems(data.items); setTotal(data.total); setError(false);
+    } catch { if (current === request.current) setError(true); }
+    finally { if (current === request.current) { setLoading(false); setRefreshing(false); } }
+  }, [query]);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  return (
+    <FlatList
+      data={loading || error ? [] : items}
+      keyExtractor={m => m.id}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+      ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}
+      ListHeaderComponent={<>
+        <Header tab={tab} setTab={setTab} subtitle={loading ? 'People protected by your organization' : `${total} ${total === 1 ? 'member' : 'members'} joined`} />
+        <GlassInput label="Search members" placeholder="Name, ID or phone" value={search} onChangeText={setSearch} autoCapitalize="none" />
+      </>}
+      ListEmptyComponent={loading ? <LoadingCards /> : error
+        ? <EmptyState title="Members could not load" message="Check your connection and try again." onRetry={() => void load(true)} />
+        : <EmptyState title={query ? 'No one matches' : 'No members yet'} message={query ? 'Try a different name or number.' : 'Share your join code from Home. Members appear here as soon as they sign up.'} />}
+      renderItem={({ item }) => (
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/admin/member/${item.id}` as any)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}>
+          <View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
+            <Text style={adminStyles.caption} numberOfLines={1}>{[item.memberNumber, item.department, item.user?.email].filter(Boolean).join(' · ')}</Text>
+          </View>
+          <ChevronRight size={18} color={colors.mutedink} />
+        </Pressable>
+      )}
+    />
+  );
+}
+
+function TeamList({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
+  const { user } = useAuth();
+  const owner = isOwner(user?.role);
+  const [items, setItems] = useState<TeamMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [error, setError] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [created, setCreated] = useState<{ name: string; email: string; password: string } | null>(null);
+
+  const load = useCallback(async (refresh = false) => {
+    if (refresh) setRefreshing(true);
+    try { const data = await getTeam({ pageSize: 100 }); setItems(data.items); setError(false); }
+    catch { setError(true); }
+    finally { setLoading(false); setRefreshing(false); }
+  }, []);
+
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  const toggle = async (m: TeamMember) => {
+    const turningOff = m.user.isActive;
+    if (turningOff && !(await confirmAsync({ title: `Turn off access for ${m.name}?`, message: 'They will be signed out and can no longer see cases. You can turn access back on later.', confirmLabel: 'Turn off', destructive: true }))) return;
+    setBusy(m.id);
+    try { await setTeamMemberActive(m.id, !turningOff); await load(); }
+    catch { /* row stays as it was */ }
+    finally { setBusy(null); }
+  };
+
+  return (
+    <FlatList
+      data={loading || error ? [] : items}
+      keyExtractor={m => m.id}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={{ paddingBottom: spacing.xxl }}
+      ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}
+      ListHeaderComponent={<>
+        <Header tab={tab} setTab={setTab} subtitle="Who can see and handle cases" />
+        {created ? <CreatedCard info={created} onDone={() => setCreated(null)} />
+          : adding ? <AddStaffForm owner={owner} onCancel={() => setAdding(false)} onCreated={info => { setAdding(false); setCreated(info); void load(); }} />
+          : <Button label="Add team member" icon={<UserPlus size={18} color="#FFFFFF" />} onPress={() => setAdding(true)} style={{ marginBottom: spacing.lg }} />}
+      </>}
+      ListEmptyComponent={loading ? <LoadingCards /> : error
+        ? <EmptyState title="Team could not load" message="Check your connection and try again." onRetry={() => void load(true)} />
+        : <EmptyState title="Just you for now" message="Add staff so SOS alerts and cases reach more than one person." />}
+      renderItem={({ item }) => {
+        const self = item.user.id === user?.id;
+        const canToggle = !self && item.orgRole !== 'OWNER' && (owner || item.orgRole === 'STAFF');
+        return (
+          <View style={[styles.row, !item.user.isActive && { opacity: 0.6 }]}>
+            <View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={styles.name} numberOfLines={1}>{item.name}{self ? ' (you)' : ''}</Text>
+              <Text style={adminStyles.caption} numberOfLines={1}>{item.orgRole === 'OWNER' ? 'Owner' : item.orgRole === 'ADMIN' ? 'Admin' : 'Staff'} · {item.user.isActive ? item.user.email : 'Access turned off'}</Text>
+            </View>
+            {canToggle && (
+              <Pressable accessibilityRole="button" disabled={busy === item.id} onPress={() => toggle(item)} style={styles.toggle} hitSlop={6}>
+                <Text style={[styles.toggleText, item.user.isActive && { color: colors.error }]}>{busy === item.id ? '…' : item.user.isActive ? 'Turn off' : 'Turn on'}</Text>
+              </Pressable>
+            )}
+          </View>
+        );
+      }}
+    />
+  );
+}
+
+function AddStaffForm({ owner, onCancel, onCreated }: { owner: boolean; onCancel: () => void; onCreated: (info: { name: string; email: string; password: string }) => void }) {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [phone, setPhone] = useState('');
+  const [role, setRole] = useState<'STAFF' | 'ADMIN'>('STAFF');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const valid = name.trim().length > 1 && /\S+@\S+\.\S+/.test(email.trim());
+
+  const save = async () => {
+    if (!valid) return;
+    setSaving(true); setError(null);
+    const password = generatePassword();
+    try {
+      await createTeamMember({ name: name.trim(), email: email.trim().toLowerCase(), phone: phone.trim() || undefined, password, orgRole: role });
+      onCreated({ name: name.trim(), email: email.trim().toLowerCase(), password });
+    } catch (err) { setError(errorMessage(err, 'Could not add this person.')); }
+    finally { setSaving(false); }
+  };
+
+  return (
+    <Glass style={{ marginBottom: spacing.lg, gap: spacing.xs }}>
+      <Text style={[adminStyles.cardTitle, { marginBottom: spacing.md }]}>Add team member</Text>
+      <GlassInput label="Full name" value={name} onChangeText={setName} placeholder="Priya Sharma" />
+      <GlassInput label="Work email" value={email} onChangeText={setEmail} placeholder="priya@organization.com" autoCapitalize="none" keyboardType="email-address" />
+      <GlassInput label="Phone (optional)" value={phone} onChangeText={setPhone} placeholder="9876543210" keyboardType="phone-pad" />
+      {owner && (
+        <View style={{ gap: spacing.sm, marginBottom: spacing.md }}>
+          <Text style={adminStyles.caption}>Role</Text>
+          <Segmented options={[{ label: 'Staff: handles cases', value: 'STAFF' }, { label: 'Admin: manages all', value: 'ADMIN' }]} value={role} onChange={setRole} />
+        </View>
+      )}
+      <Text style={[adminStyles.caption, { marginBottom: spacing.md }]}>We create a password for them. You will see it once, so share it with them right away.</Text>
+      {error && <Text style={[adminStyles.error, { marginBottom: spacing.sm }]}>{error}</Text>}
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <Button tone="ghost" label="Cancel" onPress={onCancel} style={{ flex: 1 }} />
+        <Button label="Add" onPress={save} loading={saving} disabled={!valid} style={{ flex: 1 }} />
+      </View>
+    </Glass>
+  );
+}
+
+function CreatedCard({ info, onDone }: { info: { name: string; email: string; password: string }; onDone: () => void }) {
+  const message = `Hi ${info.name.split(' ')[0]}, you've been added to our team on Sayaa.\n\nSign in with:\nEmail: ${info.email}\nPassword: ${info.password}\n\nPlease change your password after signing in (More → Change password).`;
+  return (
+    <Glass style={{ marginBottom: spacing.lg, gap: spacing.md, borderColor: colors.success }}>
+      <Text style={adminStyles.cardTitle}>{info.name} is on the team</Text>
+      <Text style={adminStyles.caption}>Share these sign-in details now. The password won&apos;t be shown again.</Text>
+      <View style={styles.creds}>
+        <Text style={adminStyles.caption}>Email</Text>
+        <Text style={styles.credValue} selectable>{info.email}</Text>
+        <Text style={[adminStyles.caption, { marginTop: spacing.sm }]}>Password</Text>
+        <Text style={styles.credValue} selectable>{info.password}</Text>
+      </View>
+      <Button label="Share sign-in details" icon={<Share2 size={18} color="#FFFFFF" />} onPress={() => { Share.share({ message }).catch(() => {}); }} />
+      <Button tone="ghost" label="Done" onPress={onDone} />
+    </Glass>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, minHeight: 64 },
+  avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: colors.primaryInk },
+  name: { ...typography.label, fontSize: 15, color: colors.ink },
+  toggle: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.sm },
+  toggleText: { ...typography.label, fontSize: 13, color: colors.primaryInk },
+  creds: { backgroundColor: colors.neutralTint, borderRadius: radius.md, padding: spacing.md },
+  credValue: { fontFamily: 'Inter_500Medium', fontSize: 16, color: colors.ink },
+});

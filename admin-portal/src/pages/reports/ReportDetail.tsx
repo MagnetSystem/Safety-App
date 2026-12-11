@@ -13,7 +13,7 @@ import {
   type ComplaintMessage,
 } from "../../services/incidentsService";
 import { getStaff } from "../../services/staffService";
-import { formatEnum, type ComplaintStatus } from "../../types/report";
+import { caseTitle, formatEnum, type ComplaintStatus } from "../../types/report";
 import { useAuth } from "../../context/auth";
 import { canManageOrgTeam } from "../../types/user";
 import { queryKeys } from "../../lib/queryKeys";
@@ -165,7 +165,7 @@ export default function ReportDetail() {
     doc.setFontSize(12);
     doc.text(`Status: ${formatEnum(report.status)}`, 20, 30);
     doc.text(`Date Filed: ${new Date(report.createdAt).toLocaleDateString()}`, 20, 38);
-    doc.text(`Category: ${formatEnum(report.category)}`, 20, 46);
+    doc.text(`Category: ${caseTitle(report)}`, 20, 46);
     
     if (report.student) {
       doc.text(`Reported by: ${report.student.name} (${report.student.studentNumber || 'No ID'})`, 20, 54);
@@ -244,12 +244,19 @@ export default function ReportDetail() {
 
             <div>
               <h3 className="font-medium mb-1">Category</h3>
-              <p className="text-muted-foreground">{formatEnum(report.category)}</p>
+              <p className="text-muted-foreground">{caseTitle(report)}</p>
             </div>
 
             <div>
               <h3 className="font-medium mb-1">Reported by</h3>
               <p className="text-muted-foreground">{report.reporterLabel ?? "Anonymous"}</p>
+              {report.student && (report.student.mobile || report.student.studentNumber) && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {report.student.studentNumber && <span>ID {report.student.studentNumber}</span>}
+                  {report.student.studentNumber && report.student.mobile && <span> · </span>}
+                  {report.student.mobile && <a className="font-medium text-primary hover:underline" href={`tel:${report.student.mobile}`}>{report.student.mobile}</a>}
+                </p>
+              )}
             </div>
 
             <div>
@@ -373,7 +380,7 @@ export default function ReportDetail() {
                       }`}
                     >
                       <p className="text-[11px] font-medium text-muted-foreground mb-0.5">
-                        {fromStudent ? "Reporter" : "Committee"}
+                        {fromStudent ? "Reporter" : "Safety team"}
                       </p>
                       <p className="text-foreground whitespace-pre-wrap leading-relaxed">{m.body}</p>
                       <p className="text-[10px] text-muted-foreground mt-1">

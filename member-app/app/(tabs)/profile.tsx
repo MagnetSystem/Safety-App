@@ -270,7 +270,7 @@ export default function ProfileScreen() {
   const handleDeleteAccount = async () => {
     const confirmed = await confirmAsync({
       title: 'Delete your account?',
-      message: 'Your profile and personal details are permanently removed. Reports you filed are kept for the committee but no longer linked to you. This cannot be undone.',
+      message: 'Your profile and personal details are permanently removed. Reports you filed are kept by your organization but no longer linked to you. This cannot be undone.',
       confirmLabel: 'Delete',
       destructive: true,
     });
@@ -354,7 +354,7 @@ export default function ProfileScreen() {
     );
   }
 
-  const name = profile?.name ?? 'Student';
+  const name = profile?.name ?? 'Member';
   const initials = name
     .split(' ')
     .filter(Boolean)
@@ -455,7 +455,7 @@ export default function ProfileScreen() {
       return (
         <>
           <Text style={styles.medicalDesc}>
-            Join your college or workplace so the committee can receive your reports.
+            Join your school, college or workplace so its safety team receives your reports and SOS alerts.
           </Text>
           {orgName ? <Row label="Organization" value={orgName} /> : null}
           {!(profile?.organizationId || profile?.college?.id) && (
