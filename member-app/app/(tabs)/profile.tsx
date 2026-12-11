@@ -538,7 +538,7 @@ export default function ProfileScreen() {
     <Screen padded>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <Text style={styles.screenTitle}>Your space</Text>
-        <Text style={{ ...typography.body, color: colors.subink, marginBottom: 16 }}>Your details, trusted people, and preferences.</Text>
+        <Text style={{ ...typography.body, color: colors.subink, marginTop: 4, marginBottom: spacing.xxl }}>Your details, trusted people, and preferences.</Text>
 
         {error && !sheet && <Text style={styles.error}>{error}</Text>}
 
@@ -651,9 +651,7 @@ const styles = StyleSheet.create({
   },
   screenTitle: {
     ...typography.h1,
-    fontSize: 28,
-    marginBottom: spacing.xl,
-    paddingHorizontal: 4,
+    color: colors.ink,
   },
   editButton: {
     flexDirection: 'row',

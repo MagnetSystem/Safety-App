@@ -95,7 +95,7 @@ export default function ReportDetailScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} />}
       >
         <ScreenHeader
-          title={categoryLabel(report.category)}
+          title={report.type === 'EMERGENCY' ? 'Emergency SOS' : categoryLabel(report.category)}
           subtitle={`${report.code} · ${new Date(report.createdAt).toLocaleDateString()}`}
           back="/(tabs)/reports"
         />

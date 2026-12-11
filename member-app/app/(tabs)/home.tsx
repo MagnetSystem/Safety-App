@@ -75,12 +75,12 @@ export default function HomeScreen() {
       <Text style={styles.sectionTitle}>How can we help?</Text>
       {inOrganization ? <View style={styles.actions}>
         <Pressable accessibilityRole="button" onPress={() => router.push('/report/new')} style={({ pressed }) => [styles.action, { backgroundColor: colors.primaryTint }, pressed && styles.pressed]}>
-          <Frost /><View style={[styles.icon, { backgroundColor: colors.primaryTint }]}><FileText size={22} color={colors.primaryInk} /></View><Text style={styles.cardTitle}>Report an issue</Text><Text style={styles.secondary}>Share with your organization</Text><ChevronRight size={18} color={colors.primaryInk} />
+          <Frost /><View style={[styles.icon, { backgroundColor: colors.surface }]}><FileText size={22} color={colors.primaryInk} /></View><View style={{ flex: 1 }}><Text style={styles.cardTitle}>Report an issue</Text><Text style={styles.secondary}>Share with your organization</Text></View><ChevronRight size={18} color={colors.primaryInk} />
         </Pressable>
       </View> : <Glass><Text style={styles.secondary}>Join an organization to submit and track incident reports.</Text><Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/(tabs)/profile', params: { section: 'org' } })} style={styles.retry}><Text style={styles.link}>Join your organization</Text></Pressable></Glass>}
       <Pressable accessibilityRole="button" onPress={() => router.push('/help')} style={({ pressed }) => [styles.support, pressed && styles.pressed]}><Frost /><LifeBuoy size={24} color={colors.primaryInk} /><View style={{ flex: 1 }}><Text style={styles.cardTitle}>A little support goes a long way</Text><Text style={styles.secondary}>Helplines & someone to talk to</Text></View><ChevronRight size={18} color={colors.primaryInk} /></Pressable>
       <View style={styles.sectionRow}><Text style={styles.sectionTitle}>Recent reports</Text><Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/reports')} style={styles.retry}><Text style={styles.link}>See all</Text></Pressable></View>
-      {loading ? <LoadingCards /> : reportError ? <EmptyState title="Reports could not load" message="Please try again to see your latest updates." onRetry={() => void load(true)} /> : reports.length === 0 ? <EmptyState title="A space for your updates" message="Reports you submit will appear here. You can follow their progress at any time." /> : <View style={{ gap: 12 }}>{reports.map(r => <Pressable accessibilityRole="button" key={r.id} onPress={() => router.push(`/reports/${r.id}`)}><Glass style={{ gap: 10 }}><Text style={styles.cardTitle}>{categoryLabel(r.category)}</Text><Text style={styles.secondary}>{new Date(r.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</Text><StatusPill status={r.status} /></Glass></Pressable>)}</View>}
+      {loading ? <LoadingCards /> : reportError ? <EmptyState title="Reports could not load" message="Please try again to see your latest updates." onRetry={() => void load(true)} /> : reports.length === 0 ? <EmptyState title="A space for your updates" message="Reports you submit will appear here. You can follow their progress at any time." /> : <View style={{ gap: 12 }}>{reports.map(r => <Pressable accessibilityRole="button" key={r.id} onPress={() => router.push(`/reports/${r.id}`)}><Glass style={{ gap: 10 }}><Text style={styles.cardTitle}>{r.type === 'EMERGENCY' ? 'Emergency SOS' : categoryLabel(r.category)}</Text><Text style={styles.secondary}>{new Date(r.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</Text><StatusPill status={r.status} /></Glass></Pressable>)}</View>}
     </ScrollView>
   </Screen>;
 }
@@ -107,10 +107,10 @@ const styles = StyleSheet.create({
   icon: { width: 44, height: 44, borderRadius: 15, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
   cardTitle: { ...typography.h3, fontSize: 16, color: colors.ink },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  action: { ...glassSurface, flex: 1, minWidth: 140, padding: 16, borderRadius: 26, gap: 12 },
+  action: { ...glassSurface, flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18, borderRadius: 24 },
   support: { ...glassSurface, flexDirection: 'row', gap: 12, alignItems: 'center', padding: 18, borderRadius: 24, backgroundColor: colors.surface },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  retry: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 8 },
+  retry: { minHeight: 48, justifyContent: 'center' },
   link: { ...typography.label, color: colors.primaryInk },
   pressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
 });

@@ -92,7 +92,7 @@ export default function ReportsScreen() {
                     </Text>
                   </View>
                   <Text style={styles.category} numberOfLines={2}>
-                    {categoryLabel(r.category)}
+                    {r.type === 'EMERGENCY' ? 'Emergency SOS' : categoryLabel(r.category)}
                   </Text>
                   <Text style={styles.meta}>
                     {new Date(r.createdAt).toLocaleDateString()} · {r.code}
@@ -171,7 +171,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  chevron: {
-    marginLeft: 4,
-  },
+  chevron: {},
 });
