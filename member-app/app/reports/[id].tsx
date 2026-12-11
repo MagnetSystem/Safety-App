@@ -1,13 +1,14 @@
 import React, { useCallback, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, Linking, Pressable, TextInput, KeyboardAvoidingView, Platform,
+  View, Text, StyleSheet, ScrollView, RefreshControl, Linking, Pressable, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { MapPin, FileCheck2, Paperclip, Send } from 'lucide-react-native';
+import { MapPin, FileCheck2, Paperclip } from 'lucide-react-native';
+import { ChatPreview } from '../../src/components/ChatPreview';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, StatusPill, EmptyState, LoadingCards } from '../../src/components/ui-kit';
 import {
-  getReportById, getMessages, postMessage, isReporterMessage, type ComplaintMessage,
+  getReportById, getMessages, type ComplaintMessage,
 } from '../../src/services/incidentsService';
 import { getEvidence } from '../../src/services/evidenceService';
 import { categoryLabel, statusLabel, type EvidenceItem, type Report } from '../../src/types';
@@ -18,8 +19,6 @@ export default function ReportDetailScreen() {
   const [report, setReport] = useState<Report | null>(null);
   const [evidence, setEvidence] = useState<EvidenceItem[]>([]);
   const [messages, setMessages] = useState<ComplaintMessage[]>([]);
-  const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -45,20 +44,6 @@ export default function ReportDetailScreen() {
       });
   }, [id]);
 
-  const sendMessage = async () => {
-    const body = draft.trim();
-    if (!body || !id || sending) return;
-    setSending(true);
-    try {
-      const msg = await postMessage(id, body);
-      setMessages((prev) => [...prev, msg]);
-      setDraft('');
-    } catch {
-      setError('Could not send your message. Try again.');
-    } finally {
-      setSending(false);
-    }
-  };
 
   useFocusEffect(
     useCallback(() => {
@@ -153,59 +138,18 @@ export default function ReportDetailScreen() {
           </Glass>
         )}
 
-        <Glass
-          style={
-            report.status === 'MORE_INFO_REQUESTED'
-              ? [styles.card, styles.conversationHighlight]
-              : styles.card
-          }
-        >
-          <Text style={styles.label}>
-            {report.status === 'MORE_INFO_REQUESTED'
-              ? 'Your safety team needs more information'
-              : 'Conversation with your safety team'}
-          </Text>
-
-          {messages.length === 0 ? (
-            <Text style={styles.conversationEmpty}>
-              No messages yet. You can add anything you remember or want your safety team to know.
-            </Text>
-          ) : (
-            <View style={styles.messageList}>
-              {messages.map((m) => {
-                const mine = isReporterMessage(m.authorRole);
-                return (
-                  <View key={m.id} style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleThem]}>
-                    <Text style={styles.bubbleAuthor}>{mine ? 'You' : 'Safety team'}</Text>
-                    <Text style={styles.bubbleBody}>{m.body}</Text>
-                    <Text style={styles.bubbleDate}>{new Date(m.createdAt).toLocaleString()}</Text>
-                  </View>
-                );
-              })}
-            </View>
-          )}
-
-          <View style={styles.composer}>
-            <TextInput
-              accessibilityLabel="Message to your safety team"
-              style={styles.composerInput}
-              placeholder="Write a message…"
-              placeholderTextColor={colors.mutedink}
-              value={draft}
-              onChangeText={setDraft}
-              multiline
-            />
-            <Pressable
-              style={[styles.composerSend, (!draft.trim() || sending) && styles.composerSendDisabled]}
-              accessibilityRole="button"
-              accessibilityLabel="Send message"
-              onPress={sendMessage}
-              disabled={!draft.trim() || sending}
-            >
-              {sending ? <ActivityIndicator color="#FFF" size="small" /> : <Send size={16} color="#FFF" />}
-            </Pressable>
-          </View>
-        </Glass>
+        {report.status === 'MORE_INFO_REQUESTED' && (
+          <Text style={styles.needsInfo}>Your safety team needs more information. Open the chat to reply.</Text>
+        )}
+        <View style={{ marginBottom: spacing.lg }}>
+          <ChatPreview
+            incidentId={report.id}
+            messages={messages}
+            viewer="reporter"
+            title="Chat with your safety team"
+            emptyText="No messages yet. You can add anything you remember or want your safety team to know."
+          />
+        </View>
 
         <Glass style={styles.progressCard}>
           <Text style={styles.progressTitle}>Progress</Text>
@@ -244,6 +188,15 @@ export default function ReportDetailScreen() {
 }
 
 const styles = StyleSheet.create({
+  needsInfo: {
+    ...typography.body,
+    fontSize: 15,
+    color: colors.warning,
+    backgroundColor: colors.warningTint,
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
   scrollContent: {
     paddingBottom: spacing.xxl,
   },
@@ -298,79 +251,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: colors.primary,
     flex: 1,
-  },
-  conversationHighlight: {
-    borderColor: colors.warning,
-    backgroundColor: colors.warningTint,
-  },
-  conversationEmpty: {
-    ...typography.caption,
-    color: colors.mutedink,
-    lineHeight: 18,
-    marginBottom: spacing.md,
-  },
-  messageList: {
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  bubble: {
-    borderRadius: radius.md,
-    padding: spacing.md,
-    maxWidth: '90%',
-  },
-  bubbleMine: {
-    backgroundColor: colors.primaryTint,
-    alignSelf: 'flex-end',
-  },
-  bubbleThem: {
-    backgroundColor: colors.surface,
-    alignSelf: 'flex-start',
-  },
-  bubbleAuthor: {
-    ...typography.caption,
-    fontSize: 13,
-    fontFamily: 'Inter_500Medium',
-    color: colors.subink,
-    marginBottom: 2,
-  },
-  bubbleBody: {
-    ...typography.body,
-    fontSize: 15,
-    color: colors.ink,
-    lineHeight: 19,
-  },
-  bubbleDate: {
-    ...typography.caption,
-    fontSize: 12,
-    color: colors.mutedink,
-    marginTop: 4,
-  },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: spacing.sm,
-  },
-  composerInput: {
-    flex: 1,
-    ...typography.body,
-    fontSize: 16,
-    color: colors.ink,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    maxHeight: 100,
-  },
-  composerSend: {
-    width: 48,
-    height: 48,
-    borderRadius: 20,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  composerSendDisabled: {
-    opacity: 0.4,
   },
   label: {
     ...typography.caption,

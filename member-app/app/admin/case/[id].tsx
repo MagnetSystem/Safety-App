@@ -1,19 +1,20 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Linking, KeyboardAvoidingView, Platform, TextInput } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Linking, KeyboardAvoidingView, Platform } from 'react-native';
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { Phone, MapPin, Paperclip, Send, Siren, UserCheck } from 'lucide-react-native';
+import { Phone, MapPin, Paperclip, Siren, UserCheck } from 'lucide-react-native';
 import { Screen } from '../../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, StatusPill, LoadingCards, EmptyState, GlassInput } from '../../../src/components/ui-kit';
-import { Button, Chips, InfoRow, PriorityPill, SectionTitle, adminStyles, reporterName, timeAgo } from '../../../src/components/admin-kit';
+import { Button, InfoRow, PriorityPill, SectionTitle, adminStyles, reporterName, timeAgo } from '../../../src/components/admin-kit';
 import { colors, radius, spacing, typography } from '../../../src/constants/theme';
 import { useAuth } from '../../../src/store/AuthContext';
 import { canManage } from '../../../src/lib/roles';
 import { assignCase, errorMessage, getCase, getTeam, updateCaseStatus, type Case, type TeamMember } from '../../../src/services/adminService';
-import { getMessages, postMessage, isReporterMessage, type ComplaintMessage } from '../../../src/services/incidentsService';
+import { getMessages, type ComplaintMessage } from '../../../src/services/incidentsService';
+import { ChatPreview } from '../../../src/components/ChatPreview';
+import { StatusSelect } from '../../../src/components/StatusSelect';
 import { getEvidence } from '../../../src/services/evidenceService';
-import { categoryLabel, statusLabel, WORKFLOW_STATUSES, type ComplaintStatus, type EvidenceItem } from '../../../src/types';
+import { categoryLabel, statusLabel, type ComplaintStatus, type EvidenceItem } from '../../../src/types';
 
-const STATUS_OPTIONS = WORKFLOW_STATUSES.map(s => ({ label: statusLabel(s), value: s }));
 
 export default function CaseDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,9 +38,6 @@ export default function CaseDetail() {
   const [assigning, setAssigning] = useState<string | null>(null);
   const [assignError, setAssignError] = useState<string | null>(null);
 
-  const [draft, setDraft] = useState('');
-  const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
 
   const load = useCallback(async (refresh = false) => {
     if (!id) return;
@@ -85,18 +83,6 @@ export default function CaseDetail() {
     } catch (err) {
       setAssignError(errorMessage(err, 'Could not assign this case.'));
     } finally { setAssigning(null); }
-  };
-
-  const send = async () => {
-    if (!item || !draft.trim()) return;
-    setSending(true); setSendError(null);
-    try {
-      const msg = await postMessage(item.id, draft.trim());
-      setMessages(prev => [...prev, msg]);
-      setDraft('');
-    } catch (err) {
-      setSendError(errorMessage(err, 'Message not sent. Try again.'));
-    } finally { setSending(false); }
   };
 
   if (loading) return <Screen padded><ScreenHeader title="Case" back="/(admin)/cases" /><LoadingCards /></Screen>;
@@ -184,8 +170,8 @@ export default function CaseDetail() {
 
           <Glass style={{ gap: spacing.md }}>
             <Text style={adminStyles.cardTitle}>Update status</Text>
-            <Chips wrap options={STATUS_OPTIONS.filter(o => o.value !== item.status)} value={(nextStatus ?? '') as ComplaintStatus} onChange={v => { setNextStatus(v); setStatusError(null); }} />
-            {nextStatus && (
+            <StatusSelect current={item.status} value={nextStatus} onChange={v => { setNextStatus(v === item.status ? null : v); setStatusError(null); }} />
+            {nextStatus && nextStatus !== item.status && (
               <>
                 <GlassInput label="Note for the timeline (optional)" placeholder="What changed?" value={note} onChangeText={setNote} multiline />
                 {nextStatus === 'RESOLVED' && (
@@ -199,25 +185,13 @@ export default function CaseDetail() {
           </Glass>
 
           <SectionTitle title="Messages with reporter" />
-          <Glass style={{ gap: spacing.md }}>
-            {messages.length === 0 && <Text style={adminStyles.caption}>No messages yet. Ask a question or share an update. The reporter sees it in their app.</Text>}
-            {messages.map(m => {
-              const mine = !isReporterMessage(m.authorRole);
-              return (
-                <View key={m.id} style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}>
-                  <Text style={[styles.bubbleText, mine && { color: '#FFFFFF' }]}>{m.body}</Text>
-                  <Text style={[styles.bubbleMeta, mine && { color: 'rgba(255,255,255,0.8)' }]}>{mine ? 'Team' : 'Reporter'} · {timeAgo(m.createdAt)}</Text>
-                </View>
-              );
-            })}
-            <View style={styles.composer}>
-              <TextInput value={draft} onChangeText={setDraft} placeholder="Write a message" placeholderTextColor={colors.mutedink} multiline style={styles.composerInput} accessibilityLabel="Message to reporter" />
-              <Pressable accessibilityRole="button" accessibilityLabel="Send message" disabled={!draft.trim() || sending} onPress={send} style={[styles.send, (!draft.trim() || sending) && { opacity: 0.5 }]}>
-                <Send size={18} color="#FFFFFF" />
-              </Pressable>
-            </View>
-            {sendError && <Text style={adminStyles.error}>{sendError}</Text>}
-          </Glass>
+          <ChatPreview
+            incidentId={item.id}
+            messages={messages}
+            viewer="team"
+            title={item.member?.name ?? item.reporterLabel ?? 'Reporter'}
+            emptyText="No messages yet. Ask a question or share an update. The reporter sees it in their app."
+          />
 
           {!!item.timeline?.length && (
             <>
@@ -256,14 +230,6 @@ const styles = StyleSheet.create({
   teamRow: { flexDirection: 'row', alignItems: 'center', padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, minHeight: 56 },
   teamRowActive: { borderColor: colors.primary, backgroundColor: colors.primaryTint },
   teamName: { ...typography.label, color: colors.ink },
-  bubble: { maxWidth: '85%', borderRadius: radius.lg, padding: spacing.md, gap: 4 },
-  bubbleMine: { alignSelf: 'flex-end', backgroundColor: colors.primary },
-  bubbleTheirs: { alignSelf: 'flex-start', backgroundColor: colors.neutralTint },
-  bubbleText: { ...typography.body, fontSize: 15, color: colors.ink },
-  bubbleMeta: { ...typography.caption, fontSize: 11, color: colors.subink },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
-  composerInput: { flex: 1, minHeight: 48, maxHeight: 120, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.md, ...typography.body, fontSize: 15, color: colors.ink, backgroundColor: colors.surface },
-  send: { width: 48, height: 48, borderRadius: 16, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   timelineRow: { flexDirection: 'row', gap: spacing.md },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary, marginTop: 6 },
 });
