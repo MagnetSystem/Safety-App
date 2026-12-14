@@ -26,6 +26,7 @@ export function dueForEscalation(now: Date): Prisma.IncidentWhereInput {
   return {
     type: 'EMERGENCY',
     acknowledgedAt: null,
+    reporterSafeAt: null,
     status: { in: [...OPEN_STATUSES] },
     createdAt: { gte: new Date(now.getTime() - ESCALATION_WINDOW_MS) },
     OR: ESCALATION_STEPS_MS.map((step, level) => ({

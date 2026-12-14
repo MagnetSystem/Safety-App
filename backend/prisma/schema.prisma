@@ -238,6 +238,8 @@ model Incident {
   escalationLevel      Int               @default(0)
   /// SOS only: when the reporter's phone last sent a live location.
   lastLocationAt       DateTime?
+  /// Set when the reporter taps "I'm safe now": stops escalation and live location.
+  reporterSafeAt       DateTime?
   locations         IncidentLocation[]
   acknowledgedBy    User?             @relation("IncidentAcknowledger", fields: [acknowledgedByUserId], references: [id], onDelete: SetNull)
   evidence          IncidentEvidence[]
@@ -466,4 +468,5 @@ enum NotificationType {
   GUARDIAN_EMERGENCY
   SOS_ACKNOWLEDGED
   SOS_ESCALATED
+  SOS_REPORTER_SAFE
 }

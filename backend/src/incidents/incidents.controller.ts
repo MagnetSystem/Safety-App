@@ -56,6 +56,13 @@ export class IncidentsController {
     return this.sos.acknowledge(user, id);
   }
 
+  @Patch(':id/safe')
+  @Roles(UserRole.MEMBER)
+  @Audit({ action: 'SOS_REPORTER_SAFE', entityType: 'Incident' })
+  markSafe(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.sos.markSafe(user, id);
+  }
+
   @Get(':id/timeline')
   getTimeline(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.incidentsService.getTimeline(user, id);

@@ -192,6 +192,7 @@ const ALERT_SELECT = {
   gpsLng: true,
   gpsAccuracy: true,
   lastLocationAt: true,
+  reporterSafeAt: true,
   acknowledgedAt: true,
   acknowledgedByName: true,
   member: { select: { name: true, mobile: true } },

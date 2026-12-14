@@ -3,7 +3,7 @@ import { IncidentStatus, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { IncidentsService } from './incidents.service';
-import { isActiveGuardianOf } from '../guardians/guardian-links';
+import { activeGuardianUserIds, isActiveGuardianOf } from '../guardians/guardian-links';
 import type { AuthenticatedUser } from '../auth/types/jwt-payload.interface';
 import type { RecordLocationDto } from './dto/record-location.dto';
 
@@ -30,12 +30,12 @@ export class SosService {
   async recordLocation(user: AuthenticatedUser, id: string, dto: RecordLocationDto) {
     const incident = await this.prisma.incident.findUnique({
       where: { id },
-      select: { type: true, status: true, createdAt: true, lastLocationAt: true, member: { select: { userId: true } } },
+      select: { type: true, status: true, createdAt: true, lastLocationAt: true, reporterSafeAt: true, member: { select: { userId: true } } },
     });
     if (!incident || incident.member?.userId !== user.id) throw new NotFoundException('Incident not found');
     if (incident.type !== 'EMERGENCY') throw new BadRequestException('Live location is only shared for SOS alerts');
     const now = Date.now();
-    if (!isOpenStatus(incident.status) || now - incident.createdAt.getTime() > LIVE_LOCATION_WINDOW_MS) {
+    if (!isOpenStatus(incident.status) || incident.reporterSafeAt || now - incident.createdAt.getTime() > LIVE_LOCATION_WINDOW_MS) {
       return { accepted: false, sharing: false };
     }
     if (incident.lastLocationAt && now - incident.lastLocationAt.getTime() < MIN_LOCATION_INTERVAL_MS) {
@@ -141,6 +141,45 @@ export class SosService {
     });
 
     return { acknowledgedAt: at, acknowledgedByName: name, alreadyAcknowledged: false };
+  }
+
+  /**
+   * "I'm safe now", from the reporter: stops escalation and live location, tells their trusted
+   * contacts (who otherwise keep seeing an open alert) and records it on the case timeline.
+   */
+  async markSafe(user: AuthenticatedUser, id: string) {
+    const incident = await this.prisma.bypassRls(() =>
+      this.prisma.incident.findUnique({
+        where: { id },
+        select: { id: true, type: true, status: true, memberId: true, reporterSafeAt: true, member: { select: { userId: true, name: true } } },
+      }),
+    );
+    if (!incident || incident.member?.userId !== user.id) throw new NotFoundException('Incident not found');
+    if (incident.type !== 'EMERGENCY') throw new BadRequestException('Only an SOS can be marked safe');
+    if (incident.reporterSafeAt) return { reporterSafeAt: incident.reporterSafeAt, alreadySafe: true };
+
+    const at = new Date();
+    const claimed = await this.prisma.bypassRls(() =>
+      this.prisma.incident.updateMany({ where: { id, reporterSafeAt: null }, data: { reporterSafeAt: at } }),
+    );
+    if (claimed.count === 0) return { reporterSafeAt: at, alreadySafe: true };
+
+    // Looked up before the write transaction below, so it never holds two connections.
+    const guardianIds = incident.memberId ? await activeGuardianUserIds(this.prisma, incident.memberId) : [];
+    const name = incident.member?.name?.trim() || 'They';
+    await this.prisma.bypassRls(async () => {
+      await this.prisma.incidentTimeline.create({
+        data: { incidentId: id, status: incident.status, actorId: user.id, note: `${name} marked themselves safe` },
+      });
+      await this.notifications.createMany(guardianIds.map((userId) => ({
+        userId,
+        type: 'SOS_REPORTER_SAFE' as const,
+        title: `${name} is safe`,
+        body: `${name} marked themselves safe. You no longer need to respond to this SOS.`,
+        data: { guardianAlertId: id },
+      })));
+    });
+    return { reporterSafeAt: at, alreadySafe: false };
   }
 
   private async displayName(userId: string, operator: boolean): Promise<string> {

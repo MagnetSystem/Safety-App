@@ -1,7 +1,7 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { SosService, MIN_LOCATION_INTERVAL_MS } from './sos.service';
-import { SosEscalationService, dueEscalationLevel, ESCALATION_STEPS_MS } from './sos-escalation.service';
+import { SosEscalationService, dueEscalationLevel, dueForEscalation, ESCALATION_STEPS_MS } from './sos-escalation.service';
 import type { AuthenticatedUser } from '../auth/types/jwt-payload.interface';
 
 const min = 60_000;
@@ -220,5 +220,62 @@ describe('SosEscalationService.tick', () => {
 
     await expect(job.tick(new Date(t0.getTime() + 2.5 * min))).resolves.toBe(0);
     expect(notifications.createMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('SosService.markSafe', () => {
+  const sosIncident = (extra = {}) => ({
+    id: 'i1', type: 'EMERGENCY', status: 'SUBMITTED', memberId: 'm1', reporterSafeAt: null,
+    member: { userId: 'reporter', name: 'Asha' }, ...extra,
+  });
+
+  it('records it, writes the timeline and tells trusted contacts', async () => {
+    const prisma = prismaMock();
+    prisma.incident.findUnique.mockResolvedValue(sosIncident());
+    prisma.incident.updateMany.mockResolvedValue({ count: 1 });
+    prisma.guardianLink.findMany.mockResolvedValue([{ guardianUserId: 'mom' }]);
+    const notifications = notificationsMock();
+    const sos = new SosService(prisma as never, notifications as never, {} as never);
+
+    const result = await sos.markSafe(member, 'i1');
+    expect(result.alreadySafe).toBe(false);
+    expect(prisma.incident.updateMany).toHaveBeenCalledWith({ where: { id: 'i1', reporterSafeAt: null }, data: { reporterSafeAt: expect.any(Date) } });
+    expect(prisma.incidentTimeline.create).toHaveBeenCalledWith({ data: expect.objectContaining({ note: 'Asha marked themselves safe' }) });
+    expect(notifications.createMany).toHaveBeenCalledWith([expect.objectContaining({
+      userId: 'mom', type: 'SOS_REPORTER_SAFE', title: 'Asha is safe', data: { guardianAlertId: 'i1' },
+    })]);
+  });
+
+  it('only the reporter can mark their SOS safe', async () => {
+    const prisma = prismaMock();
+    prisma.incident.findUnique.mockResolvedValue(sosIncident({ member: { userId: 'someone-else', name: 'X' } }));
+    const sos = new SosService(prisma as never, notificationsMock() as never, {} as never);
+    await expect(sos.markSafe(member, 'i1')).rejects.toBeInstanceOf(NotFoundException);
+    expect(prisma.incident.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('a second tap changes nothing and tells nobody again', async () => {
+    const prisma = prismaMock();
+    prisma.incident.findUnique.mockResolvedValue(sosIncident({ reporterSafeAt: new Date() }));
+    const notifications = notificationsMock();
+    const sos = new SosService(prisma as never, notifications as never, {} as never);
+    await expect(sos.markSafe(member, 'i1')).resolves.toEqual(expect.objectContaining({ alreadySafe: true }));
+    expect(prisma.incident.updateMany).not.toHaveBeenCalled();
+    expect(notifications.createMany).not.toHaveBeenCalled();
+  });
+
+  it('stops live location once the reporter is safe', async () => {
+    const prisma = prismaMock();
+    prisma.incident.findUnique.mockResolvedValue({
+      type: 'EMERGENCY', status: 'SUBMITTED', createdAt: new Date(), lastLocationAt: null, reporterSafeAt: new Date(), member: { userId: 'reporter' },
+    });
+    const sos = new SosService(prisma as never, notificationsMock() as never, {} as never);
+    await expect(sos.recordLocation(member, 'i1', { lat: 1, lng: 1 })).resolves.toEqual({ accepted: false, sharing: false });
+  });
+});
+
+describe('dueForEscalation', () => {
+  it('skips SOS whose reporter is safe', () => {
+    expect(dueForEscalation(new Date()).reporterSafeAt).toBeNull();
   });
 });
