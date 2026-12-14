@@ -13,7 +13,7 @@ import { Paginated } from '../common/dto/pagination.dto';
 import { maskAnonymousIncident } from './incidents.util';
 import { canSeeAllOrgCases, isOrgOperator } from '../common/org-roles';
 import { parseSettings } from '../common/industry';
-import { activeGuardianUserIds } from '../guardians/guardian-links';
+import { activeGuardianUserIdsForUser } from '../guardians/guardian-links';
 
 const DETAIL_INCLUDE = {
   member: { select: { id: true, name: true, memberNumber: true, mobile: true } },
@@ -39,6 +39,10 @@ export class IncidentsService {
   ) {}
 
   async create(user: AuthenticatedUser, dto: CreateIncidentDto) {
+    const isEmergency = dto.type === 'EMERGENCY';
+    // Look trusted contacts up before the transaction: bypassRls inside it would need a
+    // second pooled connection per SOS, and a burst of SOS then starves the pool.
+    const guardianIds = isEmergency ? await activeGuardianUserIdsForUser(this.prisma, user.id) : [];
     const result = await this.prisma.$transaction(async () => {
       // Serialize retries before creating or notifying, including concurrent requests.
       if (dto.requestId) {
@@ -53,13 +57,12 @@ export class IncidentsService {
         }
       }
       const incident = await this.createReport(user, dto);
-      await this.notifyOnSubmit(incident, user.id, dto.type === 'EMERGENCY');
+      await this.notifyOnSubmit(incident, user.id, isEmergency, guardianIds);
       return incident;
     });
     if (result.type !== 'EMERGENCY' || !result.memberId) return maskAnonymousIncident(result);
     // Tells the reporter's phone who was alerted, so it can say "your 2 trusted contacts were alerted".
-    const guardiansNotified = (await activeGuardianUserIds(this.prisma, result.memberId)).length;
-    return { ...maskAnonymousIncident(result), guardiansNotified };
+    return { ...maskAnonymousIncident(result), guardiansNotified: guardianIds.length };
   }
 
   private async createReport(user: AuthenticatedUser, dto: CreateIncidentDto) {
@@ -129,6 +132,7 @@ export class IncidentsService {
     incident: Prisma.IncidentGetPayload<{ include: typeof DETAIL_INCLUDE }>,
     memberUserId: string,
     isEmergency: boolean,
+    guardianIds: string[] = [],
   ) {
     await this.notifications.create({
       userId: memberUserId,
@@ -140,8 +144,7 @@ export class IncidentsService {
       data: { incidentId: incident.id, complaintId: incident.id },
     });
 
-    if (isEmergency && incident.memberId) {
-      const guardianIds = await activeGuardianUserIds(this.prisma, incident.memberId);
+    if (isEmergency && guardianIds.length > 0) {
       await this.notifications.createMany(guardianIds.map((userId) => ({
         userId,
         type: 'GUARDIAN_EMERGENCY' as const,

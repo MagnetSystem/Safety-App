@@ -1,5 +1,5 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import type { IncidentStatus } from '@prisma/client';
+import type { IncidentStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import { activeGuardianUserIds } from '../guardians/guardian-links';
@@ -18,6 +18,23 @@ const TICK_MS = 30_000;
 const OPEN_STATUSES = ['SUBMITTED', 'UNDER_REVIEW', 'INVESTIGATING', 'MORE_INFO_REQUESTED'] as const;
 
 /** Which escalation level an unanswered SOS should be at now, given its age. */
+const BATCH_SIZE = 100;
+const MAX_BATCHES_PER_TICK = 20;
+
+/** Open, unanswered SOS whose next escalation step is due now. Only these are fetched. */
+export function dueForEscalation(now: Date): Prisma.IncidentWhereInput {
+  return {
+    type: 'EMERGENCY',
+    acknowledgedAt: null,
+    status: { in: [...OPEN_STATUSES] },
+    createdAt: { gte: new Date(now.getTime() - ESCALATION_WINDOW_MS) },
+    OR: ESCALATION_STEPS_MS.map((step, level) => ({
+      escalationLevel: level,
+      createdAt: { lte: new Date(now.getTime() - step) },
+    })),
+  };
+}
+
 export function dueEscalationLevel(createdAt: Date, now: Date): number {
   const age = now.getTime() - createdAt.getTime();
   if (age > ESCALATION_WINDOW_MS) return 0;
@@ -49,26 +66,27 @@ export class SosEscalationService implements OnModuleInit, OnModuleDestroy {
     this.running = true;
     let escalated = 0;
     try {
-      const candidates = await this.prisma.bypassRls(() =>
-        this.prisma.incident.findMany({
-          where: {
-            type: 'EMERGENCY',
-            acknowledgedAt: null,
-            status: { in: [...OPEN_STATUSES] },
-            createdAt: { gte: new Date(now.getTime() - ESCALATION_WINDOW_MS), lte: new Date(now.getTime() - ESCALATION_STEPS_MS[0]) },
-            escalationLevel: { lt: ESCALATION_STEPS_MS.length },
-          },
-          select: {
-            id: true, code: true, status: true, createdAt: true, escalationLevel: true, organizationId: true, memberId: true,
-            member: { select: { userId: true, name: true } },
-          },
-          take: 100,
-        }),
-      );
-      for (const incident of candidates) {
-        const due = dueEscalationLevel(incident.createdAt, now);
-        if (due <= incident.escalationLevel) continue;
-        if (await this.escalate(incident, due, now)) escalated++;
+      // A mass SOS can leave hundreds unanswered: work through all that are due, oldest
+      // first, in batches, instead of one arbitrary batch per tick.
+      for (let batch = 0; batch < MAX_BATCHES_PER_TICK; batch++) {
+        const candidates = await this.prisma.bypassRls(() =>
+          this.prisma.incident.findMany({
+            where: dueForEscalation(now),
+            select: {
+              id: true, code: true, status: true, createdAt: true, escalationLevel: true, organizationId: true, memberId: true,
+              member: { select: { userId: true, name: true } },
+            },
+            orderBy: { createdAt: 'asc' },
+            take: BATCH_SIZE,
+          }),
+        );
+        let progressed = 0;
+        for (const incident of candidates) {
+          const due = dueEscalationLevel(incident.createdAt, now);
+          if (due <= incident.escalationLevel) continue;
+          if (await this.escalate(incident, due, now)) { escalated++; progressed++; }
+        }
+        if (candidates.length < BATCH_SIZE || progressed === 0) break;
       }
     } catch (err) {
       this.logger.error(`SOS escalation tick failed: ${(err as Error).message}`);

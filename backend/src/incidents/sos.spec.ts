@@ -185,6 +185,32 @@ describe('SosEscalationService.tick', () => {
     expect(notifications.create).toHaveBeenCalledWith(expect.objectContaining({ userId: 'reporter' }));
   });
 
+  it('fetches only alerts whose next step is due, oldest first', async () => {
+    const prisma = prismaMock();
+    prisma.incident.findMany.mockResolvedValue([]);
+    const job = new SosEscalationService(prisma as never, notificationsMock() as never);
+    const now = new Date(t0.getTime() + 10 * min);
+
+    await job.tick(now);
+    const [[query]] = prisma.incident.findMany.mock.calls as Array<[{ orderBy: unknown; where: { OR: unknown } }]>;
+    expect(query.orderBy).toEqual({ createdAt: 'asc' });
+    expect(query.where.OR).toEqual([
+      { escalationLevel: 0, createdAt: { lte: new Date(now.getTime() - 2 * min) } },
+      { escalationLevel: 1, createdAt: { lte: new Date(now.getTime() - 5 * min) } },
+    ]);
+  });
+
+  it('keeps going past the first batch when many SOS are unanswered', async () => {
+    const prisma = prismaMock();
+    const page = Array.from({ length: 100 }, (_, i) => unanswered({ id: `i${i}`, organizationId: null }));
+    prisma.incident.findMany.mockResolvedValueOnce(page).mockResolvedValueOnce([unanswered({ id: 'last', organizationId: null })]);
+    prisma.incident.updateMany.mockResolvedValue({ count: 1 });
+    const job = new SosEscalationService(prisma as never, notificationsMock() as never);
+
+    await expect(job.tick(new Date(t0.getTime() + 2.5 * min))).resolves.toBe(101);
+    expect(prisma.incident.findMany).toHaveBeenCalledTimes(2);
+  });
+
   it('does nothing when another server already claimed this step', async () => {
     const prisma = prismaMock();
     prisma.incident.findMany.mockResolvedValue([unanswered()]);

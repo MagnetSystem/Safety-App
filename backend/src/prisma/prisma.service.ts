@@ -86,6 +86,12 @@ export class PrismaService extends PrismaClient implements OnModuleInit, OnModul
         current.tenant.userId === tenant.userId && current.tenant.bypassRls === tenant.bypassRls) {
       return work(current.client);
     }
+    if (current?.active) {
+      // A second transaction while one is open holds two pooled connections per request;
+      // under a burst (e.g. many SOS at once) every request waits for a second one and the
+      // pool starves. Do RLS-bypassing lookups before or after the outer transaction.
+      this.logger.warn(`Nested transaction with different RLS settings opened a second connection\n${new Error().stack?.split('\n').slice(2, 6).join('\n')}`);
+    }
 
     const afterCommit: Array<() => Promise<unknown>> = [];
     const result = await super.$transaction(async (tx) => {
