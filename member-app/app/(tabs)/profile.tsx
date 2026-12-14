@@ -27,6 +27,8 @@ import {
   Shield,
   LogOut,
   ChevronRight,
+  Users,
+  HandHeart,
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, GlassInput } from '../../src/components/ui-kit';
@@ -41,6 +43,7 @@ import { colors, radius, spacing, typography } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { tapFeedback } from '../../src/services/haptics';
 import { confirmAsync } from '../../src/utils/confirm';
+import { getMyContacts, getPeopleIProtect } from '../../src/services/trustedContactsService';
 
 type ProfileSheet = 'academic' | 'medical' | 'org' | 'password' | 'privacy';
 
@@ -121,6 +124,12 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sheet, setSheet] = useState<ProfileSheet | null>(null);
+  const [contactCount, setContactCount] = useState<number | null>(null);
+  const [protectingCount, setProtectingCount] = useState<number | null>(null);
+  useFocusEffect(useCallback(() => {
+    getMyContacts().then(c => setContactCount(c.filter(x => x.status === 'ACTIVE').length)).catch(() => {});
+    getPeopleIProtect().then(p => setProtectingCount(p.length)).catch(() => {});
+  }, []));
   useFocusEffect(useCallback(() => {
     if (section === 'org') {
       setSheet(section);
@@ -573,6 +582,20 @@ export default function ProfileScreen() {
             label="Organization"
             value={orgName ?? 'Not joined'}
             onPress={() => openSheet('org')}
+          />
+          <View style={styles.menuDivider} />
+          <MenuRow
+            icon={Users}
+            label="Trusted contacts"
+            value={contactCount === null ? undefined : contactCount === 0 ? 'None yet' : `${contactCount} added`}
+            onPress={() => router.push('/trusted-contacts' as any)}
+          />
+          <View style={styles.menuDivider} />
+          <MenuRow
+            icon={HandHeart}
+            label="People I protect"
+            value={protectingCount ? `${protectingCount}` : undefined}
+            onPress={() => router.push('/protecting' as any)}
           />
         </Glass>
         <Text style={styles.groupTitle}>Account & privacy</Text>

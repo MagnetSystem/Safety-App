@@ -23,6 +23,8 @@ export interface SosSendResult {
   queuedOffline: boolean;
   location: SosLocationStatus;
   error: string | null;
+  /** Trusted contacts the server alerted (0 when unknown, e.g. queued offline). */
+  guardiansNotified: number;
 }
 
 export async function sendEmergencySos(
@@ -67,10 +69,11 @@ export async function sendEmergencySos(
     const created = await createComplaint(payload, sessionConfig(session));
     // A failed local acknowledgement is safe to replay using the same server request ID.
     await acknowledgeSos(payload.requestId!, session.userId).catch(() => undefined);
-    return { complaintId: created.id, queuedOffline: false, location, error: null };
+    const guardiansNotified = (created as { guardiansNotified?: number }).guardiansNotified ?? 0;
+    return { complaintId: created.id, queuedOffline: false, location, error: null, guardiansNotified };
   } catch (err: any) {
     if (isTransientError(err)) {
-      return { complaintId: null, queuedOffline: true, location, error: null };
+      return { complaintId: null, queuedOffline: true, location, error: null, guardiansNotified: 0 };
     }
     await acknowledgeSos(payload.requestId!, session.userId).catch(() => undefined);
     return {
@@ -78,6 +81,7 @@ export async function sendEmergencySos(
       queuedOffline: false,
       location,
       error: err?.response?.data?.message ?? 'Could not send the alert. Please try again.',
+      guardiansNotified: 0,
     };
   }
 }

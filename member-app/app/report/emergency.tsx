@@ -10,13 +10,15 @@ import {
   BackHandler,
   KeyboardAvoidingView,
   Platform,
+  Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CheckCircle2, AlertCircle, ShieldAlert, XCircle } from 'lucide-react-native';
+import { CheckCircle2, AlertCircle, ShieldAlert, XCircle, Phone } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, radius, spacing, typography } from '../../src/constants/theme';
 import { getMyProfile } from '../../src/services/membersService';
-import { postMessage } from '../../src/services/incidentsService';
+import { getReportById, postMessage } from '../../src/services/incidentsService';
+import { startLiveLocation, type LiveLocationState } from '../../src/services/liveLocation';
 import { sendEmergencySos, type SosLocationStatus } from '../../src/services/sosService';
 import { successFeedback, warningFeedback } from '../../src/services/haptics';
 import type { StudentProfile } from '../../src/types';
@@ -61,6 +63,11 @@ export default function EmergencyScreen() {
   const [retrying, setRetrying] = useState(false);
 
   const inOrgRef = useRef(false);
+  const guardiansRef = useRef(0);
+  const [live, setLive] = useState<LiveLocationState | null>(null);
+  const [liveAt, setLiveAt] = useState<Date | null>(null);
+  const [responder, setResponder] = useState<string | null>(null);
+  const stopLiveRef = useRef<(() => void) | null>(null);
 
   const applyContext = useCallback((profile: StudentProfile | null) => {
     inOrgRef.current = !!(profile?.organizationId || profile?.college?.id);
@@ -80,16 +87,19 @@ export default function EmergencyScreen() {
     if (opts.queued) {
       setAlertState('warn');
       setCommitteeState('warn');
-      setCommitteeDetail(inOrgRef.current ? 'Will notify when you are back online' : 'No organization on file');
+      setCommitteeDetail('Will notify when you are back online');
       warningFeedback();
     } else {
       setAlertState('done');
-      if (inOrgRef.current) {
+      const contacts = guardiansRef.current;
+      const contactText = `${contacts} trusted contact${contacts === 1 ? '' : 's'}`;
+      if (inOrgRef.current || contacts > 0) {
         setCommitteeState('done');
-        setCommitteeDetail('Safety team has your alert');
+        setCommitteeDetail(inOrgRef.current && contacts > 0 ? `Your safety team and ${contactText}`
+          : inOrgRef.current ? 'Your safety team has your alert' : `${contactText} alerted`);
       } else {
         setCommitteeState('warn');
-        setCommitteeDetail('No organization safety team is linked to your account');
+        setCommitteeDetail('Nobody is linked to your account yet. Call 112 if you are in danger.');
       }
       successFeedback();
     }
@@ -112,7 +122,7 @@ export default function EmergencyScreen() {
       setLocationStatus(loc);
       setLocationState(loc === 'active' ? 'done' : 'warn');
     }).catch((failure: unknown) => ({
-      complaintId: null, queuedOffline: false, location: 'denied' as const,
+      complaintId: null, queuedOffline: false, location: 'denied' as const, guardiansNotified: 0,
       error: failure instanceof Error ? failure.message : 'Could not save your alert. Please try again.',
     }));
     setLocationStatus(result.location);
@@ -125,11 +135,38 @@ export default function EmergencyScreen() {
 
     const profile = await contextPromise;
     applyContext(profile);
+    guardiansRef.current = result.guardiansNotified;
 
     setQueuedOffline(result.queuedOffline);
     setComplaintId(result.complaintId);
     finishAlertRows({ queued: result.queuedOffline, failed: false });
   }, [applyContext, finishAlertRows]);
+
+  // Live location and "who is responding" for as long as this screen is open.
+  useEffect(() => {
+    if (!complaintId) return;
+    stopLiveRef.current = startLiveLocation(complaintId, (state, at) => {
+      setLive(state);
+      if (at) setLiveAt(at);
+    });
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const report = await getReportById(complaintId);
+        if (cancelled) return;
+        if (report.acknowledgedByName) { setResponder(report.acknowledgedByName); successFeedback(); return true; }
+      } catch { /* try again next tick */ }
+      return false;
+    };
+    const timer = setInterval(async () => { if (await check()) clearInterval(timer); }, 10_000);
+    void check().then((done) => { if (done) clearInterval(timer); });
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      stopLiveRef.current?.();
+      stopLiveRef.current = null;
+    };
+  }, [complaintId]);
 
   useEffect(() => {
     if (started.current) return;
@@ -156,6 +193,8 @@ export default function EmergencyScreen() {
     if (!complaintId || safeMarked) return;
     setSafeMarked(true);
     successFeedback();
+    stopLiveRef.current?.();
+    setLive('stopped');
     try {
       await postMessage(complaintId, "I'm safe now.");
     } catch {
@@ -215,11 +254,16 @@ export default function EmergencyScreen() {
           </View>
 
           <View style={styles.card}>
-            <StatusRow
-              state={locationState}
-              label={locationState === 'pending' ? 'Getting your location' : locationStatus === 'active' ? 'Location attached' : 'Location unavailable'}
-              detail={locationStatus === 'denied' ? 'The alert still sends without GPS' : undefined}
-            />
+            {live === 'sharing' && locationStatus !== 'active' ? (
+              // The first fix was missed, but live location has since reached responders.
+              <StatusRow state="done" label="Location found" detail="Sent with your live location below" />
+            ) : (
+              <StatusRow
+                state={locationState}
+                label={locationState === 'pending' ? 'Getting your location' : locationStatus === 'active' ? 'Location attached' : 'Location unavailable'}
+                detail={locationStatus === 'denied' ? 'The alert still sends without GPS' : undefined}
+              />
+            )}
             <View style={styles.stepDivider} />
             <StatusRow
               state={alertState}
@@ -236,10 +280,41 @@ export default function EmergencyScreen() {
             <View style={styles.stepDivider} />
             <StatusRow
               state={committeeState}
-              label={committeeState === 'pending' ? 'Notifying your safety team' : 'Safety team'}
+              label={committeeState === 'pending' ? 'Alerting people who can help' : 'Who was alerted'}
               detail={committeeDetail}
             />
+            {complaintId && (
+              <>
+                <View style={styles.stepDivider} />
+                <StatusRow
+                  state={live === 'sharing' ? 'done' : live === 'starting' || live === null ? 'pending' : 'warn'}
+                  label={live === 'sharing' ? 'Sharing live location'
+                    : live === 'stopped' ? 'Live location stopped'
+                      : live === 'unavailable' ? 'Live location off' : 'Starting live location'}
+                  detail={live === 'sharing' && liveAt ? `Updated ${liveAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · keep this screen open`
+                    : live === 'unavailable' ? 'Allow location so responders can find you' : undefined}
+                />
+                <View style={styles.stepDivider} />
+                <StatusRow
+                  state={responder ? 'done' : 'pending'}
+                  label={responder ? `${responder} is responding` : 'Waiting for someone to respond'}
+                  detail={responder ? undefined : 'You will see their name here'}
+                />
+              </>
+            )}
           </View>
+
+          {finished && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Call 112 emergency services"
+              style={styles.callBtn}
+              onPress={() => Linking.openURL('tel:112')}
+            >
+              <Phone size={18} color="#B42318" />
+              <Text style={styles.callText}>Call 112</Text>
+            </Pressable>
+          )}
 
           {finished && complaintId && !noteSaved && (
             <View style={styles.noteBlock}>
@@ -294,6 +369,11 @@ export default function EmergencyScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  callBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
+    backgroundColor: '#FFFFFF', borderRadius: radius.pill, minHeight: 52, marginTop: spacing.lg,
+  },
+  callText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#B42318' },
   scroll: {
     paddingBottom: spacing.xxl,
     flexGrow: 1,

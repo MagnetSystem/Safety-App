@@ -10,6 +10,7 @@ import { colors, typography, glassSurface } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { getReports } from '../../src/services/incidentsService';
 import { getMyProfile } from '../../src/services/membersService';
+import { getMyContacts } from '../../src/services/trustedContactsService';
 import { getNotifications } from '../../src/services/notificationsService';
 import { flushSos } from '../../src/services/pendingSos';
 import { categoryLabel, type Report, type StudentProfile } from '../../src/types';
@@ -24,19 +25,22 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [reportError, setReportError] = useState(false);
   const [contextError, setContextError] = useState(false);
+  const [contacts, setContacts] = useState(0);
   const request = useRef(0);
   const load = useCallback(async (refresh = false) => {
     const current = ++request.current;
     if (refresh) setRefreshing(true);
     flushSos().catch(() => {});
-    const [p, r, n] = await Promise.allSettled([
+    const [p, r, n, c] = await Promise.allSettled([
       getMyProfile(), getReports({ pageSize: 3 }),
       getNotifications({ unreadOnly: true, pageSize: 1 }),
+      getMyContacts(),
     ]);
     if (current !== request.current) return;
     if (p.status === 'fulfilled') setProfile(p.value);
     if (r.status === 'fulfilled') setReports(r.value.items);
     if (n.status === 'fulfilled') setUnreadCount(n.value.total);
+    if (c.status === 'fulfilled') setContacts(c.value.filter((x) => x.status === 'ACTIVE').length);
     setReportError(r.status === 'rejected');
     setContextError(p.status === 'rejected');
     setLoading(false);
@@ -69,7 +73,7 @@ export default function HomeScreen() {
         <View style={styles.heroHeading}><ShieldCheck size={18} color={colors.primaryInk} /><Text style={styles.heroLabel}>EMERGENCY SUPPORT</Text></View>
         <Text style={styles.heroTitle}>Help is within reach.</Text>
         <SOSButton onArmed={() => router.push('/report/emergency')} />
-        <Text style={styles.recipient}>{loading ? 'Checking alert recipients...' : contextError ? 'Recipient details unavailable.' : inOrganization ? 'Alerts your organization safety team.' : 'Join an organization to notify its safety team.'}</Text>
+        <Text style={styles.recipient}>{loading ? 'Checking alert recipients...' : contextError ? 'Recipient details unavailable.' : recipientsText(inOrganization, contacts)}</Text>
       </Glass>
       {contextError && <Pressable accessibilityRole="button" onPress={() => void load(true)} style={styles.retry}><Text style={styles.link}>Refresh safety setup</Text></Pressable>}
       <Text style={styles.sectionTitle}>How can we help?</Text>
@@ -114,3 +118,11 @@ const styles = StyleSheet.create({
   link: { ...typography.label, color: colors.primaryInk },
   pressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
 });
+
+function recipientsText(inOrganization: boolean, contacts: number) {
+  const people = `${contacts} trusted contact${contacts === 1 ? '' : 's'}`;
+  if (inOrganization && contacts > 0) return `Alerts your safety team and ${people}.`;
+  if (inOrganization) return 'Alerts your organization safety team.';
+  if (contacts > 0) return `Alerts your ${people}.`;
+  return 'Add a trusted contact in Profile so someone is alerted.';
+}

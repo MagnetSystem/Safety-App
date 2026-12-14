@@ -61,6 +61,11 @@ export interface Report {
   location?: string | null;
   incidentDate?: string | null;
   resolutionReport?: string | null;
+  /** SOS only: who said "I'm on it", and when. */
+  acknowledgedAt?: string | null;
+  acknowledgedByName?: string | null;
+  /** SOS only: last live-location fix from the reporter's phone. */
+  lastLocationAt?: string | null;
   timeline: TimelineStep[];
   evidence?: EvidenceItem[];
 }

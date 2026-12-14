@@ -23,6 +23,9 @@ function useNotificationNavigation() {
 
     // This hook sits outside AuthProvider, so read the role from the cached session.
     const openFromData = async (data: unknown) => {
+      // Trusted contacts get their own SOS view; they can't open the case itself.
+      const guardianAlertId = (data as { guardianAlertId?: string } | undefined)?.guardianAlertId;
+      if (guardianAlertId) { router.push(`/guardian/alert/${guardianAlertId}` as any); return; }
       const complaintId = (data as { complaintId?: string } | undefined)?.complaintId;
       if (!complaintId) return;
       const cached = await getItem('cachedSession').catch(() => null);

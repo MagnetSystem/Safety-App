@@ -24,7 +24,7 @@ const LINE = '#ECEEF0';
 const RED = '#D93B3B';
 const RED_TINT = '#FDECEC';
 
-const EMERGENCY_TYPES = new Set(['NEW_EMERGENCY_REPORT', 'GUARDIAN_EMERGENCY']);
+const EMERGENCY_TYPES = new Set(['NEW_EMERGENCY_REPORT', 'GUARDIAN_EMERGENCY', 'SOS_ESCALATED']);
 const REPLY_TYPES = new Set(['NEW_MESSAGE', 'MORE_INFO_REQUESTED']);
 
 const incidentIdOf = (n: AppNotification) => (n.data?.incidentId ?? n.data?.complaintId) as string | undefined;
@@ -81,6 +81,8 @@ export default function NotificationsScreen() {
 
   const openCase = (n: AppNotification) => {
     markRead(n);
+    const contactAlertId = n.data?.guardianAlertId as string | undefined;
+    if (contactAlertId) { router.push(`/guardian/alert/${contactAlertId}` as any); return; }
     const id = incidentIdOf(n);
     if (id) router.push(caseHref(user?.role, id) as any);
   };
@@ -114,7 +116,9 @@ export default function NotificationsScreen() {
     const incident = cases[incidentIdOf(n) ?? ''];
     const reporter = operator ? (incident?.member?.name ?? incident?.reporterLabel ?? null) : null;
     const phone = operator ? incident?.member?.mobile ?? null : null;
-    const name = operator ? (reporter ?? n.title) : 'Your safety team';
+    // Trusted-contact alerts come from the person who pressed SOS, not from a safety team.
+    const contactAlert = !!n.data?.guardianAlertId;
+    const name = contactAlert ? 'SOS from someone you protect' : operator ? (reporter ?? n.title) : 'Your safety team';
     const hasGps = operator && incident?.gpsLat != null && incident?.gpsLng != null;
 
     // Bodies look like "SP-2026-XXXX: text"; the case code is already shown under the name.

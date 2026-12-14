@@ -27,6 +27,11 @@ export interface Case {
   assignedTo?: { id: string; email: string; role?: string } | null;
   department?: { id: string; name: string } | null;
   resolutionReport: string | null;
+  /** SOS only: who said "I'm on it", and when. */
+  acknowledgedAt?: string | null;
+  acknowledgedByName?: string | null;
+  /** SOS only: last live-location fix from the reporter's phone. */
+  lastLocationAt?: string | null;
   evidence?: EvidenceItem[];
   timeline?: TimelineStep[];
   createdAt: string;
@@ -110,6 +115,10 @@ export const resetTeamMemberPassword = async (id: string, newPassword: string) =
   (await api.patch<{ success: boolean }>(`/staff/${id}/reset-password`, { newPassword })).data;
 export const updateMyStaffProfile = async (input: { name?: string; phone?: string }) =>
   (await api.patch<MeResponse>('/auth/me', input)).data;
+export interface TrailPoint { lat: number; lng: number; accuracy: number | null; createdAt: string }
+export const acknowledgeSos = async (id: string) =>
+  (await api.patch<{ acknowledgedAt: string; acknowledgedByName: string; alreadyAcknowledged: boolean }>(`/incidents/${id}/acknowledge`)).data;
+export const getSosTrail = async (id: string) => (await api.get<TrailPoint[]>(`/incidents/${id}/locations`)).data;
 export const setTeamMemberActive = async (id: string, active: boolean) =>
   (await api.patch<TeamMember>(`/staff/${id}/${active ? 'activate' : 'deactivate'}`)).data;
 

@@ -43,14 +43,14 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Safety Platform uses your location to attach it to an emergency alert so the safety committee can find you."
+          "locationWhenInUsePermission": "Sayaa uses your location only when you send an SOS or attach a place to a report, so your safety team and trusted contacts can find you. It is never tracked in the background."
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Safety Platform needs access to your photos so you can attach evidence to a report.",
-          "cameraPermission": "Safety Platform needs camera access so you can attach a photo or video as evidence."
+          "photosPermission": "Sayaa needs access to your photos so you can attach evidence to a report.",
+          "cameraPermission": "Sayaa needs camera access so you can attach a photo or video as evidence."
         }
       ],
       [
@@ -59,7 +59,8 @@
           "color": "#087F73"
         }
       ],
-      "expo-sharing"
+      "expo-sharing",
+      "./plugins/with-sos-shortcut"
     ],
     "experiments": {
       "typedRoutes": true,

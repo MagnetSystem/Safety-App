@@ -1,20 +1,25 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Linking, KeyboardAvoidingView, Platform } from 'react-native';
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { Phone, MapPin, Paperclip, Siren, UserCheck } from 'lucide-react-native';
+import { Phone, MapPin, Paperclip, Siren, UserCheck, HandHeart, Navigation } from 'lucide-react-native';
 import { Screen } from '../../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, StatusPill, LoadingCards, EmptyState, GlassInput } from '../../../src/components/ui-kit';
 import { Button, InfoRow, PriorityPill, SectionTitle, adminStyles, reporterName, timeAgo } from '../../../src/components/admin-kit';
 import { colors, radius, spacing, typography } from '../../../src/constants/theme';
 import { useAuth } from '../../../src/store/AuthContext';
 import { canManage } from '../../../src/lib/roles';
-import { assignCase, errorMessage, getCase, getTeam, updateCaseStatus, type Case, type TeamMember } from '../../../src/services/adminService';
+import { acknowledgeSos, assignCase, errorMessage, getCase, getTeam, updateCaseStatus, type Case, type TeamMember } from '../../../src/services/adminService';
 import { getMessages, type ComplaintMessage } from '../../../src/services/incidentsService';
 import { ChatPreview } from '../../../src/components/ChatPreview';
 import { StatusSelect } from '../../../src/components/StatusSelect';
 import { getEvidence } from '../../../src/services/evidenceService';
 import { categoryLabel, statusLabel, type ComplaintStatus, type EvidenceItem } from '../../../src/types';
 
+
+/** True when an ISO time is within the last `ms` milliseconds. */
+function isRecent(iso: string | null | undefined, ms: number) {
+  return iso != null && Date.now() - new Date(iso).getTime() < ms;
+}
 
 export default function CaseDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -37,6 +42,8 @@ export default function CaseDetail() {
   const [showAssign, setShowAssign] = useState(false);
   const [assigning, setAssigning] = useState<string | null>(null);
   const [assignError, setAssignError] = useState<string | null>(null);
+  const [acking, setAcking] = useState(false);
+  const [ackError, setAckError] = useState<string | null>(null);
 
 
   const load = useCallback(async (refresh = false) => {
@@ -51,6 +58,25 @@ export default function CaseDetail() {
   }, [id]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
+
+  // An open SOS changes by the second (live location, someone responding): keep it fresh.
+  const liveSos = item?.type === 'EMERGENCY' && !['RESOLVED', 'CLOSED'].includes(item.status);
+  useFocusEffect(useCallback(() => {
+    if (!liveSos || !id) return;
+    const timer = setInterval(() => { getCase(id).then(setItem).catch(() => {}); }, 15_000);
+    return () => clearInterval(timer);
+  }, [liveSos, id]));
+
+  const respond = async () => {
+    if (!item) return;
+    setAcking(true); setAckError(null);
+    try {
+      const r = await acknowledgeSos(item.id);
+      setItem({ ...item, acknowledgedAt: r.acknowledgedAt, acknowledgedByName: r.acknowledgedByName });
+    } catch (err) {
+      setAckError(errorMessage(err, 'Could not let them know. Try again.'));
+    } finally { setAcking(false); }
+  };
 
   useEffect(() => {
     if (!manager) return;
@@ -97,6 +123,7 @@ export default function CaseDetail() {
   const mapsUrl = item.gpsLat != null && item.gpsLng != null ? `https://www.google.com/maps/search/?api=1&query=${item.gpsLat},${item.gpsLng}` : null;
   const assignee = item.assignedTo ? (team.find(t => t.user.id === item.assignedTo?.id)?.name ?? item.assignedTo.email) : null;
   const phone = !item.isAnonymous ? item.member?.mobile : null;
+  const locationFresh = isRecent(item.lastLocationAt, 2 * 60_000);
 
   return (
     <Screen padded>
@@ -111,10 +138,40 @@ export default function CaseDetail() {
             <PriorityPill priority={item.priority} />
           </View>
 
+          {emergency && (
+            <Glass style={!item.acknowledgedAt && liveSos ? [{ gap: spacing.sm }, styles.urgent] : { gap: spacing.sm }}>
+              <Text style={adminStyles.cardTitle}>Response</Text>
+              {item.acknowledgedAt ? (
+                <View style={styles.assigneeRow}>
+                  <HandHeart size={18} color={colors.success} />
+                  <Text style={styles.assignee}>
+                    {item.acknowledgedByName ?? 'Someone'} is responding · {timeAgo(item.acknowledgedAt)}
+                  </Text>
+                </View>
+              ) : liveSos ? (
+                <>
+                  <Text style={adminStyles.caption}>Nobody has said they are responding yet. Tap below so {item.member?.name?.split(' ')[0] ?? 'they'} and your team know help is coming.</Text>
+                  {ackError && <Text style={adminStyles.error}>{ackError}</Text>}
+                  <Button label="I'm on it" icon={<HandHeart size={18} color="#FFFFFF" />} onPress={respond} loading={acking} />
+                </>
+              ) : (
+                <Text style={adminStyles.caption}>Closed without anyone marking that they responded.</Text>
+              )}
+            </Glass>
+          )}
+
           <Glass style={{ gap: spacing.sm }}>
             <Text style={adminStyles.cardTitle}>Reporter</Text>
             <Text style={styles.reporter}>{reporterName(item)}</Text>
             {item.member?.memberNumber && !item.isAnonymous && <Text style={adminStyles.caption}>ID {item.member.memberNumber}</Text>}
+            {emergency && item.lastLocationAt && (
+              <View style={styles.assigneeRow}>
+                <Navigation size={16} color={locationFresh ? colors.success : colors.mutedink} />
+                <Text style={adminStyles.caption}>
+                  {locationFresh ? 'Live location' : 'Last known location'} · updated {timeAgo(item.lastLocationAt)}
+                </Text>
+              </View>
+            )}
             <View style={styles.actionsRow}>
               {phone && <Button tone="secondary" label="Call" icon={<Phone size={18} color={colors.primaryInk} />} onPress={() => Linking.openURL(`tel:${phone}`)} style={{ flex: 1 }} />}
               {mapsUrl && <Button tone="secondary" label="Open map" icon={<MapPin size={18} color={colors.primaryInk} />} onPress={() => Linking.openURL(mapsUrl)} style={{ flex: 1 }} />}
@@ -217,6 +274,7 @@ export default function CaseDetail() {
 }
 
 const styles = StyleSheet.create({
+  urgent: { borderColor: colors.error, borderWidth: 2 },
   pills: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: -spacing.md },
   sosTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.error, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
   sosTagText: { fontFamily: 'Inter_600SemiBold', fontSize: 12, color: '#FFFFFF', letterSpacing: 0.6 },

@@ -3,7 +3,7 @@ import {
   View, Text, StyleSheet, ScrollView, RefreshControl, Linking, Pressable, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { MapPin, FileCheck2, Paperclip } from 'lucide-react-native';
+import { MapPin, FileCheck2, Paperclip, HandHeart } from 'lucide-react-native';
 import { ChatPreview } from '../../src/components/ChatPreview';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, StatusPill, EmptyState, LoadingCards } from '../../src/components/ui-kit';
@@ -94,6 +94,20 @@ export default function ReportDetailScreen() {
             </Text>
           </View>
         </View>
+
+        {report.type === 'EMERGENCY' && (
+          <Glass style={styles.card}>
+            <Text style={styles.label}>Response</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              <HandHeart size={18} color={report.acknowledgedByName ? colors.success : colors.mutedink} />
+              <Text style={[styles.bodyText, { flex: 1 }]}>
+                {report.acknowledgedByName
+                  ? `${report.acknowledgedByName} responded at ${new Date(report.acknowledgedAt!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                  : 'Nobody has marked that they are responding yet.'}
+              </Text>
+            </View>
+          </Glass>
+        )}
 
         <Glass style={styles.card}>
           <Text style={styles.label}>What happened</Text>
