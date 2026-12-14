@@ -16,12 +16,24 @@ const modelNames = new Set(Object.values(Prisma.ModelName).map((name) => name[0]
 const rawMethods = new Set(['$queryRaw', '$executeRaw', '$queryRawUnsafe', '$executeRawUnsafe']);
 type TransactionOptions = { maxWait?: number; timeout?: number; isolationLevel?: Prisma.TransactionIsolationLevel };
 
+/**
+ * Prisma's default pool is (CPU cores x 2 + 1), only 5 on a 2-core VPS, and every
+ * query here runs in a short tenant transaction. Raise it unless DATABASE_URL
+ * already sets `connection_limit`. Keep (instances x pool) under Postgres max_connections (100).
+ */
+const DEFAULT_POOL_SIZE = 20;
+
+export function withPoolSize(url: string | undefined, poolSize = Number(process.env.DATABASE_POOL_SIZE) || DEFAULT_POOL_SIZE): string | undefined {
+  if (!url || /[?&]connection_limit=/.test(url)) return url;
+  return `${url}${url.includes('?') ? '&' : '?'}connection_limit=${poolSize}`;
+}
+
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(PrismaService.name);
 
   constructor() {
-    super();
+    super({ datasourceUrl: withPoolSize(process.env.DATABASE_URL) });
     // Standalone operations get a short pinned transaction; external IO does not hold one open.
     const service = this;
     const delegates = new Map<string, object>();

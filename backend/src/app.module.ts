@@ -1,8 +1,8 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { LoggerMiddleware } from './common/middleware/logger.middleware';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { envValidationSchema } from './config/env.validation';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
@@ -11,6 +11,7 @@ import { DepartmentsModule } from './departments/departments.module';
 import { OrganizationTypesModule } from './organization-types/organization-types.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { AppThrottlerGuard, requestLimitFor } from './common/guards/app-throttler.guard';
 import { AuditLogInterceptor } from './common/interceptors/audit-log.interceptor';
 import { TenantInterceptor } from './common/interceptors/tenant.interceptor';
 
@@ -31,14 +32,9 @@ import { HealthController } from './health.controller';
     ConfigModule.forRoot({ isGlobal: true, validationSchema: envValidationSchema }),
     RedisModule,
     ThrottlerModule.forRootAsync({
-      inject: [RedisThrottlerStorage, ConfigService],
-      useFactory: (storage: RedisThrottlerStorage, config: ConfigService) => ({
-        throttlers: [
-          {
-            ttl: config.get('NODE_ENV') === 'production' ? 60_000 : 60_000,
-            limit: config.get('NODE_ENV') === 'production' ? 80 : 180,
-          },
-        ],
+      inject: [RedisThrottlerStorage],
+      useFactory: (storage: RedisThrottlerStorage) => ({
+        throttlers: [{ ttl: 60_000, limit: requestLimitFor }],
         storage,
       }),
     }),
@@ -60,7 +56,7 @@ import { HealthController } from './health.controller';
   providers: [
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
-    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: AppThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: TenantInterceptor },
     { provide: APP_INTERCEPTOR, useClass: AuditLogInterceptor },
   ],

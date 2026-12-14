@@ -1,5 +1,5 @@
 import { PrismaClient, OrgRole, UserRole } from '@prisma/client';
-import * as bcrypt from 'bcryptjs';
+import * as bcrypt from 'bcrypt';
 import { catalogFor, settingsFor } from '../src/common/industry';
 import { seedOrganizationTypes } from './seed-catalog';
 import { createBypassRlsClient } from './script-client';

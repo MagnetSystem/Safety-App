@@ -1,6 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { RedisService } from './redis.service';
 
+/**
+ * Fixed-window rate-limit counter shared by every API instance through Redis.
+ * `@nestjs/throttler` v6 only rejects a request when the storage reports
+ * `isBlocked`, so the limit check lives here. Times are returned in seconds.
+ */
 @Injectable()
 export class RedisThrottlerStorage {
   constructor(private readonly redis: RedisService) {}
@@ -8,9 +13,7 @@ export class RedisThrottlerStorage {
   async increment(
     key: string,
     ttl: number,
-    _limit?: number,
-    _blockDuration?: number,
-    _throttlerName?: string,
+    limit: number,
   ): Promise<{
     totalHits: number;
     timeToExpire: number;
@@ -19,12 +22,14 @@ export class RedisThrottlerStorage {
   }> {
     const ttlSeconds = Math.max(1, Math.ceil(ttl / 1000));
     const totalHits = await this.redis.incr(`throttle:${key}`, ttlSeconds);
-    const ttlLeft = Math.max(1, await this.redis.ttl(`throttle:${key}`));
+    const remaining = await this.redis.ttl(`throttle:${key}`);
+    const secondsLeft = remaining > 0 ? remaining : ttlSeconds;
+    const isBlocked = totalHits > limit;
     return {
       totalHits,
-      timeToExpire: ttlLeft * 1000,
-      isBlocked: false,
-      timeToBlockExpire: 0,
+      timeToExpire: secondsLeft,
+      isBlocked,
+      timeToBlockExpire: isBlocked ? secondsLeft : 0,
     };
   }
 }

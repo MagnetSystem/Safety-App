@@ -8,6 +8,7 @@ export const envValidationSchema = Joi.object({
   CORS_ORIGINS: Joi.string().default(''),
 
   DATABASE_URL: Joi.string().uri().required(),
+  DATABASE_POOL_SIZE: Joi.number().integer().min(1).max(90).optional(),
   DIRECT_URL: Joi.string().uri().optional(),
   REDIS_URL: Joi.string().uri().allow('').optional(),
 

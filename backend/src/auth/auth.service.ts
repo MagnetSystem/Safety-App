@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -8,7 +10,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { JwtSignOptions } from '@nestjs/jwt';
 import { Prisma, UserRole } from '@prisma/client';
-import * as bcrypt from 'bcryptjs';
+import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
@@ -22,9 +24,15 @@ import { effectiveOrgUserRole } from '../common/org-roles';
 import type { JwtPayload } from './types/jwt-payload.interface';
 import { generateJoinCode, slugCodeFromName } from '../common/codes';
 import { OrganizationTypesService } from '../organization-types/organization-types.service';
+import { RedisService } from '../redis/redis.service';
 
 const BCRYPT_ROUNDS = 10;
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+/** Wrong passwords allowed per account before login is paused for that account. */
+const MAX_FAILED_LOGINS = 10;
+const FAILED_LOGIN_WINDOW_SECONDS = 15 * 60;
+/** Compared against when the email is unknown, so response time doesn't reveal which emails exist. */
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
 @Injectable()
 export class AuthService {
@@ -34,6 +42,7 @@ export class AuthService {
     private readonly configService: ConfigService,
     private readonly mail: MailService,
     private readonly orgTypes: OrganizationTypesService,
+    private readonly redis: RedisService,
   ) {}
 
   async registerMember(dto: RegisterMemberDto) {
@@ -152,28 +161,44 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    return this.prisma.bypassRls(async () => {
-      const user = await this.prisma.user.findUnique({
+    const failedKey = `login-failed:${dto.email.trim().toLowerCase()}`;
+    const failures = Number((await this.redis.get(failedKey)) ?? '0');
+    if (failures >= MAX_FAILED_LOGINS) {
+      const minutes = Math.max(1, Math.ceil((await this.redis.ttl(failedKey)) / 60));
+      throw new HttpException(
+        `Too many wrong passwords. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}, or reset your password.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const user = await this.prisma.bypassRls(() =>
+      this.prisma.user.findUnique({
         where: { email: dto.email },
         include: { member: true, orgStaff: true },
-      });
-      if (!user) throw new UnauthorizedException('Invalid email or password');
+      }),
+    );
 
-      const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
-      if (!passwordValid) throw new UnauthorizedException('Invalid email or password');
-      if (!user.isActive) throw new UnauthorizedException('This account has been deactivated');
+    // Hash outside the transaction: a pooled DB connection is not held while bcrypt runs.
+    const passwordValid = await bcrypt.compare(dto.password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
+    if (!user || !passwordValid) {
+      await this.redis.incr(failedKey, FAILED_LOGIN_WINDOW_SECONDS);
+      throw new UnauthorizedException('Invalid email or password');
+    }
+    if (failures > 0) await this.redis.del(failedKey);
+    if (!user.isActive) throw new UnauthorizedException('This account has been deactivated');
 
-      const organizationId = user.member?.organizationId ?? user.orgStaff?.organizationId ?? null;
-      if (organizationId) {
-        const organization = await this.prisma.organization.findUnique({ where: { id: organizationId } });
-        if (!organization || organization.status !== 'ACTIVE') {
-          throw new UnauthorizedException('This organization account has been suspended');
-        }
+    const organizationId = user.member?.organizationId ?? user.orgStaff?.organizationId ?? null;
+    if (organizationId) {
+      const organization = await this.prisma.bypassRls(() =>
+        this.prisma.organization.findUnique({ where: { id: organizationId }, select: { status: true } }),
+      );
+      if (!organization || organization.status !== 'ACTIVE') {
+        throw new UnauthorizedException('This organization account has been suspended');
       }
+    }
 
-      const effectiveRole = effectiveOrgUserRole(user.role, user.orgStaff?.orgRole);
-      return this.issueTokens(user.id, user.email, effectiveRole, organizationId);
-    });
+    const effectiveRole = effectiveOrgUserRole(user.role, user.orgStaff?.orgRole);
+    return this.issueTokens(user.id, user.email, effectiveRole, organizationId);
   }
 
   async refresh(refreshToken: string) {

@@ -77,6 +77,7 @@ Coolify keeps the old version running.
 | `PORT` | `3000` |
 | `DATABASE_URL` | `sayaa_app` URL from step 1 |
 | `DIRECT_URL` | same as `DATABASE_URL` |
+| `DATABASE_POOL_SIZE` | optional, default `20` DB connections per API container; keep containers × pool under Postgres `max_connections` (100) |
 | `REDIS_URL` | `safety-redis` **internal** URL |
 | `JWT_ACCESS_SECRET` | `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"` |
 | `JWT_REFRESH_SECRET` | run it again (different value) |
