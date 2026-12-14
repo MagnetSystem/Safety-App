@@ -25,6 +25,7 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { SearchModule } from './search/search.module';
+import { GuardiansModule } from './guardians/guardians.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -49,6 +50,7 @@ import { HealthController } from './health.controller';
     AuditLogsModule,
     DashboardModule,
     SearchModule,
+    GuardiansModule,
     DepartmentsModule,
     OrganizationTypesModule,
   ],

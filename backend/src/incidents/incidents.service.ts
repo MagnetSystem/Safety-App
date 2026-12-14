@@ -13,6 +13,7 @@ import { Paginated } from '../common/dto/pagination.dto';
 import { maskAnonymousIncident } from './incidents.util';
 import { canSeeAllOrgCases, isOrgOperator } from '../common/org-roles';
 import { parseSettings } from '../common/industry';
+import { activeGuardianUserIds } from '../guardians/guardian-links';
 
 const DETAIL_INCLUDE = {
   member: { select: { id: true, name: true, memberNumber: true, mobile: true } },
@@ -55,7 +56,10 @@ export class IncidentsService {
       await this.notifyOnSubmit(incident, user.id, dto.type === 'EMERGENCY');
       return incident;
     });
-    return maskAnonymousIncident(result);
+    if (result.type !== 'EMERGENCY' || !result.memberId) return maskAnonymousIncident(result);
+    // Tells the reporter's phone who was alerted, so it can say "your 2 trusted contacts were alerted".
+    const guardiansNotified = (await activeGuardianUserIds(this.prisma, result.memberId)).length;
+    return { ...maskAnonymousIncident(result), guardiansNotified };
   }
 
   private async createReport(user: AuthenticatedUser, dto: CreateIncidentDto) {
@@ -135,6 +139,17 @@ export class IncidentsService {
         : `Your report ${incident.code} has been submitted and is being reviewed.`,
       data: { incidentId: incident.id, complaintId: incident.id },
     });
+
+    if (isEmergency && incident.memberId) {
+      const guardianIds = await activeGuardianUserIds(this.prisma, incident.memberId);
+      await this.notifications.createMany(guardianIds.map((userId) => ({
+        userId,
+        type: 'GUARDIAN_EMERGENCY' as const,
+        title: `${incident.member?.name ?? 'Someone you protect'} pressed SOS`,
+        body: 'Open the alert to see where they are and tell them you are responding.',
+        data: { guardianAlertId: incident.id },
+      })));
+    }
 
     if (incident.organizationId) {
       const staffWhere: Prisma.OrgStaffWhereInput = incident.departmentId && !isEmergency

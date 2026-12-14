@@ -10,10 +10,15 @@ import { UpdateIncidentStatusDto } from './dto/update-incident-status.dto';
 import { AssignCommitteeDto } from './dto/assign-committee.dto';
 import { QueryIncidentsDto } from './dto/query-incidents.dto';
 import { CreateMessageDto } from './dto/create-message.dto';
+import { RecordLocationDto } from './dto/record-location.dto';
+import { SosService } from './sos.service';
 
 @Controller(['incidents', 'complaints'])
 export class IncidentsController {
-  constructor(private readonly incidentsService: IncidentsService) {}
+  constructor(
+    private readonly incidentsService: IncidentsService,
+    private readonly sos: SosService,
+  ) {}
 
   @Post()
   @Roles(UserRole.MEMBER)
@@ -30,6 +35,25 @@ export class IncidentsController {
   @Audit({ action: 'INCIDENT_VIEWED', entityType: 'Incident' })
   findOne(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.incidentsService.findOneForRequester(user, id);
+  }
+
+  /** Reporter's phone: live location while the SOS is open. */
+  @Post(':id/location')
+  @Roles(UserRole.MEMBER)
+  recordLocation(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string, @Body() dto: RecordLocationDto) {
+    return this.sos.recordLocation(user, id, dto);
+  }
+
+  @Get(':id/locations')
+  listLocations(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.sos.listLocations(user, id);
+  }
+
+  /** "I'm on it": staff who can see the SOS, or one of the reporter's trusted contacts. */
+  @Patch(':id/acknowledge')
+  @Audit({ action: 'SOS_ACKNOWLEDGED', entityType: 'Incident' })
+  acknowledge(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.sos.acknowledge(user, id);
   }
 
   @Get(':id/timeline')
