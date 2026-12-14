@@ -78,6 +78,7 @@ Coolify keeps the old version running.
 | `DATABASE_URL` | `sayaa_app` URL from step 1 |
 | `DIRECT_URL` | same as `DATABASE_URL` |
 | `DATABASE_POOL_SIZE` | optional, default `20` DB connections per API container; keep containers × pool under Postgres `max_connections` (100) |
+| `SOS_ESCALATION_DISABLED` | optional; set to `true` to stop the SOS escalation job (re-alerts staff and trusted contacts 2 and 5 minutes after an SOS nobody has answered). Leave unset in production |
 | `REDIS_URL` | `safety-redis` **internal** URL |
 | `JWT_ACCESS_SECRET` | `node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"` |
 | `JWT_REFRESH_SECRET` | run it again (different value) |
