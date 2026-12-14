@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Pressable, Share, Linking } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { Bell, ChevronRight, KeyRound, LogOut, Monitor, LifeBuoy, Share2, RefreshCw, Copy, Check } from 'lucide-react-native';
+import { Bell, ChevronRight, KeyRound, LogOut, Monitor, LifeBuoy, Share2, RefreshCw, Copy, Check, Pencil } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, GlassInput } from '../../src/components/ui-kit';
 import { Button, InfoRow, adminStyles } from '../../src/components/admin-kit';
@@ -11,7 +11,7 @@ import { useAuth } from '../../src/store/AuthContext';
 import { canManage, roleLabel } from '../../src/lib/roles';
 import { confirmAsync } from '../../src/utils/confirm';
 import { changePassword } from '../../src/services/authService';
-import { errorMessage, getJoinCode, getMeDetails, getMyOrganization, inviteMessage, rotateJoinCode, type MeResponse, type MyOrganization } from '../../src/services/adminService';
+import { errorMessage, getJoinCode, getMeDetails, getMyOrganization, inviteMessage, rotateJoinCode, updateMyStaffProfile, type MeResponse, type MyOrganization } from '../../src/services/adminService';
 
 const WEB_DASHBOARD_URL = process.env.EXPO_PUBLIC_ADMIN_URL || 'https://admin.sayaa.in';
 
@@ -25,6 +25,7 @@ export default function MoreScreen() {
   const [rotating, setRotating] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [editingProfile, setEditingProfile] = useState(false);
 
   useFocusEffect(useCallback(() => {
     getMeDetails().then(setMe).catch(() => {});
@@ -59,14 +60,30 @@ export default function MoreScreen() {
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={adminStyles.scroll}>
         <ScreenHeader title="More" subtitle={orgName} />
 
-        <Glass style={styles.profile}>
-          <View style={styles.avatar}><Text style={styles.avatarText}>{(me?.orgStaff?.name ?? user?.email ?? '?').slice(0, 1).toUpperCase()}</Text></View>
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={adminStyles.cardTitle} numberOfLines={1}>{me?.orgStaff?.name ?? 'Your account'}</Text>
-            <Text style={adminStyles.caption} numberOfLines={1}>{user?.email}</Text>
-            <Text style={styles.role}>{roleLabel(user?.role)}</Text>
-          </View>
-        </Glass>
+        {editingProfile && me?.orgStaff ? (
+          <EditProfileForm
+            name={me.orgStaff.name}
+            phone={me.orgStaff.phone}
+            onCancel={() => setEditingProfile(false)}
+            onSaved={updated => { setMe(updated); setEditingProfile(false); }}
+          />
+        ) : (
+          <Glass style={styles.profile}>
+            <View style={styles.avatar}><Text style={styles.avatarText}>{(me?.orgStaff?.name ?? user?.email ?? '?').slice(0, 1).toUpperCase()}</Text></View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Text style={adminStyles.cardTitle} numberOfLines={1}>{me?.orgStaff?.name ?? 'Your account'}</Text>
+              <Text style={adminStyles.caption} numberOfLines={1}>{user?.email}</Text>
+              {me?.orgStaff?.phone ? <Text style={adminStyles.caption} numberOfLines={1}>{me.orgStaff.phone}</Text> : null}
+              <Text style={styles.role}>{roleLabel(user?.role)}</Text>
+            </View>
+            {me?.orgStaff && (
+              <Pressable accessibilityRole="button" accessibilityLabel="Edit your name and phone" onPress={() => setEditingProfile(true)} style={styles.editButton} hitSlop={6}>
+                <Pencil size={16} color={colors.primaryInk} />
+                <Text style={styles.editText}>Edit</Text>
+              </Pressable>
+            )}
+          </Glass>
+        )}
 
         <Glass style={{ gap: spacing.xs }}>
           <Text style={[adminStyles.cardTitle, { marginBottom: spacing.sm }]}>Organization</Text>
@@ -94,7 +111,7 @@ export default function MoreScreen() {
           <Row icon={<Bell size={20} color={colors.primaryInk} />} label="Notifications" onPress={() => router.push('/notifications')} />
           <Row icon={<KeyRound size={20} color={colors.primaryInk} />} label="Change password" onPress={() => setShowPassword(v => !v)} />
           {showPassword && <ChangePasswordForm onDone={() => setShowPassword(false)} />}
-          {manager && <Row icon={<Monitor size={20} color={colors.primaryInk} />} label="Open web dashboard" hint="Settings, departments, imports" onPress={() => Linking.openURL(WEB_DASHBOARD_URL)} />}
+          {manager && <Row icon={<Monitor size={20} color={colors.primaryInk} />} label="Open web dashboard" hint="Departments, organization settings, case PDFs" onPress={() => Linking.openURL(WEB_DASHBOARD_URL)} />}
           <Row icon={<LifeBuoy size={20} color={colors.primaryInk} />} label="Helplines" onPress={() => router.push('/help')} />
         </View>
 
@@ -114,6 +131,35 @@ function Row({ icon, label, hint, onPress }: { icon: React.ReactNode; label: str
       </View>
       <ChevronRight size={18} color={colors.mutedink} />
     </Pressable>
+  );
+}
+
+function EditProfileForm({ name: initialName, phone: initialPhone, onCancel, onSaved }: {
+  name: string; phone: string | null; onCancel: () => void; onSaved: (me: MeResponse) => void;
+}) {
+  const [name, setName] = useState(initialName);
+  const [phone, setPhone] = useState(initialPhone ?? '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const valid = name.trim().length >= 2;
+  const save = async () => {
+    setSaving(true); setError(null);
+    try { onSaved(await updateMyStaffProfile({ name: name.trim(), phone: phone.trim() })); }
+    catch (err) { setError(errorMessage(err, 'Could not save your details.')); }
+    finally { setSaving(false); }
+  };
+  return (
+    <Glass style={{ gap: spacing.xs }}>
+      <Text style={[adminStyles.cardTitle, { marginBottom: spacing.md }]}>Your details</Text>
+      <GlassInput label="Full name" value={name} onChangeText={setName} autoComplete="name" />
+      <GlassInput label="Phone (optional)" value={phone} onChangeText={setPhone} placeholder="9876543210" keyboardType="phone-pad" autoComplete="tel" />
+      <Text style={[adminStyles.caption, { marginBottom: spacing.md }]}>Your email is your sign-in, so it can&apos;t be changed here.</Text>
+      {error && <Text style={[adminStyles.error, { marginBottom: spacing.sm }]}>{error}</Text>}
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <Button tone="ghost" label="Cancel" onPress={onCancel} style={{ flex: 1 }} />
+        <Button label="Save" onPress={save} loading={saving} disabled={!valid} style={{ flex: 1 }} />
+      </View>
+    </Glass>
   );
 }
 
@@ -146,6 +192,8 @@ const styles = StyleSheet.create({
   profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   avatar: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: 'Inter_600SemiBold', fontSize: 20, color: colors.primaryInk },
+  editButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: spacing.sm },
+  editText: { ...typography.label, fontSize: 14, color: colors.primaryInk },
   role: { ...typography.caption, fontFamily: 'Inter_500Medium', color: colors.primaryInk, marginTop: 2 },
   codeBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primaryTint, borderRadius: radius.lg, padding: spacing.lg },
   code: { fontFamily: 'Inter_600SemiBold', fontSize: 22, letterSpacing: 3, color: colors.primaryInk },

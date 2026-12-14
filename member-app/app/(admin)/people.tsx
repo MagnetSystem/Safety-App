@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, FlatList, RefreshControl, Pressable, Share } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { ChevronRight, UserPlus, Share2 } from 'lucide-react-native';
+import { ChevronRight, UserPlus, Share2, KeyRound, Power } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, LoadingCards, EmptyState, GlassInput } from '../../src/components/ui-kit';
 import { Button, Segmented, adminStyles } from '../../src/components/admin-kit';
@@ -9,7 +9,7 @@ import { colors, radius, spacing, typography } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { isOwner } from '../../src/lib/roles';
 import { confirmAsync } from '../../src/utils/confirm';
-import { createTeamMember, errorMessage, getOrgMembers, getTeam, setTeamMemberActive, type OrgMember, type TeamMember } from '../../src/services/adminService';
+import { createTeamMember, errorMessage, getOrgMembers, getTeam, resetTeamMemberPassword, setTeamMemberActive, type OrgMember, type TeamMember } from '../../src/services/adminService';
 
 type Tab = 'members' | 'team';
 
@@ -83,7 +83,7 @@ function MembersList({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
         ? <EmptyState title="Members could not load" message="Check your connection and try again." onRetry={() => void load(true)} />
         : <EmptyState title={query ? 'No one matches' : 'No members yet'} message={query ? 'Try a different name or number.' : 'Share your join code from Home. Members appear here as soon as they sign up.'} />}
       renderItem={({ item }) => (
-        <Pressable accessibilityRole="button" onPress={() => router.push(`/admin/member/${item.id}` as any)} style={({ pressed }) => [styles.row, pressed && { opacity: 0.75 }]}>
+        <Pressable accessibilityRole="button" onPress={() => router.push(`/admin/member/${item.id}` as any)} style={({ pressed }) => [styles.card, styles.row, pressed && { opacity: 0.75 }]}>
           <View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
@@ -105,7 +105,9 @@ function TeamList({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
-  const [created, setCreated] = useState<{ name: string; email: string; password: string } | null>(null);
+  const [created, setCreated] = useState<SignInDetails | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   const load = useCallback(async (refresh = false) => {
     if (refresh) setRefreshing(true);
@@ -119,9 +121,27 @@ function TeamList({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   const toggle = async (m: TeamMember) => {
     const turningOff = m.user.isActive;
     if (turningOff && !(await confirmAsync({ title: `Turn off access for ${m.name}?`, message: 'They will be signed out and can no longer see cases. You can turn access back on later.', confirmLabel: 'Turn off', destructive: true }))) return;
-    setBusy(m.id);
-    try { await setTeamMemberActive(m.id, !turningOff); await load(); }
-    catch { /* row stays as it was */ }
+    setBusy(m.id); setActionError(null);
+    try { await setTeamMemberActive(m.id, !turningOff); setOpenId(null); await load(); }
+    catch (err) { setActionError(errorMessage(err, 'Could not change their access.')); }
+    finally { setBusy(null); }
+  };
+
+  const resetPassword = async (m: TeamMember) => {
+    const ok = await confirmAsync({
+      title: `Reset password for ${m.name}?`,
+      message: 'Their current password stops working right away. You will get a new one to share with them.',
+      confirmLabel: 'Reset password',
+      destructive: true,
+    });
+    if (!ok) return;
+    setBusy(m.id); setActionError(null);
+    const password = generatePassword();
+    try {
+      await resetTeamMemberPassword(m.id, password);
+      setOpenId(null);
+      setCreated({ name: m.name, email: m.user.email, password, kind: 'reset' });
+    } catch (err) { setActionError(errorMessage(err, 'Could not reset their password.')); }
     finally { setBusy(null); }
   };
 
@@ -137,7 +157,7 @@ function TeamList({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
       ListHeaderComponent={<>
         <Header tab={tab} setTab={setTab} subtitle="Who can see and handle cases" />
         {created ? <CreatedCard info={created} onDone={() => setCreated(null)} />
-          : adding ? <AddStaffForm owner={owner} onCancel={() => setAdding(false)} onCreated={info => { setAdding(false); setCreated(info); void load(); }} />
+          : adding ? <AddStaffForm owner={owner} onCancel={() => setAdding(false)} onCreated={info => { setAdding(false); setCreated({ ...info, kind: 'added' }); void load(); }} />
           : <Button label="Add team member" icon={<UserPlus size={18} color="#FFFFFF" />} onPress={() => setAdding(true)} style={{ marginBottom: spacing.lg }} />}
       </>}
       ListEmptyComponent={loading ? <LoadingCards /> : error
@@ -145,18 +165,43 @@ function TeamList({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
         : <EmptyState title="Just you for now" message="Add staff so SOS alerts and cases reach more than one person." />}
       renderItem={({ item }) => {
         const self = item.user.id === user?.id;
-        const canToggle = !self && item.orgRole !== 'OWNER' && (owner || item.orgRole === 'STAFF');
+        // Same rule as the server: owners manage admins and staff, admins manage staff; never yourself or the owner.
+        const canManageRow = !self && item.orgRole !== 'OWNER' && (owner || item.orgRole === 'STAFF');
+        const open = canManageRow && openId === item.id;
         return (
-          <View style={[styles.row, !item.user.isActive && { opacity: 0.6 }]}>
-            <View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View>
-            <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={styles.name} numberOfLines={1}>{item.name}{self ? ' (you)' : ''}</Text>
-              <Text style={adminStyles.caption} numberOfLines={1}>{item.orgRole === 'OWNER' ? 'Owner' : item.orgRole === 'ADMIN' ? 'Admin' : 'Staff'} · {item.user.isActive ? item.user.email : 'Access turned off'}</Text>
-            </View>
-            {canToggle && (
-              <Pressable accessibilityRole="button" disabled={busy === item.id} onPress={() => toggle(item)} style={styles.toggle} hitSlop={6}>
-                <Text style={[styles.toggleText, item.user.isActive && { color: colors.error }]}>{busy === item.id ? '…' : item.user.isActive ? 'Turn off' : 'Turn on'}</Text>
-              </Pressable>
+          <View style={[styles.card, !item.user.isActive && { opacity: 0.6 }]}>
+            <Pressable
+              accessibilityRole={canManageRow ? 'button' : undefined}
+              accessibilityState={canManageRow ? { expanded: open } : undefined}
+              accessibilityHint={canManageRow ? 'Shows actions for this person' : undefined}
+              disabled={!canManageRow}
+              onPress={() => { setActionError(null); setOpenId(open ? null : item.id); }}
+              style={styles.row}
+            >
+              <View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.name} numberOfLines={1}>{item.name}{self ? ' (you)' : ''}</Text>
+                <Text style={adminStyles.caption} numberOfLines={1}>{item.orgRole === 'OWNER' ? 'Owner' : item.orgRole === 'ADMIN' ? 'Admin' : 'Staff'} · {item.user.isActive ? item.user.email : 'Access turned off'}</Text>
+              </View>
+              {canManageRow && <ChevronRight size={18} color={colors.mutedink} style={open ? { transform: [{ rotate: '90deg' }] } : undefined} />}
+            </Pressable>
+            {open && (
+              <View style={styles.actions}>
+                {actionError && <Text style={adminStyles.error}>{actionError}</Text>}
+                <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                  {item.user.isActive && (
+                    <Button tone="ghost" label="Reset password" icon={<KeyRound size={16} color={colors.primaryInk} />} onPress={() => resetPassword(item)} loading={busy === item.id} style={{ flex: 1 }} />
+                  )}
+                  <Button
+                    tone={item.user.isActive ? 'danger' : 'ghost'}
+                    label={item.user.isActive ? 'Turn off' : 'Turn on access'}
+                    icon={<Power size={16} color={item.user.isActive ? colors.error : colors.primaryInk} />}
+                    onPress={() => toggle(item)}
+                    disabled={busy === item.id}
+                    style={{ flex: 1 }}
+                  />
+                </View>
+              </View>
             )}
           </View>
         );
@@ -207,11 +252,17 @@ function AddStaffForm({ owner, onCancel, onCreated }: { owner: boolean; onCancel
   );
 }
 
-function CreatedCard({ info, onDone }: { info: { name: string; email: string; password: string }; onDone: () => void }) {
-  const message = `Hi ${info.name.split(' ')[0]}, you've been added to our team on Sayaa.\n\nSign in with:\nEmail: ${info.email}\nPassword: ${info.password}\n\nPlease change your password after signing in (More → Change password).`;
+type SignInDetails = { name: string; email: string; password: string; kind: 'added' | 'reset' };
+
+function CreatedCard({ info, onDone }: { info: SignInDetails; onDone: () => void }) {
+  const first = info.name.split(' ')[0];
+  const intro = info.kind === 'reset'
+    ? `Hi ${first}, your Sayaa password has been reset.`
+    : `Hi ${first}, you've been added to our team on Sayaa.`;
+  const message = `${intro}\n\nSign in with:\nEmail: ${info.email}\nPassword: ${info.password}\n\nPlease change your password after signing in (More → Change password).`;
   return (
     <Glass style={{ marginBottom: spacing.lg, gap: spacing.md, borderColor: colors.success }}>
-      <Text style={adminStyles.cardTitle}>{info.name} is on the team</Text>
+      <Text style={adminStyles.cardTitle}>{info.kind === 'reset' ? `New password for ${info.name}` : `${info.name} is on the team`}</Text>
       <Text style={adminStyles.caption}>Share these sign-in details now. The password won&apos;t be shown again.</Text>
       <View style={styles.creds}>
         <Text style={adminStyles.caption}>Email</Text>
@@ -226,12 +277,12 @@ function CreatedCard({ info, onDone }: { info: { name: string; email: string; pa
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, minHeight: 64 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, minHeight: 64 },
+  actions: { gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
   avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: colors.primaryInk },
   name: { ...typography.label, fontSize: 15, color: colors.ink },
-  toggle: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.sm },
-  toggleText: { ...typography.label, fontSize: 13, color: colors.primaryInk },
   creds: { backgroundColor: colors.neutralTint, borderRadius: radius.md, padding: spacing.md },
   credValue: { fontFamily: 'Inter_500Medium', fontSize: 16, color: colors.ink },
 });

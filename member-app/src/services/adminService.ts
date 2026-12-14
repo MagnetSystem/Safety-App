@@ -106,6 +106,10 @@ export const getTeam = async (params: { page?: number; pageSize?: number } = {})
   (await api.get<Paginated<TeamMember>>('/staff', { params })).data;
 export const createTeamMember = async (input: { name: string; email: string; password: string; phone?: string; orgRole: 'ADMIN' | 'STAFF' }) =>
   (await api.post<TeamMember>('/staff', input)).data;
+export const resetTeamMemberPassword = async (id: string, newPassword: string) =>
+  (await api.patch<{ success: boolean }>(`/staff/${id}/reset-password`, { newPassword })).data;
+export const updateMyStaffProfile = async (input: { name?: string; phone?: string }) =>
+  (await api.patch<MeResponse>('/auth/me', input)).data;
 export const setTeamMemberActive = async (id: string, active: boolean) =>
   (await api.patch<TeamMember>(`/staff/${id}/${active ? 'activate' : 'deactivate'}`)).data;
 
