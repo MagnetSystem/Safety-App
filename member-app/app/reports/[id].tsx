@@ -102,8 +102,9 @@ export default function ReportDetailScreen() {
               <HandHeart size={18} color={report.acknowledgedByName ? colors.success : colors.mutedink} />
               <Text style={[styles.bodyText, { flex: 1 }]}>
                 {report.acknowledgedByName
-                  ? `${report.acknowledgedByName} responded at ${new Date(report.acknowledgedAt!).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                  : 'Nobody has marked that they are responding yet.'}
+                  ? `${report.acknowledgedByName} responded at ${new Date(report.acknowledgedAt!).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
+                  : report.reporterSafeAt ? 'You marked yourself safe before anyone responded.'
+                    : 'Nobody has marked that they are responding yet.'}
               </Text>
             </View>
           </Glass>

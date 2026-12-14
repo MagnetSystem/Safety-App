@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Linking, KeyboardAvoidingView, Platform } from 'react-native';
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
-import { Phone, MapPin, Paperclip, Siren, UserCheck, HandHeart, Navigation } from 'lucide-react-native';
+import { Phone, MapPin, Paperclip, Siren, UserCheck, HandHeart, Navigation, CheckCircle2 } from 'lucide-react-native';
 import { Screen } from '../../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, StatusPill, LoadingCards, EmptyState, GlassInput } from '../../../src/components/ui-kit';
 import { Button, InfoRow, PriorityPill, SectionTitle, adminStyles, reporterName, timeAgo } from '../../../src/components/admin-kit';
@@ -60,7 +60,7 @@ export default function CaseDetail() {
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   // An open SOS changes by the second (live location, someone responding): keep it fresh.
-  const liveSos = item?.type === 'EMERGENCY' && !['RESOLVED', 'CLOSED'].includes(item.status);
+  const liveSos = item?.type === 'EMERGENCY' && !['RESOLVED', 'CLOSED'].includes(item.status) && !item.reporterSafeAt;
   useFocusEffect(useCallback(() => {
     if (!liveSos || !id) return;
     const timer = setInterval(() => { getCase(id).then(setItem).catch(() => {}); }, 15_000);
@@ -141,6 +141,14 @@ export default function CaseDetail() {
           {emergency && (
             <Glass style={!item.acknowledgedAt && liveSos ? [{ gap: spacing.sm }, styles.urgent] : { gap: spacing.sm }}>
               <Text style={adminStyles.cardTitle}>Response</Text>
+              {item.reporterSafeAt && (
+                <View style={styles.assigneeRow}>
+                  <CheckCircle2 size={18} color={colors.responding} />
+                  <Text style={styles.assignee}>
+                    {item.member?.name?.split(' ')[0] ?? 'The reporter'} marked themselves safe · {timeAgo(item.reporterSafeAt)}
+                  </Text>
+                </View>
+              )}
               {item.acknowledgedAt ? (
                 <View style={styles.assigneeRow}>
                   <HandHeart size={18} color={colors.success} />
@@ -152,10 +160,10 @@ export default function CaseDetail() {
                 <>
                   <Text style={adminStyles.caption}>Nobody has said they are responding yet. Tap below so {item.member?.name?.split(' ')[0] ?? 'they'} and your team know help is coming.</Text>
                   {ackError && <Text style={adminStyles.error}>{ackError}</Text>}
-                  <Button label="I'm on it" icon={<HandHeart size={18} color="#FFFFFF" />} onPress={respond} loading={acking} />
+                  <Button size="large" label="I'm on it" icon={<HandHeart size={20} color="#FFFFFF" />} onPress={respond} loading={acking} />
                 </>
               ) : (
-                <Text style={adminStyles.caption}>Closed without anyone marking that they responded.</Text>
+                !item.reporterSafeAt && <Text style={adminStyles.caption}>Closed without anyone marking that they responded.</Text>
               )}
             </Glass>
           )}

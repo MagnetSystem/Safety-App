@@ -54,7 +54,7 @@ export default function ProtectingScreen() {
     try { await stopProtecting(p.id); await load(); } catch { /* list stays as it was */ }
   };
 
-  const active = alerts.filter((a) => OPEN.includes(a.status));
+  const active = alerts.filter((a) => OPEN.includes(a.status) && !a.reporterSafeAt);
 
   return (
     <Screen padded>

@@ -13,11 +13,11 @@ import {
   Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CheckCircle2, AlertCircle, ShieldAlert, XCircle, Phone } from 'lucide-react-native';
+import { CheckCircle2, AlertCircle, ShieldAlert, XCircle, Phone, HandHeart, Siren } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, radius, spacing, typography } from '../../src/constants/theme';
 import { getMyProfile } from '../../src/services/membersService';
-import { getReportById, postMessage } from '../../src/services/incidentsService';
+import { getReportById, markSosSafe, postMessage } from '../../src/services/incidentsService';
 import { startLiveLocation, type LiveLocationState } from '../../src/services/liveLocation';
 import { sendEmergencySos, type SosLocationStatus } from '../../src/services/sosService';
 import { successFeedback, warningFeedback } from '../../src/services/haptics';
@@ -196,9 +196,12 @@ export default function EmergencyScreen() {
     stopLiveRef.current?.();
     setLive('stopped');
     try {
-      await postMessage(complaintId, "I'm safe now.");
+      await markSosSafe(complaintId);
+      // Also in the case chat, so the safety team sees it where they are already talking.
+      postMessage(complaintId, "I'm safe now.").catch(() => {});
     } catch {
       setSafeMarked(false);
+      setError('Could not mark you safe. Check your connection and try again.');
     }
   };
 
@@ -217,41 +220,84 @@ export default function EmergencyScreen() {
     }
   };
 
-  const title = !finished
-    ? 'Sending SOS'
-    : queuedOffline
-      ? 'Alert saved'
-      : error
-        ? 'Could not send'
-        : 'Help is on the way';
+  // What the headline says follows what has actually happened, never ahead of it.
+  const phase = !finished ? 'sending'
+    : error && !complaintId ? 'failed'
+      : queuedOffline ? 'queued'
+        : safeMarked ? 'safe'
+          : responder ? 'responding'
+            : 'waiting';
 
-  const subtitle = !finished
-    ? 'Stay on this screen. We are notifying people who can help.'
-    : queuedOffline
-      ? 'You are offline. Keep the app open. The alert will retry when you have a connection.'
-      : error
-        ? error
-        : 'Stay where you are if it is safe, or move to a crowded public area.';
+  const title = {
+    sending: 'Sending your SOS',
+    failed: 'Your SOS did not send',
+    queued: 'SOS saved on this phone',
+    waiting: 'Alert sent',
+    responding: `${responder} is responding`,
+    safe: 'You are marked safe',
+  }[phase];
+
+  const subtitle = {
+    sending: 'Keep this screen open.',
+    failed: `${error ?? 'Something went wrong.'} If you are in danger, call 112 now.`,
+    queued: 'You are offline. It sends as soon as you have signal. If you are in danger, call 112.',
+    waiting: 'Waiting for someone to respond. If you are in danger, call 112.',
+    responding: 'They have seen your alert. Stay where you are if it is safe.',
+    safe: 'Your safety team and trusted contacts have been told.',
+  }[phase];
+
+  const calm = phase === 'responding' || phase === 'safe';
+  const HeroIcon = phase === 'safe' ? CheckCircle2 : phase === 'responding' ? HandHeart : phase === 'waiting' ? Siren : ShieldAlert;
 
   return (
-    <Screen padded isEmergency>
+    <Screen padded tone={calm ? 'responding' : 'emergency'}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scroll}
         >
-          <View style={styles.hero}>
-            <View style={styles.heroIcon}>
-              {finished && !error ? (
-                <CheckCircle2 size={56} strokeWidth={1.6} color="#FFFFFF" />
-              ) : (
-                <ShieldAlert size={56} strokeWidth={1.6} color="#FFFFFF" />
-              )}
-            </View>
-            <Text style={styles.title}>{title}</Text>
+          <View style={styles.hero} accessibilityLiveRegion="polite">
+            <HeroIcon size={48} strokeWidth={1.6} color="#FFFFFF" />
+            <Text style={styles.title} accessibilityRole="header">{title}</Text>
             <Text style={styles.subtitle}>{subtitle}</Text>
           </View>
+
+          {/* The two things someone in danger may need, first and within thumb reach. */}
+          {finished && (
+            <View style={styles.actions}>
+              {phase !== 'safe' && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Call 112 emergency services"
+                  style={({ pressed }) => [styles.callBtn, pressed && styles.pressed]}
+                  onPress={() => Linking.openURL('tel:112')}
+                >
+                  <Phone size={20} color={colors.error} />
+                  <Text style={styles.callText}>Call 112</Text>
+                </Pressable>
+              )}
+              {complaintId && phase !== 'safe' && (
+                <Pressable
+                  accessibilityRole="button"
+                  style={({ pressed }) => [styles.safeBtn, pressed && styles.pressed]}
+                  onPress={handleSafe}
+                >
+                  <Text style={styles.safeText}>I&apos;m safe now</Text>
+                </Pressable>
+              )}
+              {phase === 'failed' && (
+                <Pressable style={({ pressed }) => [styles.safeBtn, pressed && styles.pressed]} onPress={handleRetry} disabled={retrying}>
+                  <Text style={styles.safeText}>{retrying ? 'Trying again…' : 'Try again'}</Text>
+                </Pressable>
+              )}
+              {phase === 'safe' && (
+                <Pressable style={({ pressed }) => [styles.homeBtn, pressed && styles.pressed]} onPress={() => router.replace('/(tabs)/home')}>
+                  <Text style={styles.homeText}>Return to home</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
 
           <View style={styles.card}>
             {live === 'sharing' && locationStatus !== 'active' ? (
@@ -291,38 +337,26 @@ export default function EmergencyScreen() {
                   label={live === 'sharing' ? 'Sharing live location'
                     : live === 'stopped' ? 'Live location stopped'
                       : live === 'unavailable' ? 'Live location off' : 'Starting live location'}
-                  detail={live === 'sharing' && liveAt ? `Updated ${liveAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })} · keep this screen open`
+                  detail={live === 'sharing' && liveAt ? `Updated ${liveAt.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })}. Keep this screen open.`
                     : live === 'unavailable' ? 'Allow location so responders can find you' : undefined}
                 />
                 <View style={styles.stepDivider} />
                 <StatusRow
-                  state={responder ? 'done' : 'pending'}
-                  label={responder ? `${responder} is responding` : 'Waiting for someone to respond'}
-                  detail={responder ? undefined : 'You will see their name here'}
+                  state={responder ? 'done' : safeMarked ? 'warn' : 'pending'}
+                  label={responder ? `${responder} is responding` : safeMarked ? 'Nobody needs to respond now' : 'Waiting for someone to respond'}
+                  detail={responder || safeMarked ? undefined : 'Their name appears here'}
                 />
               </>
             )}
           </View>
 
-          {finished && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Call 112 emergency services"
-              style={styles.callBtn}
-              onPress={() => Linking.openURL('tel:112')}
-            >
-              <Phone size={18} color="#B42318" />
-              <Text style={styles.callText}>Call 112</Text>
-            </Pressable>
-          )}
-
-          {finished && complaintId && !noteSaved && (
+          {finished && complaintId && !noteSaved && phase !== 'safe' && (
             <View style={styles.noteBlock}>
-              <Text style={styles.noteLabel}>Add a note (optional)</Text>
+              <Text style={styles.noteLabel}>Add a note for responders</Text>
               <TextInput
                 style={styles.noteInput}
-                placeholder="What is happening, where you are…"
-                placeholderTextColor="rgba(255,255,255,0.55)"
+                placeholder="What is happening, where you are"
+                placeholderTextColor="rgba(255,255,255,0.6)"
                 value={note}
                 onChangeText={setNote}
                 multiline
@@ -332,33 +366,16 @@ export default function EmergencyScreen() {
                 onPress={handleNote}
                 disabled={!note.trim() || noteBusy}
               >
-                <Text style={styles.noteBtnText}>{noteBusy ? 'Saving…' : 'Send note'}</Text>
+                <Text style={styles.noteBtnText}>{noteBusy ? 'Sending…' : 'Send note'}</Text>
               </Pressable>
             </View>
           )}
-          {noteSaved && <Text style={styles.noteSaved}>Note added to your alert.</Text>}
+          {noteSaved && <Text style={styles.noteSaved}>Note sent to responders.</Text>}
+          {error && complaintId && <Text style={styles.noteSaved}>{error}</Text>}
 
-          {finished && complaintId && (
-            <Pressable
-              style={[styles.safeBtn, safeMarked && styles.safeBtnDone]}
-              disabled={safeMarked}
-              onPress={handleSafe}
-            >
-              <Text style={styles.safeText}>
-                {safeMarked ? "Your safety team knows you're safe" : "I'm safe now"}
-              </Text>
-            </Pressable>
-          )}
-
-          {finished && error && (
-            <Pressable style={styles.safeBtn} onPress={handleRetry} disabled={retrying}>
-              <Text style={styles.safeText}>{retrying ? 'Trying again…' : 'Try again'}</Text>
-            </Pressable>
-          )}
-
-          {finished && (
-            <Pressable style={styles.doneBtn} onPress={() => router.replace('/(tabs)/home')}>
-              <Text style={styles.doneText}>Return to home</Text>
+          {finished && phase !== 'safe' && (
+            <Pressable style={styles.leaveBtn} onPress={() => router.replace('/(tabs)/home')}>
+              <Text style={styles.leaveText}>Leave this screen</Text>
             </Pressable>
           )}
         </ScrollView>
@@ -369,11 +386,18 @@ export default function EmergencyScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  actions: { gap: spacing.md, marginBottom: spacing.xl },
+  // Pressed with shaking hands, maybe at night: big, full width, high contrast.
   callBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
-    backgroundColor: '#FFFFFF', borderRadius: radius.pill, minHeight: 52, marginTop: spacing.lg,
+    backgroundColor: '#FFFFFF', borderRadius: radius.lg, minHeight: 60,
   },
-  callText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#B42318' },
+  callText: { fontFamily: 'Inter_600SemiBold', fontSize: 18, color: colors.error },
+  pressed: { opacity: 0.8, transform: [{ scale: 0.99 }] },
+  homeBtn: { backgroundColor: '#FFFFFF', borderRadius: radius.lg, minHeight: 60, alignItems: 'center', justifyContent: 'center' },
+  homeText: { fontFamily: 'Inter_600SemiBold', fontSize: 17, color: colors.responding },
+  leaveBtn: { marginTop: spacing.xl, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  leaveText: { fontFamily: 'Inter_500Medium', fontSize: 15, color: 'rgba(255,255,255,0.85)', textDecorationLine: 'underline' },
   scroll: {
     paddingBottom: spacing.xxl,
     flexGrow: 1,
@@ -381,14 +405,12 @@ const styles = StyleSheet.create({
   },
   hero: {
     alignItems: 'center',
+    gap: spacing.md,
     marginBottom: spacing.xxl,
-  },
-  heroIcon: {
-    marginBottom: spacing.lg,
   },
   title: {
     ...typography.h1,
-    fontSize: 28,
+    fontSize: 30,
     color: '#FFFFFF',
     textAlign: 'center',
   },
@@ -482,35 +504,16 @@ const styles = StyleSheet.create({
     opacity: 0.45,
   },
   safeBtn: {
-    marginTop: 28,
-    borderWidth: 1.5,
+    borderWidth: 2,
     borderColor: '#FFFFFF',
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    width: '100%',
+    minHeight: 60,
+    borderRadius: radius.lg,
     alignItems: 'center',
-  },
-  safeBtnDone: {
-    opacity: 0.7,
+    justifyContent: 'center',
   },
   safeText: {
     fontFamily: 'Inter_600SemiBold',
-    fontSize: 15,
+    fontSize: 17,
     color: '#FFFFFF',
-  },
-  doneBtn: {
-    marginTop: spacing.md,
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    width: '100%',
-    alignItems: 'center',
-  },
-  doneText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-    color: colors.error,
   },
 });

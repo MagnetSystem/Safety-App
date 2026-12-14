@@ -4,6 +4,7 @@ import { useFonts } from 'expo-font';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold';
 import * as Notifications from 'expo-notifications';
 import { PhoneFrame } from '../src/components/PhoneFrame';
 import * as SplashScreen from 'expo-splash-screen';
@@ -51,6 +52,7 @@ export default function RootLayout() {
     Inter_400Regular,
     Inter_500Medium,
     Inter_600SemiBold,
+    BricolageGrotesque_600SemiBold,
   });
 
   useEffect(() => {

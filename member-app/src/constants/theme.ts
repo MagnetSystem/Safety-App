@@ -16,6 +16,7 @@ export const colors = {
   warning: '#92400E',
   warningTint: '#FFF3DD',
   error: '#B93836',
+  responding: '#14614B',
   errorTint: '#FCEDEC',
   neutralTint: '#EEF1F4',
   neutralInk: '#5B6078',
@@ -27,6 +28,8 @@ export const gradients = {
   appBackgroundLocations: [0, 1] as const,
   coral: [colors.error, colors.error] as const,
   coralLocations: [0, 1] as const,
+  // Shown once someone has said they are responding, or the person is safe.
+  responding: ['#14614B', '#14614B'] as const,
 };
 
 export const shadows = {
@@ -68,8 +71,9 @@ export const radius = {
 };
 
 export const typography = {
-  h1: { fontFamily: 'Inter_600SemiBold', fontSize: 32, letterSpacing: -1.1 },
-  h2: { fontFamily: 'Inter_600SemiBold', fontSize: 20, letterSpacing: -0.2 },
+  // Headings use Bricolage Grotesque: sturdy and warm at large sizes. Body text stays Inter.
+  h1: { fontFamily: 'BricolageGrotesque_600SemiBold', fontSize: 32, letterSpacing: -0.6 },
+  h2: { fontFamily: 'BricolageGrotesque_600SemiBold', fontSize: 20, letterSpacing: -0.1 },
   h3: { fontFamily: 'Inter_500Medium', fontSize: 17 },
   body: { fontFamily: 'Inter_400Regular', fontSize: 16, lineHeight: 25 },
   caption: { fontFamily: 'Inter_400Regular', fontSize: 13, lineHeight: 20 },

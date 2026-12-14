@@ -22,6 +22,7 @@ export interface ContactAlert {
   lastLocationAt: string | null;
   acknowledgedAt: string | null;
   acknowledgedByName: string | null;
+  reporterSafeAt: string | null;
   member: { name: string; mobile: string | null };
   organization: { name: string } | null;
   locations?: { lat: number; lng: number; createdAt: string }[];
