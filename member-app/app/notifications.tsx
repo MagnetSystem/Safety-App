@@ -2,11 +2,10 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, SectionList, RefreshControl, ActivityIndicator, Linking } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Phone, MessageSquareText, Navigation, ShieldCheck, Siren, FileText, HandHeart } from 'lucide-react-native';
+import { ChevronLeft, Phone, MessageSquareText, Navigation, ShieldCheck, Siren, FileText } from 'lucide-react-native';
 import { useAuth } from '../src/store/AuthContext';
 import { caseHref, homeFor, isOperator } from '../src/lib/roles';
 import { getCase, type Case } from '../src/services/adminService';
-import { colors, typography } from '../src/constants/theme';
 import {
   getNotifications,
   markNotificationRead,
@@ -15,19 +14,17 @@ import {
 } from '../src/services/notificationsService';
 
 // Palette for this screen, taken from the reference design.
-// The app palette: teal for normal, red only for SOS.
-const GREEN = colors.primary;
-const GREEN_INK = colors.primaryInk;
-const GREEN_TINT = colors.primaryTint;
-const INK = colors.ink;
-const SUB = colors.subink;
-const MUTED = '#8A90A6';
-const LINE = '#E8ECF0';
-const RED = colors.error;
-const RED_TINT = colors.errorTint;
+const GREEN = '#3DA35D';
+const GREEN_INK = '#2E8B4E';
+const GREEN_TINT = '#EAF6EE';
+const INK = '#1F2328';
+const SUB = '#5E6670';
+const MUTED = '#9AA1A9';
+const LINE = '#ECEEF0';
+const RED = '#D93B3B';
+const RED_TINT = '#FDECEC';
 
 const EMERGENCY_TYPES = new Set(['NEW_EMERGENCY_REPORT', 'GUARDIAN_EMERGENCY', 'SOS_ESCALATED']);
-const SAFE_TYPES = new Set(['SOS_REPORTER_SAFE', 'SOS_ACKNOWLEDGED']);
 const REPLY_TYPES = new Set(['NEW_MESSAGE', 'MORE_INFO_REQUESTED']);
 
 const incidentIdOf = (n: AppNotification) => (n.data?.incidentId ?? n.data?.complaintId) as string | undefined;
@@ -42,14 +39,7 @@ function isToday(iso: string) {
   return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
 }
 
-/** Today: the time (it matters for alerts). Yesterday: "Yesterday". Older: the date. */
-function dateLabel(iso: string) {
-  const d = new Date(iso);
-  if (isToday(iso)) return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return d.toLocaleDateString([], { day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) });
-}
+const dateLabel = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
 export default function NotificationsScreen() {
   const router = useRouter();
@@ -111,13 +101,9 @@ export default function NotificationsScreen() {
   const goBack = () => (router.canGoBack() ? router.back() : router.replace(homeFor(user?.role) as any));
 
   const sections = useMemo(() => {
-    // Unread SOS alerts stay pinned above everything else until they are opened.
-    const urgent = items.filter((n) => !n.isRead && EMERGENCY_TYPES.has(n.type));
-    const rest = items.filter((n) => !urgent.includes(n));
-    const today = rest.filter((n) => isToday(n.createdAt));
-    const earlier = rest.filter((n) => !isToday(n.createdAt));
+    const today = items.filter((n) => isToday(n.createdAt));
+    const earlier = items.filter((n) => !isToday(n.createdAt));
     return [
-      ...(urgent.length ? [{ title: 'SOS alerts', data: urgent }] : []),
       ...(today.length ? [{ title: 'Today', data: today }] : []),
       ...(earlier.length ? [{ title: 'Earlier', data: earlier }] : []),
     ];
@@ -132,9 +118,7 @@ export default function NotificationsScreen() {
     const phone = operator ? incident?.member?.mobile ?? null : null;
     // Trusted-contact alerts come from the person who pressed SOS, not from a safety team.
     const contactAlert = !!n.data?.guardianAlertId;
-    // Head each item by who it is about: the person who pressed SOS, the responder, the safety team.
-    const personal = contactAlert || n.type === 'SOS_ACKNOWLEDGED';
-    const name = personal ? n.title : operator ? (reporter ?? n.title) : 'Your safety team';
+    const name = contactAlert ? 'SOS from someone you protect' : operator ? (reporter ?? n.title) : 'Your safety team';
     const hasGps = operator && incident?.gpsLat != null && incident?.gpsLng != null;
 
     // Bodies look like "SP-2026-XXXX: text"; the case code is already shown under the name.
@@ -146,8 +130,6 @@ export default function NotificationsScreen() {
       message = <>Sent you a message: <Text style={styles.strong}>“{detail}”</Text></>;
     } else if (operator && n.type === 'NEW_COMPLAINT' && reporter) {
       message = <>{n.title === 'Case assigned to you' ? 'Their case was assigned to you.' : 'Filed a new report.'}{incident?.code ? ` Case ${incident.code}.` : ''}</>;
-    } else if (personal) {
-      message = <>{n.body}</>;
     } else if (!operator && n.type === 'NEW_MESSAGE') {
       message = <>Sent you a message: <Text style={styles.strong}>“{detail}”</Text></>;
     } else {
@@ -178,8 +160,7 @@ export default function NotificationsScreen() {
           <View style={[styles.avatar, emergency && { backgroundColor: RED_TINT }]}>
             {operator && reporter
               ? <Text style={[styles.avatarText, emergency && { color: RED }]}>{initials(reporter)}</Text>
-              : emergency ? <Siren size={22} color={RED} />
-                : SAFE_TYPES.has(n.type) ? <HandHeart size={22} color={colors.responding} /> : <ShieldCheck size={22} color={GREEN_INK} />}
+              : emergency ? <Siren size={22} color={RED} /> : <ShieldCheck size={22} color={GREEN_INK} />}
           </View>
           <View style={styles.who}>
             <Text style={styles.name} numberOfLines={1}>{name}</Text>
@@ -201,7 +182,7 @@ export default function NotificationsScreen() {
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} hitSlop={10} style={styles.back}>
           <ChevronLeft size={24} color={INK} />
         </Pressable>
-        <Text style={styles.title} accessibilityRole="header">Notifications</Text>
+        <Text style={styles.title}>Notification</Text>
         {hasUnread && (
           <Pressable accessibilityRole="button" onPress={handleMarkAllRead} hitSlop={10} style={styles.markAllButton}>
             <Text style={styles.markAll}>Mark all read</Text>
@@ -247,7 +228,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#FFFFFF' },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12, gap: 4 },
   back: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, ...typography.h2, fontSize: 22, color: INK },
+  title: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: 22, color: INK },
   markAllButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
   markAll: { fontFamily: 'Inter_500Medium', fontSize: 14, color: GREEN_INK },
   sectionTitle: { fontFamily: 'Inter_500Medium', fontSize: 13, color: SUB, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6, backgroundColor: '#FFFFFF' },

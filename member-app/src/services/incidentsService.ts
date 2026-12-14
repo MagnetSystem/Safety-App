@@ -63,10 +63,6 @@ export const getMessages = async (complaintId: string) => {
   return data;
 };
 
-/** "I'm safe now" on an SOS: stops escalation and live location, and tells trusted contacts. */
-export const markSosSafe = async (id: string) =>
-  (await api.patch<{ reporterSafeAt: string; alreadySafe: boolean }>(`/incidents/${id}/safe`)).data;
-
 export const postMessage = async (complaintId: string, body: string) => {
   const { data } = await api.post<ComplaintMessage>(`/incidents/${complaintId}/messages`, { body });
   return data;

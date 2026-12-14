@@ -64,7 +64,6 @@ export interface Report {
   /** SOS only: who said "I'm on it", and when. */
   acknowledgedAt?: string | null;
   acknowledgedByName?: string | null;
-  reporterSafeAt?: string | null;
   /** SOS only: last live-location fix from the reporter's phone. */
   lastLocationAt?: string | null;
   timeline: TimelineStep[];

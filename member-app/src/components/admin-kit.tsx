@@ -10,10 +10,8 @@ import type { Case, CasePriority } from '../services/adminService';
 
 type ButtonTone = 'primary' | 'secondary' | 'danger' | 'ghost';
 
-export function Button({ label, onPress, tone = 'primary', loading, disabled, icon, style, size = 'regular' }: {
+export function Button({ label, onPress, tone = 'primary', loading, disabled, icon, style }: {
   label: string; onPress: () => void; tone?: ButtonTone; loading?: boolean; disabled?: boolean; icon?: React.ReactNode; style?: ViewStyle;
-  /** large: for emergency actions people press in a hurry. */
-  size?: 'regular' | 'large';
 }) {
   const palette = {
     primary: { bg: colors.primary, fg: '#FFFFFF', border: colors.primary },
@@ -28,11 +26,11 @@ export function Button({ label, onPress, tone = 'primary', loading, disabled, ic
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, size === 'large' && styles.buttonLarge, { backgroundColor: palette.bg, borderColor: palette.border }, tone === 'primary' && shadows.soft, off && styles.disabled, pressed && styles.pressed, style]}
+      style={({ pressed }) => [styles.button, { backgroundColor: palette.bg, borderColor: palette.border }, tone === 'primary' && shadows.soft, off && styles.disabled, pressed && styles.pressed, style]}
     >
       {loading ? <ActivityIndicator color={palette.fg} /> : <>
         {icon}
-        <Text style={[styles.buttonText, size === 'large' && styles.buttonTextLarge, { color: palette.fg }]}>{label}</Text>
+        <Text style={[styles.buttonText, { color: palette.fg }]}>{label}</Text>
       </>}
     </Pressable>
   );
@@ -159,8 +157,6 @@ export const adminStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   button: { minHeight: 50, borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: spacing.xl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   buttonText: { fontFamily: 'Inter_500Medium', fontSize: 15 },
-  buttonLarge: { minHeight: 60 },
-  buttonTextLarge: { fontSize: 17 },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },

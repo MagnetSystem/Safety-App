@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Linking, RefreshControl } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { MapPin, Phone, HandHeart, Navigation, Siren, CheckCircle2 } from 'lucide-react-native';
+import { MapPin, Phone, HandHeart, Navigation, Siren } from 'lucide-react-native';
 import { Screen } from '../../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, LoadingCards, EmptyState, StatusPill } from '../../../src/components/ui-kit';
 import { Button, adminStyles, timeAgo } from '../../../src/components/admin-kit';
@@ -60,8 +60,7 @@ export default function ContactAlertScreen() {
   );
 
   const first = alert.member.name.split(' ')[0];
-  const safe = !!alert.reporterSafeAt;
-  const open = OPEN.includes(alert.status) && !safe;
+  const open = OPEN.includes(alert.status);
   const hasLocation = alert.gpsLat != null && alert.gpsLng != null;
   const mapsUrl = hasLocation ? `https://www.google.com/maps/search/?api=1&query=${alert.gpsLat},${alert.gpsLng}` : null;
   const fresh = isRecent(alert.lastLocationAt, 2 * 60_000);
@@ -94,16 +93,6 @@ export default function ContactAlertScreen() {
           </View>
         </Glass>
 
-        {safe && (
-          <View style={styles.safeBanner} accessibilityLiveRegion="polite">
-            <CheckCircle2 size={22} color="#FFFFFF" />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.safeTitle}>{first} is safe</Text>
-              <Text style={styles.safeSub}>Marked safe at {new Date(alert.reporterSafeAt!).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. You no longer need to respond.</Text>
-            </View>
-          </View>
-        )}
-
         <Glass style={!alert.acknowledgedAt && open ? [{ gap: spacing.sm }, styles.urgent] : { gap: spacing.sm }}>
           <Text style={adminStyles.cardTitle}>Response</Text>
           {alert.acknowledgedAt ? (
@@ -115,13 +104,13 @@ export default function ContactAlertScreen() {
             <>
               <Text style={adminStyles.caption}>Nobody has said they are on the way. If you are going to help, tell {first} and everyone else.</Text>
               {ackError && <Text style={adminStyles.error}>{ackError}</Text>}
-              <Button size="large" label="I'm on it" icon={<HandHeart size={20} color="#FFFFFF" />} onPress={respond} loading={acking} />
+              <Button label="I'm on it" icon={<HandHeart size={18} color="#FFFFFF" />} onPress={respond} loading={acking} />
             </>
-          ) : <Text style={adminStyles.caption}>{safe ? 'Nobody needs to respond now.' : 'This alert is closed.'}</Text>}
+          ) : <Text style={adminStyles.caption}>This alert is closed.</Text>}
           {alert.organization && <Text style={adminStyles.caption}>{alert.organization.name}&apos;s safety team was also alerted.</Text>}
         </Glass>
 
-        {!safe && <Button size="large" tone="danger" label="Call 112" icon={<Phone size={18} color={colors.error} />} onPress={() => Linking.openURL('tel:112')} />}
+        <Button tone="danger" label="Call 112" icon={<Phone size={18} color={colors.error} />} onPress={() => Linking.openURL('tel:112')} />
       </ScrollView>
     </Screen>
   );
@@ -135,7 +124,4 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
   body: { ...typography.body, color: colors.ink, flex: 1 },
   urgent: { borderColor: colors.error, borderWidth: 2 },
-  safeBanner: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.responding, borderRadius: radius.lg, padding: spacing.lg },
-  safeTitle: { ...typography.label, fontSize: 16, color: '#FFFFFF' },
-  safeSub: { ...typography.caption, color: 'rgba(255,255,255,0.9)', marginTop: 2 },
 });

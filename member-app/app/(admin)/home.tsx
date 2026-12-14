@@ -58,10 +58,7 @@ export default function AdminHome() {
     return () => { clearInterval(timer); request.current += 1; };
   }, [load]));
 
-  // An SOS stays at the top until it is closed or the person says they are safe.
-  // Four zero tiles read as a broken screen; when nothing is open, say so in words.
-  const openWork = (stats?.todayReports ?? 0) + (stats?.pending ?? 0) + (stats?.investigating ?? 0);
-  const sos = cases.filter(c => c.type === 'EMERGENCY' && OPEN(c) && !c.reporterSafeAt);
+  const sos = cases.filter(c => c.type === 'EMERGENCY' && OPEN(c));
   const recent = cases.filter(c => !(c.type === 'EMERGENCY' && OPEN(c))).slice(0, 4);
   const firstName = name.split(' ')[0] || 'there';
 
@@ -81,8 +78,8 @@ export default function AdminHome() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={adminStyles.scroll} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}>
         <View style={styles.header}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.title} accessibilityRole="header">Hi, {firstName}.</Text>
-            <Text style={adminStyles.caption} numberOfLines={1}>{orgName || 'Your organization'}</Text>
+            <Text style={adminStyles.eyebrow} numberOfLines={1}>{(orgName || 'Your organization').toUpperCase()}</Text>
+            <Text style={styles.title}>Hi, {firstName}.</Text>
             <View style={styles.roleTag}><ShieldCheck size={14} color={colors.primaryInk} /><Text style={styles.roleText}>{roleLabel(user?.role)}</Text></View>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={`Notifications${unread ? `, ${unread} unread` : ''}`} onPress={() => router.push('/notifications')} style={({ pressed }) => [styles.bell, pressed && { opacity: 0.75 }]}>
@@ -100,7 +97,7 @@ export default function AdminHome() {
                   <Text style={styles.sosName}>{reporterName(c)}</Text>
                   <Text style={styles.sosMeta}>{timeAgo(c.createdAt)}{c.location ? ` · ${c.location}` : c.gpsLat ? ' · Location shared' : ''}</Text>
                 </View>
-                <Text style={styles.sosOpen} numberOfLines={1}>{c.acknowledgedByName ? `${c.acknowledgedByName.split(' ')[0]} is on it` : 'Respond'}</Text>
+                <Text style={styles.sosOpen}>Respond</Text>
               </Pressable>
             ))}
           </View>
@@ -110,20 +107,12 @@ export default function AdminHome() {
           <EmptyState title="Could not load your dashboard" message="Check your connection and try again." onRetry={() => void load(true)} />
         ) : (
           <>
-            {openWork === 0 ? (
-              <Glass style={{ gap: spacing.xs }}>
-                <Text style={adminStyles.cardTitle}>No open cases</Text>
-                <Text style={adminStyles.caption}>New reports and SOS alerts appear here the moment they are filed.{(stats?.resolved ?? 0) > 0 ? ` ${stats?.resolved} resolved so far.` : ''}</Text>
-                <Pressable accessibilityRole="button" onPress={() => router.push('/(admin)/cases' as any)} style={{ minHeight: 44, justifyContent: 'center' }}>
-                  <Text style={styles.link}>See all cases</Text>
-                </Pressable>
-              </Glass>
-            ) : <View style={styles.stats}>
+            <View style={styles.stats}>
               <StatTile label="New today" value={stats?.todayReports ?? 0} onPress={() => router.push('/(admin)/cases' as any)} />
               <StatTile label="Waiting for review" value={stats?.pending ?? 0} tone={(stats?.pending ?? 0) > 0 ? 'warn' : 'neutral'} onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'SUBMITTED' } } as any)} />
               <StatTile label="Investigating" value={stats?.investigating ?? 0} onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'INVESTIGATING' } } as any)} />
               <StatTile label="Resolved" value={stats?.resolved ?? 0} tone="good" onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'RESOLVED' } } as any)} />
-            </View>}
+            </View>
 
             {manager && joinCode && (
               <Glass style={styles.invite}>
@@ -152,8 +141,7 @@ export default function AdminHome() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  title: { ...typography.h1, fontSize: 30, lineHeight: 38, color: colors.ink, marginBottom: 2 },
-  link: { ...typography.label, color: colors.primaryInk },
+  title: { ...typography.h1, fontSize: 30, lineHeight: 38, color: colors.ink, marginTop: 6 },
   roleTag: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 8, backgroundColor: colors.primaryTint, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
   roleText: { ...typography.caption, fontFamily: 'Inter_500Medium', color: colors.primaryInk },
   bell: { width: 48, height: 48, borderRadius: 18 },
