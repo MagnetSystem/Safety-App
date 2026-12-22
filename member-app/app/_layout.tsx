@@ -1,9 +1,10 @@
-import { Stack, useRouter, usePathname } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
+import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
+import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
+import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import * as Notifications from 'expo-notifications';
 import { PhoneFrame } from '../src/components/PhoneFrame';
 import * as SplashScreen from 'expo-splash-screen';
@@ -13,6 +14,7 @@ import { AuthProvider } from '../src/store/AuthContext';
 import { ErrorBoundary } from '../src/components/ErrorBoundary';
 import { getItem } from '../src/services/storage';
 import { caseHref } from '../src/lib/roles';
+import { colors } from '../src/constants/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -43,14 +45,13 @@ function useNotificationNavigation() {
 }
 
 export default function RootLayout() {
-  const pathname = usePathname();
-  const isEmergency = pathname.includes('/emergency');
   useNotificationNavigation();
 
   const [loaded, error] = useFonts({
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
+    Figtree_400Regular,
+    Figtree_500Medium,
+    Figtree_600SemiBold,
+    Figtree_700Bold,
   });
 
   useEffect(() => {
@@ -66,10 +67,11 @@ export default function RootLayout() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <StatusBar style={isEmergency ? "light" : "dark"} />
-        <PhoneFrame isEmergency={isEmergency}>
-          <Stack screenOptions={{ headerShown: false }}>
+        <StatusBar style="dark" />
+        <PhoneFrame>
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
             <Stack.Screen name="index" />
+            <Stack.Screen name="(auth)/intro" options={{ animation: 'fade' }} />
             <Stack.Screen name="(auth)/welcome" />
             <Stack.Screen name="(auth)/login" />
             <Stack.Screen name="(auth)/register" />

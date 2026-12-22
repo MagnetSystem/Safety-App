@@ -12,7 +12,7 @@ import {
 } from '../../src/services/incidentsService';
 import { getEvidence } from '../../src/services/evidenceService';
 import { categoryLabel, statusLabel, type EvidenceItem, type Report } from '../../src/types';
-import { colors, radius, spacing, typography } from '../../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 
 export default function ReportDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -88,8 +88,8 @@ export default function ReportDetailScreen() {
         {error && <EmptyState title="Something needs another try" message={error} onRetry={() => load(true)} />}
         <View style={styles.badgesRow}>
           <StatusPill status={report.status} />
-          <View style={[styles.typeBadge, { backgroundColor: report.type === 'ANONYMOUS' ? colors.primaryTint : colors.primaryTint }]}>
-            <Text style={[styles.typeText, { color: report.type === 'ANONYMOUS' ? colors.primary : colors.primaryInk }]}>
+          <View style={[styles.typeBadge, { backgroundColor: report.type === 'EMERGENCY' ? colors.errorTint : colors.neutralTint }]}>
+            <Text style={[styles.typeText, { color: report.type === 'EMERGENCY' ? colors.error : colors.subink }]}>
               {report.type === 'ANONYMOUS' ? 'Anonymous' : report.type === 'EMERGENCY' ? 'Emergency' : 'Normal'}
             </Text>
           </View>
@@ -220,6 +220,8 @@ const styles = StyleSheet.create({
   badgesRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -spacing.sm,
     gap: spacing.sm,
     marginBottom: spacing.lg,
   },
@@ -231,7 +233,7 @@ const styles = StyleSheet.create({
   typeText: {
     ...typography.caption,
     fontSize: 13,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: fonts.medium,
   },
   card: {
     marginBottom: spacing.md,
@@ -249,7 +251,7 @@ const styles = StyleSheet.create({
   },
   resolutionLabel: {
     ...typography.caption,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: fonts.medium,
     color: colors.success,
   },
   evidenceList: {
@@ -267,8 +269,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   label: {
-    ...typography.caption,
-    color: colors.mutedink,
+    ...typography.label,
+    color: colors.subink,
     marginBottom: spacing.sm,
   },
   bodyText: {
@@ -316,15 +318,15 @@ const styles = StyleSheet.create({
   dotUpcoming: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: 'rgba(107, 107, 102, 0.25)',
+    borderColor: '#CFC3BC',
   },
   line: {
-    width: 1,
+    width: 2,
     flex: 1,
     minHeight: 24,
   },
   lineDone: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.lavender,
   },
   lineUpcoming: {
     backgroundColor: colors.neutralTint,
@@ -338,7 +340,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   stepTextDone: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: fonts.medium,
     color: colors.ink,
   },
   stepTextUpcoming: {

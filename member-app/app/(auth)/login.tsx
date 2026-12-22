@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ShieldCheck } from 'lucide-react-native';
-import { Glass, GlassInput } from '../../src/components/ui-kit';
+import { GlassInput } from '../../src/components/ui-kit';
+import { Button } from '../../src/components/admin-kit';
+import { MascotRing } from '../../src/components/Scenery';
 import { Screen } from '../../src/components/PhoneFrame';
-import { colors, spacing, typography, shadows } from '../../src/constants/theme';
+import { colors, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 
 export default function LoginScreen() {
@@ -14,6 +15,7 @@ export default function LoginScreen() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [field, setField] = useState<'email' | 'password' | null>(null);
 
   const canSubmit = email.trim().length > 0 && password.length > 0 && !submitting;
 
@@ -32,17 +34,13 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen padded>
+    <Screen padded scene="dawn">
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        <Glass style={styles.header}>
-          <View style={styles.brand}><ShieldCheck size={22} color={colors.primaryInk} /><Text style={styles.brandText}>SAYAA</Text></View>
-          <View pointerEvents="none" style={styles.orbit} />
-          <Text style={styles.title}>Your space.{'\n'}Your support.</Text>
-          <Text style={styles.subtitle}>A trusted circle, a way to speak up, and help within reach.</Text>
-          <View style={styles.tag}><Text style={styles.tagText}>Here for your everyday</Text></View>
-        </Glass>
-        <Text style={styles.welcome}>Welcome back</Text>
+        {/* It watches you type your email and politely closes its eyes for the password. */}
+        <MascotRing width={260} mood={field === 'password' ? 'rest' : field === 'email' ? 'down' : 'calm'} />
+        <Text accessibilityRole="header" style={styles.welcome}>Welcome back</Text>
+        <Text style={styles.subtitle}>Members, staff and owners all sign in here.</Text>
 
         <View style={styles.form}>
           <GlassInput
@@ -53,6 +51,8 @@ export default function LoginScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
             autoComplete="email"
+            onFocus={() => setField('email')}
+            onBlur={() => setField(null)}
           />
           <GlassInput
             label="Password"
@@ -60,35 +60,21 @@ export default function LoginScreen() {
             value={password}
             onChangeText={setPassword}
             secureTextEntry
+            onFocus={() => setField('password')}
+            onBlur={() => setField(null)}
           />
         </View>
 
         {error && <Text style={styles.error}>{error}</Text>}
 
-        <Pressable
-          style={[styles.button, !canSubmit && styles.buttonDisabled]}
-          accessibilityRole="button"
-          onPress={handleSubmit}
-          disabled={!canSubmit}
-        >
-          {submitting ? (
-            <ActivityIndicator color="#FFFFFF" />
-          ) : (
-            <Text style={styles.buttonText}>Continue</Text>
-          )}
-        </Pressable>
+        <Button label="Sign in" onPress={handleSubmit} loading={submitting} disabled={!canSubmit} style={styles.button} />
 
-        <Pressable accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }} onPress={() => router.replace('/(auth)/welcome' as any)}>
-          <Text style={styles.linkText}>New here? Create an account</Text>
+        <Pressable accessibilityRole="button" style={styles.link} onPress={() => router.push('/(auth)/forgot-password' as any)}>
+          <Text style={styles.linkText}>Forgot your password?</Text>
         </Pressable>
-
-        <Pressable accessibilityRole="button" style={{ minHeight: 48, justifyContent: 'center' }} onPress={() => router.push('/(auth)/forgot-password' as any)}>
-          <Text style={styles.forgotText}>Forgot your password?</Text>
+        <Pressable accessibilityRole="button" style={styles.link} onPress={() => router.replace('/(auth)/welcome' as any)}>
+          <Text style={styles.newText}>New here? <Text style={styles.linkText}>Create an account</Text></Text>
         </Pressable>
-
-        <Text style={styles.footnote}>
-          Members, staff and organization owners all sign in here.
-        </Text>
       </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
@@ -96,63 +82,13 @@ export default function LoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  scrollContent: {
-    paddingBottom: spacing.xxl,
-  },
-  header: { borderRadius: 32, padding: 26, overflow: 'hidden', gap: 18 },
-  brand: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  brandText: { ...typography.label, fontSize: 11, color: colors.primaryInk, letterSpacing: 1.5 },
-  orbit: { position: 'absolute', right: -85, top: 30, width: 210, height: 210, borderRadius: 105, borderWidth: 1, borderColor: colors.border },
-  title: { ...typography.h1, fontSize: 37, color: colors.ink, lineHeight: 43 },
-  subtitle: { ...typography.body, fontSize: 15, color: colors.subink, maxWidth: 255 },
-  tag: { alignSelf: 'flex-start', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, backgroundColor: colors.primaryTint },
-  tagText: { ...typography.caption, color: colors.primaryInk },
-  welcome: { ...typography.h2, color: colors.ink, marginTop: 28 },
-  form: {
-    marginTop: 20,
-    gap: 4,
-  },
-  error: {
-    ...typography.caption,
-    color: colors.error,
-    textAlign: 'center',
-    marginTop: spacing.sm,
-  },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 16,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    marginTop: 16,
-    ...shadows.soft,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 15,
-    color: '#FFFFFF',
-  },
-  linkText: {
-    ...typography.body,
-    fontSize: 13,
-    color: colors.primary,
-    textAlign: 'center',
-    marginTop: spacing.xl,
-  },
-  forgotText: {
-    ...typography.caption,
-    color: colors.subink,
-    textAlign: 'center',
-    marginTop: spacing.md,
-  },
-  footnote: {
-    ...typography.caption,
-    color: colors.mutedink,
-    textAlign: 'center',
-    marginTop: 20,
-    lineHeight: 18,
-  },
+  scrollContent: { paddingBottom: spacing.xxl },
+  welcome: { ...typography.h1, lineHeight: 38, color: colors.ink, textAlign: 'center', marginTop: spacing.sm },
+  subtitle: { ...typography.body, fontSize: 15, color: colors.subink, textAlign: 'center', marginTop: 2 },
+  form: { marginTop: spacing.xxl },
+  error: { ...typography.caption, fontFamily: fonts.medium, color: colors.error, textAlign: 'center' },
+  button: { marginTop: spacing.md, marginBottom: spacing.sm },
+  link: { minHeight: 48, justifyContent: 'center', alignItems: 'center' },
+  linkText: { ...typography.label, fontSize: 15, color: colors.primaryInk },
+  newText: { ...typography.body, fontSize: 15, color: colors.subink },
 });

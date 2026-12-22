@@ -4,8 +4,9 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Phone, Send, ShieldCheck } from 'lucide-react-native';
-import { colors, radius, spacing, typography } from '../../src/constants/theme';
+import { ArrowLeft, Phone, Send } from 'lucide-react-native';
+import { Mascot } from '../../src/components/Mascot';
+import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { caseHref, isOperator } from '../../src/lib/roles';
 import { getCase } from '../../src/services/adminService';
@@ -109,10 +110,10 @@ export default function ChatScreen() {
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" hitSlop={10} style={styles.iconButton}
           onPress={() => (router.canGoBack() ? router.back() : router.replace(caseHref(user?.role, id ?? '') as any))}>
-          <ChevronLeft size={26} color={colors.ink} />
+          <ArrowLeft size={22} color={colors.ink} />
         </Pressable>
         <View style={styles.peerAvatar}>
-          {operator ? <Text style={styles.peerInitials}>{initials(peer.name)}</Text> : <ShieldCheck size={22} color={colors.primaryInk} />}
+          {operator ? <Text style={styles.peerInitials}>{initials(peer.name)}</Text> : <Mascot size={38} still />}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Open case details" style={{ flex: 1, minWidth: 0 }}
           onPress={() => id && router.push(caseHref(user?.role, id) as any)}>
@@ -144,6 +145,7 @@ export default function ChatScreen() {
             </View>
           ) : messages.length === 0 ? (
             <View style={styles.emptyWrap}>
+              <Mascot size={130} />
               <Text style={styles.emptyTitle}>No messages yet</Text>
               <Text style={styles.emptyBody}>
                 {operator
@@ -203,7 +205,7 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
     paddingHorizontal: spacing.sm, paddingVertical: spacing.sm,
-    backgroundColor: colors.surface, borderBottomWidth: 1, borderBottomColor: colors.border,
+    backgroundColor: colors.surface, borderBottomWidth: 1.5, borderBottomColor: colors.edge,
   },
   iconButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   peerAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
@@ -214,10 +216,10 @@ const styles = StyleSheet.create({
   thread: { flex: 1 },
   threadContent: { padding: spacing.lg, gap: spacing.sm, flexGrow: 1 },
   day: { ...typography.caption, color: colors.subink, alignSelf: 'center', backgroundColor: colors.neutralTint, paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, marginVertical: spacing.sm, overflow: 'hidden' },
-  bubble: { maxWidth: '82%', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 20, gap: 4 },
+  bubble: { maxWidth: '82%', paddingHorizontal: 16, paddingVertical: 12, borderRadius: 22, gap: 4 },
   bubbleMine: { alignSelf: 'flex-end', backgroundColor: colors.primary, borderBottomRightRadius: 6 },
-  bubbleTheirs: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderBottomLeftRadius: 6 },
-  author: { ...typography.caption, fontFamily: 'Inter_500Medium', color: colors.primaryInk },
+  bubbleTheirs: { alignSelf: 'flex-start', backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, borderBottomLeftRadius: 6 },
+  author: { ...typography.caption, fontFamily: fonts.medium, color: colors.primaryInk },
   body: { ...typography.body, fontSize: 16, lineHeight: 23, color: colors.ink },
   time: { ...typography.caption, fontSize: 11, color: colors.mutedink, alignSelf: 'flex-end' },
   emptyWrap: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl, gap: spacing.sm },
@@ -225,7 +227,7 @@ const styles = StyleSheet.create({
   emptyBody: { ...typography.body, color: colors.subink, textAlign: 'center' },
   retry: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.lg },
   retryText: { ...typography.label, color: colors.primary },
-  composerBar: { backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border, paddingHorizontal: spacing.md, paddingTop: spacing.md, gap: 6 },
+  composerBar: { backgroundColor: colors.surface, borderTopWidth: 1.5, borderTopColor: colors.edge, borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, paddingHorizontal: spacing.md, paddingTop: spacing.md, gap: 6 },
   composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   input: {
     flex: 1, ...typography.body, fontSize: 16, lineHeight: 23, color: colors.ink,
@@ -233,7 +235,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background, borderWidth: 1.5, borderColor: colors.border, borderRadius: 24,
   },
   inputFocused: { borderColor: colors.primary, backgroundColor: colors.surface },
-  send: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  send: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.action, alignItems: 'center', justifyContent: 'center' },
   hint: { ...typography.caption, fontSize: 12, color: colors.mutedink, paddingLeft: spacing.lg },
   sendError: { ...typography.caption, color: colors.error, paddingHorizontal: spacing.xs },
 });

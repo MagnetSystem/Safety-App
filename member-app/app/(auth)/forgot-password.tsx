@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MailCheck } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { GlassInput, ScreenHeader } from '../../src/components/ui-kit';
+import { Button } from '../../src/components/admin-kit';
+import { Mascot } from '../../src/components/Mascot';
 import { forgotPassword } from '../../src/services/authService';
-import { colors, spacing, typography, shadows } from '../../src/constants/theme';
+import { colors, spacing, typography } from '../../src/constants/theme';
 
 export default function ForgotPasswordScreen() {
   const router = useRouter();
@@ -39,14 +40,12 @@ export default function ForgotPasswordScreen() {
 
         {sent ? (
           <View style={styles.doneBox}>
-            <MailCheck size={40} strokeWidth={1.5} color={colors.success} />
+            <Mascot size={150} mood="happy" />
             <Text style={styles.doneText}>{message}</Text>
             <Text style={styles.doneHint}>
               Open the link on this device — it will bring you back into the app to choose a new password.
             </Text>
-            <Pressable style={styles.linkBtn} onPress={() => router.replace('/(auth)/login')}>
-              <Text style={styles.linkText}>Back to sign in</Text>
-            </Pressable>
+            <Button label="Back to sign in" onPress={() => router.replace('/(auth)/login')} style={styles.button} />
           </View>
         ) : (
           <View style={styles.form}>
@@ -58,13 +57,7 @@ export default function ForgotPasswordScreen() {
               autoCapitalize="none"
               keyboardType="email-address"
             />
-            <Pressable
-              style={[styles.button, (email.trim().length < 3 || submitting) && styles.buttonDisabled]}
-              onPress={handleSubmit}
-              disabled={email.trim().length < 3 || submitting}
-            >
-              {submitting ? <ActivityIndicator color="#FFF" /> : <Text style={styles.buttonText}>Send reset link</Text>}
-            </Pressable>
+            <Button label="Send reset link" onPress={handleSubmit} loading={submitting} disabled={email.trim().length < 3} />
           </View>
         )}
       </ScrollView>
@@ -74,32 +67,18 @@ export default function ForgotPasswordScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
-  form: { marginTop: spacing.xl, gap: spacing.lg },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 16,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: spacing.sm,
-    ...shadows.soft,
-  },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { fontFamily: 'Inter_500Medium', fontSize: 15, color: '#FFFFFF' },
+  form: { marginTop: spacing.sm },
+  button: { alignSelf: 'stretch', marginTop: spacing.md },
   doneBox: { marginTop: spacing.xxl, alignItems: 'center', gap: spacing.md },
   doneText: {
     ...typography.body,
-    fontSize: 15,
     color: colors.ink,
     textAlign: 'center',
-    lineHeight: 22,
   },
   doneHint: {
     ...typography.caption,
     color: colors.mutedink,
     textAlign: 'center',
-    lineHeight: 18,
     paddingHorizontal: spacing.lg,
   },
-  linkBtn: { marginTop: spacing.lg },
-  linkText: { ...typography.body, fontSize: 14, color: colors.primary },
 });

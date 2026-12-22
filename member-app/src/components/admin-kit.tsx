@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, Pressable, ActivityIndicator, ViewStyle, ScrollView } from 'react-native';
 import { ChevronRight, Siren } from 'lucide-react-native';
 import { Glass, StatusPill } from './ui-kit';
-import { colors, radius, spacing, typography, shadows } from '../constants/theme';
+import { colors, radius, spacing, typography, shadows, fonts } from '../constants/theme';
 import { categoryLabel } from '../types';
 import type { Case, CasePriority } from '../services/adminService';
 
@@ -14,10 +14,10 @@ export function Button({ label, onPress, tone = 'primary', loading, disabled, ic
   label: string; onPress: () => void; tone?: ButtonTone; loading?: boolean; disabled?: boolean; icon?: React.ReactNode; style?: ViewStyle;
 }) {
   const palette = {
-    primary: { bg: colors.primary, fg: '#FFFFFF', border: colors.primary },
+    primary: { bg: colors.action, fg: '#FFFFFF', border: colors.action },
     secondary: { bg: colors.primaryTint, fg: colors.primaryInk, border: colors.primaryTint },
     danger: { bg: colors.errorTint, fg: colors.error, border: colors.errorTint },
-    ghost: { bg: 'transparent', fg: colors.primaryInk, border: colors.border },
+    ghost: { bg: 'transparent', fg: colors.ink, border: colors.mutedink },
   }[tone];
   const off = disabled || loading;
   return (
@@ -26,7 +26,7 @@ export function Button({ label, onPress, tone = 'primary', loading, disabled, ic
       accessibilityState={{ disabled: !!off, busy: !!loading }}
       disabled={off}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, { backgroundColor: palette.bg, borderColor: palette.border }, tone === 'primary' && shadows.soft, off && styles.disabled, pressed && styles.pressed, style]}
+      style={({ pressed }) => [styles.button, { backgroundColor: palette.bg, borderColor: palette.border }, off && styles.disabled, pressed && styles.pressed, style]}
     >
       {loading ? <ActivityIndicator color={palette.fg} /> : <>
         {icon}
@@ -45,12 +45,17 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
   );
 }
 
-export function StatTile({ label, value, tone = 'neutral', onPress }: { label: string; value: number | string; tone?: 'neutral' | 'alert' | 'warn' | 'good'; onPress?: () => void }) {
-  const bg = { neutral: colors.surface, alert: colors.errorTint, warn: colors.warningTint, good: colors.successTint }[tone];
-  const fg = { neutral: colors.ink, alert: colors.error, warn: colors.warning, good: colors.success }[tone];
+type IconType = React.ComponentType<{ size?: number; color?: string; strokeWidth?: number }>;
+
+export function StatTile({ label, value, icon: Icon, tone = 'neutral', onPress }: { label: string; value: number | string; icon: IconType; tone?: 'neutral' | 'alert' | 'warn' | 'good'; onPress?: () => void }) {
+  const bg = { neutral: colors.primaryTint, alert: colors.errorTint, warn: colors.warningTint, good: colors.successTint }[tone];
+  const fg = { neutral: colors.primaryInk, alert: colors.error, warn: colors.warning, good: colors.success }[tone];
   return (
-    <Pressable accessibilityRole={onPress ? 'button' : 'text'} disabled={!onPress} onPress={onPress} style={({ pressed }) => [styles.stat, { backgroundColor: bg }, pressed && styles.pressed]}>
-      <Text style={[styles.statValue, { color: fg }]}>{value}</Text>
+    <Pressable accessibilityRole={onPress ? 'button' : 'text'} accessibilityLabel={`${label}: ${value}`} disabled={!onPress} onPress={onPress} style={({ pressed }) => [styles.stat, pressed && styles.pressed]}>
+      <View style={styles.statTop}>
+        <Text style={styles.statValue}>{value}</Text>
+        <View style={[styles.statIcon, { backgroundColor: bg }]}><Icon size={20} color={fg} strokeWidth={2} /></View>
+      </View>
       <Text style={styles.statLabel}>{label}</Text>
     </Pressable>
   );
@@ -147,7 +152,7 @@ export function InfoRow({ label, value, onPress }: { label: string; value?: stri
 
 export const adminStyles = StyleSheet.create({
   scroll: { paddingBottom: spacing.xxl, gap: spacing.lg },
-  eyebrow: { ...typography.caption, fontSize: 11, letterSpacing: 1.2, color: colors.primaryInk },
+  eyebrow: { ...typography.label, color: colors.primaryInk },
   body: { ...typography.body, color: colors.subink },
   caption: { ...typography.caption, color: colors.subink },
   error: { ...typography.caption, color: colors.error },
@@ -155,36 +160,38 @@ export const adminStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  button: { minHeight: 50, borderRadius: radius.lg, borderWidth: 1, paddingHorizontal: spacing.xl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  buttonText: { fontFamily: 'Inter_500Medium', fontSize: 15 },
-  disabled: { opacity: 0.5 },
+  button: { minHeight: 56, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: spacing.xl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  buttonText: { fontFamily: fonts.semibold, fontSize: 16, flexShrink: 1, textAlign: 'center' },
+  disabled: { opacity: 0.4 },
   pressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
   sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sectionTitle: { ...typography.h2, fontSize: 18, color: colors.ink },
   sectionAction: { minHeight: 40, justifyContent: 'center', paddingLeft: spacing.md },
   link: { ...typography.label, color: colors.primaryInk },
-  stat: { flex: 1, minWidth: 140, borderRadius: radius.card, padding: spacing.lg, borderWidth: 1, borderColor: colors.border, gap: 2 },
-  statValue: { fontFamily: 'Inter_600SemiBold', fontSize: 28, letterSpacing: -0.8 },
+  stat: { flex: 1, minWidth: 140, borderRadius: radius.card, padding: spacing.lg, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, gap: 2 },
+  statTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  statIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  statValue: { fontFamily: fonts.bold, fontSize: 32, lineHeight: 40, letterSpacing: -0.8, color: colors.ink },
   statLabel: { ...typography.caption, color: colors.subink },
   chips: { gap: spacing.sm, paddingVertical: 2 },
   chipsWrap: { flexDirection: 'row', flexWrap: 'wrap' },
-  chip: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  chipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  chip: { minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge },
+  chipActive: { backgroundColor: colors.action, borderColor: colors.action },
   chipText: { ...typography.label, fontSize: 13, color: colors.subink },
   chipTextActive: { color: '#FFFFFF' },
-  segmented: { flexDirection: 'row', backgroundColor: colors.neutralTint, borderRadius: radius.lg, padding: 4 },
-  segment: { flex: 1, minHeight: 42, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  segmented: { flexDirection: 'row', backgroundColor: colors.neutralTint, borderRadius: radius.pill, padding: 4 },
+  segment: { flex: 1, minHeight: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   segmentActive: { backgroundColor: colors.surface, ...shadows.soft },
   segmentText: { ...typography.label, color: colors.subink },
   segmentTextActive: { color: colors.ink },
   pill: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: radius.pill },
-  pillText: { ...typography.caption, fontSize: 12, fontFamily: 'Inter_500Medium' },
+  pillText: { ...typography.caption, fontSize: 12, fontFamily: fonts.medium },
   caseCard: { gap: 6 },
   caseCardEmergency: { borderColor: colors.error, borderWidth: 1.5 },
   caseTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  caseCode: { ...typography.caption, fontFamily: 'Inter_500Medium', color: colors.subink },
+  caseCode: { ...typography.caption, fontFamily: fonts.medium, color: colors.subink },
   sosTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.error, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
-  sosTagText: { fontFamily: 'Inter_600SemiBold', fontSize: 11, color: '#FFFFFF', letterSpacing: 0.6 },
+  sosTagText: { fontFamily: fonts.semibold, fontSize: 11, color: '#FFFFFF', letterSpacing: 0.6 },
   caseTitle: { ...typography.h3, fontSize: 16, color: colors.ink },
   caseMeta: { ...typography.caption, color: colors.subink },
   caseBottom: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 },

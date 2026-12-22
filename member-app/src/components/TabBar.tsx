@@ -1,9 +1,8 @@
 import React from 'react';
-import { View, Text, StyleSheet, Pressable, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Home, List, User, Inbox, Users, Settings2 } from 'lucide-react-native';
-import { Frost } from './GlassSurface';
-import { colors, radius, spacing, typography, shadows } from '../constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../constants/theme';
 import { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 
 const icons = {
@@ -26,7 +25,6 @@ const labels = {
 
 export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const isWeb = Platform.OS === 'web';
   const content = (
     <View style={styles.content}>
       {state.routes.map((route, index) => {
@@ -58,15 +56,13 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             accessibilityRole="tab"
             accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
             onLongPress={() => navigation.emit({ type: 'tabLongPress', target: route.key })}
-            style={({ pressed }) => [styles.tabItem, isFocused && styles.tabActive, pressed && { opacity: 0.65 }]}
+            style={({ pressed }) => [styles.tabItem, pressed && { opacity: 0.65 }]}
             accessibilityState={isFocused ? { selected: true } : {}}
           >
-            <Icon
-              size={22}
-              strokeWidth={1.8}
-              color={isFocused ? colors.primary : colors.subink}
-            />
-            <Text style={[styles.tabLabel, { color: isFocused ? colors.primary : colors.subink }]}>
+            <View style={[styles.tabIcon, isFocused && styles.tabIconActive]}>
+              <Icon size={22} strokeWidth={1.9} color={isFocused ? '#FFFFFF' : colors.subink} />
+            </View>
+            <Text style={[styles.tabLabel, isFocused && styles.tabLabelActive]}>
               {label}
             </Text>
           </Pressable>
@@ -75,71 +71,62 @@ export function TabBar({ state, descriptors, navigation }: BottomTabBarProps) {
     </View>
   );
 
-  if (isWeb) {
-    return <View style={styles.barWeb}><Frost />{content}</View>;
-  }
-
   return (
-    <View style={[styles.barNative, { bottom: Math.max(insets.bottom, spacing.md) }]}>
-      <Frost />{content}
+    <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+      {content}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  barWeb: {
-    overflow: 'hidden',
+  bar: {
     position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
-    bottom: spacing.md,
+    left: 0,
+    right: 0,
+    bottom: 0,
     backgroundColor: colors.surface,
-    backdropFilter: 'blur(20px) saturate(150%)',
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.tabBar,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    ...Platform.select({
-      web: {
-        boxShadow: '0 10px 30px -18px rgba(34, 35, 42, 0.25)',
-      } as any,
-    }),
-  },
-  barNative: {
-    position: 'absolute',
-    left: spacing.md,
-    right: spacing.md,
-    bottom: spacing.md,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.tabBar,
+    borderTopLeftRadius: radius.tabBar,
+    borderTopRightRadius: radius.tabBar,
+    borderWidth: 1.5,
+    borderBottomWidth: 0,
+    borderColor: colors.edge,
+    paddingTop: spacing.sm,
     overflow: 'hidden',
-    ...shadows.soft,
   },
   content: {
     flexDirection: 'row',
     justifyContent: 'space-around',
     alignItems: 'center',
-    paddingVertical: Platform.OS === 'web' ? 0 : spacing.md,
-  },
-  tabActive: {
-    backgroundColor: colors.primaryTint,
+    paddingHorizontal: spacing.sm,
   },
   tabItem: {
     flex: 1,
-    minHeight: 52,
+    minHeight: 64,
     justifyContent: 'center',
-    borderRadius: 16,
-    paddingVertical: 6,
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.xs,
+    gap: 2,
+  },
+  tabIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    // Always painted: Android drops the rounding when a background first appears on focus.
+    backgroundColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabIconActive: {
+    backgroundColor: colors.action,
   },
   tabLabel: {
     ...typography.caption,
-    fontSize: 12,
-    fontFamily: 'Inter_500Medium',
+    fontSize: 12.5,
+    lineHeight: 16,
+    fontFamily: fonts.medium,
+    color: colors.subink,
+  },
+  tabLabelActive: {
+    fontFamily: fonts.bold,
+    color: colors.ink,
   },
 });

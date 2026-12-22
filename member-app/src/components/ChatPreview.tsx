@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MessageSquareText, ChevronRight } from 'lucide-react-native';
-import { colors, radius, spacing, typography } from '../constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../constants/theme';
 import { isReporterMessage, type ComplaintMessage } from '../services/incidentsService';
 
 /**
@@ -54,16 +54,16 @@ export function ChatPreview({ incidentId, messages, viewer, title, emptyText }: 
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.card, padding: spacing.lg, gap: spacing.md },
+  card: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, borderRadius: radius.card, padding: spacing.lg, gap: spacing.md },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  icon: { width: 44, height: 44, borderRadius: 14, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
   title: { ...typography.h3, color: colors.ink },
   count: { ...typography.caption, color: colors.subink },
   last: { backgroundColor: colors.background, borderRadius: radius.md, padding: spacing.md, gap: 4 },
-  lastAuthor: { ...typography.caption, fontFamily: 'Inter_500Medium', color: colors.primaryInk },
+  lastAuthor: { ...typography.caption, fontFamily: fonts.medium, color: colors.primaryInk },
   lastBody: { ...typography.body, fontSize: 15, lineHeight: 22, color: colors.ink },
   lastTime: { ...typography.caption, fontSize: 12, color: colors.mutedink },
   empty: { ...typography.body, fontSize: 15, color: colors.subink },
-  open: { minHeight: 52, borderRadius: radius.lg, backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  open: { minHeight: 56, borderRadius: radius.pill, backgroundColor: colors.action, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   openText: { ...typography.label, fontSize: 16, color: '#FFFFFF' },
 });

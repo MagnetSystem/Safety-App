@@ -1,25 +1,21 @@
-import React, { useRef } from 'react';
-import { BlurTargetView } from 'expo-blur';
-import { GlassBackground } from './GlassSurface';
+import React from 'react';
 import { useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Text, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { CloudBackdrop, type SceneTone } from './Scenery';
 import { colors, gradients, radius, shadows, typography, spacing } from '../constants/theme';
 
 function AmbientFrame({ children, framed = false }: { children: React.ReactNode; framed?: boolean }) {
-  const target = useRef<View | null>(null);
-  return <GlassBackground.Provider value={target}>
+  return (
     <View style={framed ? styles.phoneFrame : styles.fullScreen}>
-      <BlurTargetView ref={target} pointerEvents="none" style={StyleSheet.absoluteFill}>
-        <LinearGradient colors={gradients.appBackground} locations={gradients.appBackgroundLocations} style={StyleSheet.absoluteFill} />
-      </BlurTargetView>
+      <LinearGradient colors={gradients.appBackground} locations={gradients.appBackgroundLocations} pointerEvents="none" style={StyleSheet.absoluteFill} />
       {children}
     </View>
-  </GlassBackground.Provider>;
+  );
 }
 
-export function PhoneFrame({ children }: { children: React.ReactNode, isEmergency?: boolean }) {
+export function PhoneFrame({ children }: { children: React.ReactNode }) {
   const { width } = useWindowDimensions();
   const isWeb = Platform.OS === 'web';
   const showFrame = isWeb && width > 480;
@@ -45,19 +41,19 @@ export function PhoneFrame({ children }: { children: React.ReactNode, isEmergenc
   );
 }
 
-export function Screen({ children, padded = true, style, isEmergency = false }: { children: React.ReactNode, padded?: boolean, style?: any, isEmergency?: boolean }) {
+export function Screen({ children, padded = true, style, scene }: { children: React.ReactNode, padded?: boolean, style?: any, scene?: SceneTone }) {
   const insets = useSafeAreaInsets();
   const segments = useSegments();
   const hasTabs = segments[0] === '(tabs)' || (segments[0] as string) === '(admin)';
-  const bgColors = isEmergency ? gradients.coral : gradients.appBackground;
-  const bgLocations = isEmergency ? gradients.coralLocations : gradients.appBackgroundLocations;
 
   return (
     <LinearGradient
-      colors={bgColors}
-      locations={bgLocations}
-      style={[styles.screen, padded && styles.screenPadded, padded && { paddingTop: Math.max(insets.top, 12) + 12, paddingBottom: (hasTabs ? 100 : 20) + insets.bottom }, style]}
+      colors={scene === 'alert' ? gradients.alertBackground : gradients.appBackground}
+      style={[styles.screen, padded && styles.screenPadded, padded && { paddingTop: Math.max(insets.top, 12) + 12,
+        // Tab screens scroll on under the tab bar; its own bottom padding already covers the inset.
+        paddingBottom: hasTabs ? 60 + Math.max(insets.bottom, 8) : insets.bottom }, style]}
     >
+      {scene && <CloudBackdrop tone={scene} />}
       {children}
     </LinearGradient>
   );
@@ -92,7 +88,7 @@ const styles = StyleSheet.create({
     // Web specific shadow
     ...Platform.select({
       web: {
-        boxShadow: '0 30px 70px -30px rgba(32, 36, 61, 0.12)',
+        boxShadow: '0 30px 70px -30px rgba(122, 74, 51, 0.28)',
       } as any,
       default: shadows.phone,
     }),

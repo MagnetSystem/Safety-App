@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Pressable, StyleSheet, Switch } from 'react-native';
 import { GlassInput } from './ui-kit';
-import { colors, radius, spacing, typography } from '../constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../constants/theme';
 import { dayFirstDateToIso, fieldHint, isValidIsoDate, maskDayFirstDate, maskIsoDate } from '../lib/profileFields';
 import type { ProfileFieldDef } from '../types';
 
@@ -22,7 +22,7 @@ export function ProfileFieldInput({
     return (
       <View style={styles.switchRow}>
         <Text style={styles.switchLabel}>{label}</Text>
-        <Switch value={value === 'true'} onValueChange={(v) => onChange(v ? 'true' : 'false')} />
+        <Switch accessibilityLabel={label} trackColor={{ true: colors.primary, false: colors.border }} thumbColor="#FFFFFF" value={value === 'true'} onValueChange={(v) => onChange(v ? 'true' : 'false')} />
       </View>
     );
   }
@@ -85,19 +85,20 @@ export function ProfileFieldInput({
 
 const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  switchLabel: { ...typography.body, fontSize: 14, color: colors.subink, marginBottom: spacing.sm },
+  switchLabel: { ...typography.label, color: colors.ink, marginBottom: spacing.sm },
   hint: { ...typography.caption, color: colors.mutedink, marginTop: 4, marginLeft: 4 },
   hintError: { color: colors.error },
   radioGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   radioOption: {
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
     backgroundColor: colors.surface,
-    borderRadius: radius.input,
-    borderWidth: 1,
-    borderColor: 'transparent',
+    borderRadius: radius.pill,
+    borderWidth: 1.5,
+    borderColor: colors.border,
   },
   radioOptionActive: { backgroundColor: colors.primaryTint, borderColor: colors.primary },
   radioText: { ...typography.body, color: colors.subink },
-  radioTextActive: { color: colors.primary, fontFamily: 'Inter_500Medium' },
+  radioTextActive: { color: colors.primary, fontFamily: fonts.medium },
 });

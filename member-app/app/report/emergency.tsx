@@ -10,12 +10,13 @@ import {
   BackHandler,
   KeyboardAvoidingView,
   Platform,
-  Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { CheckCircle2, AlertCircle, ShieldAlert, XCircle, Phone } from 'lucide-react-native';
+import { CheckCircle2, AlertCircle, XCircle } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
-import { colors, radius, spacing, typography } from '../../src/constants/theme';
+import { MascotRing } from '../../src/components/Scenery';
+import { Button } from '../../src/components/admin-kit';
+import { colors, glassSurface, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { getMyProfile } from '../../src/services/membersService';
 import { getReportById, postMessage } from '../../src/services/incidentsService';
 import { startLiveLocation, type LiveLocationState } from '../../src/services/liveLocation';
@@ -29,10 +30,10 @@ function StatusRow({ state, label, detail }: { state: StepState; label: string; 
   return (
     <View style={styles.stepRow}>
       <View style={styles.stepIcon}>
-        {state === 'pending' && <ActivityIndicator color="#FFFFFF" size="small" />}
-        {state === 'done' && <CheckCircle2 size={22} color="#FFFFFF" strokeWidth={2} />}
-        {state === 'warn' && <AlertCircle size={22} color="#FFE8A3" strokeWidth={2} />}
-        {state === 'fail' && <XCircle size={22} color="rgba(255,255,255,0.85)" strokeWidth={2} />}
+        {state === 'pending' && <ActivityIndicator color={colors.primary} size="small" />}
+        {state === 'done' && <CheckCircle2 size={22} color={colors.success} strokeWidth={2.2} />}
+        {state === 'warn' && <AlertCircle size={22} color={colors.warning} strokeWidth={2.2} />}
+        {state === 'fail' && <XCircle size={22} color={colors.error} strokeWidth={2.2} />}
       </View>
       <View style={styles.stepText}>
         <Text style={styles.stepLabel}>{label}</Text>
@@ -56,10 +57,15 @@ export default function EmergencyScreen() {
   const [complaintId, setComplaintId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
-  const [safeMarked, setSafeMarked] = useState(false);
+  // Set only once the server has the message, so the screen never claims it early.
+  const [safeSent, setSafeSent] = useState(false);
+  const [safeBusy, setSafeBusy] = useState(false);
+  const [safeError, setSafeError] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [noteSaved, setNoteSaved] = useState(false);
   const [noteBusy, setNoteBusy] = useState(false);
+  // Kept apart from `error`, which means the SOS itself failed and offers to send it again.
+  const [noteError, setNoteError] = useState<string | null>(null);
   const [retrying, setRetrying] = useState(false);
 
   const inOrgRef = useRef(false);
@@ -190,15 +196,21 @@ export default function EmergencyScreen() {
   };
 
   const handleSafe = async () => {
-    if (!complaintId || safeMarked) return;
-    setSafeMarked(true);
-    successFeedback();
-    stopLiveRef.current?.();
-    setLive('stopped');
+    if (!complaintId || safeSent || safeBusy) return;
+    setSafeBusy(true);
+    setSafeError(null);
     try {
       await postMessage(complaintId, "I'm safe now.");
+      // Only now: until the message is through, responders still need to find them.
+      stopLiveRef.current?.();
+      setLive('stopped');
+      setSafeSent(true);
+      successFeedback();
     } catch {
-      setSafeMarked(false);
+      setSafeError('This did not send, so your alert is still active. Check your connection and tap again.');
+      warningFeedback();
+    } finally {
+      setSafeBusy(false);
     }
   };
 
@@ -206,12 +218,14 @@ export default function EmergencyScreen() {
     const body = note.trim();
     if (!body || !complaintId || noteBusy || noteSaved) return;
     setNoteBusy(true);
+    setNoteError(null);
     try {
       await postMessage(complaintId, body);
       setNoteSaved(true);
       successFeedback();
     } catch {
-      setError('Could not add your note. Try again.');
+      setNoteError('Your note did not send. Your SOS is not affected. Tap Send note to try again.');
+      warningFeedback();
     } finally {
       setNoteBusy(false);
     }
@@ -221,20 +235,26 @@ export default function EmergencyScreen() {
     ? 'Sending SOS'
     : queuedOffline
       ? 'Alert saved'
-      : error
-        ? 'Could not send'
-        : 'Help is on the way';
+      : safeSent
+        ? "You're marked safe"
+        : error
+          ? 'Could not send'
+          : responder
+            ? 'Help is on the way'
+            : 'Alert sent';
 
   const subtitle = !finished
     ? 'Stay on this screen. We are notifying people who can help.'
     : queuedOffline
       ? 'You are offline. Keep the app open. The alert will retry when you have a connection.'
-      : error
-        ? error
-        : 'Stay where you are if it is safe, or move to a crowded public area.';
+      : safeSent
+        ? 'Your message was sent. Your live location is no longer being shared.'
+        : error
+          ? error
+          : 'Stay where you are if it is safe, or move to a crowded public area.';
 
   return (
-    <Screen padded isEmergency>
+    <Screen padded scene="alert">
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -242,13 +262,7 @@ export default function EmergencyScreen() {
           contentContainerStyle={styles.scroll}
         >
           <View style={styles.hero}>
-            <View style={styles.heroIcon}>
-              {finished && !error ? (
-                <CheckCircle2 size={56} strokeWidth={1.6} color="#FFFFFF" />
-              ) : (
-                <ShieldAlert size={56} strokeWidth={1.6} color="#FFFFFF" />
-              )}
-            </View>
+            <MascotRing width={272} tone="alert" mood={safeSent ? 'rest' : !finished || error ? 'alert' : 'calm'} />
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.subtitle}>{subtitle}</Text>
           </View>
@@ -304,60 +318,42 @@ export default function EmergencyScreen() {
             )}
           </View>
 
-          {finished && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Call 112 emergency services"
-              style={styles.callBtn}
-              onPress={() => Linking.openURL('tel:112')}
-            >
-              <Phone size={18} color="#B42318" />
-              <Text style={styles.callText}>Call 112</Text>
-            </Pressable>
-          )}
-
           {finished && complaintId && !noteSaved && (
             <View style={styles.noteBlock}>
               <Text style={styles.noteLabel}>Add a note (optional)</Text>
               <TextInput
                 style={styles.noteInput}
                 placeholder="What is happening, where you are…"
-                placeholderTextColor="rgba(255,255,255,0.55)"
+                placeholderTextColor={colors.mutedink}
+                accessibilityLabel="Note for the people responding"
                 value={note}
                 onChangeText={setNote}
                 multiline
               />
-              <Pressable
-                style={[styles.noteBtn, (!note.trim() || noteBusy) && styles.btnDisabled]}
-                onPress={handleNote}
-                disabled={!note.trim() || noteBusy}
-              >
-                <Text style={styles.noteBtnText}>{noteBusy ? 'Saving…' : 'Send note'}</Text>
-              </Pressable>
+              <Button tone="secondary" label="Send note" onPress={handleNote} loading={noteBusy} disabled={!note.trim()} />
+              {noteError && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.actionError}>{noteError}</Text>}
             </View>
           )}
           {noteSaved && <Text style={styles.noteSaved}>Note added to your alert.</Text>}
 
           {finished && complaintId && (
-            <Pressable
-              style={[styles.safeBtn, safeMarked && styles.safeBtnDone]}
-              disabled={safeMarked}
+            <Button
+              tone="ghost"
+              label={safeSent ? "Your safety team knows you're safe" : "I'm safe now"}
               onPress={handleSafe}
-            >
-              <Text style={styles.safeText}>
-                {safeMarked ? "Your safety team knows you're safe" : "I'm safe now"}
-              </Text>
-            </Pressable>
+              loading={safeBusy}
+              disabled={safeSent}
+              style={styles.action}
+            />
           )}
+          {safeError && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.actionError}>{safeError}</Text>}
 
           {finished && error && (
-            <Pressable style={styles.safeBtn} onPress={handleRetry} disabled={retrying}>
-              <Text style={styles.safeText}>{retrying ? 'Trying again…' : 'Try again'}</Text>
-            </Pressable>
+            <Button label="Try again" onPress={handleRetry} loading={retrying} style={styles.action} />
           )}
 
           {finished && (
-            <Pressable style={styles.doneBtn} onPress={() => router.replace('/(tabs)/home')}>
+            <Pressable accessibilityRole="button" style={styles.doneBtn} onPress={() => router.replace('/(tabs)/home')}>
               <Text style={styles.doneText}>Return to home</Text>
             </Pressable>
           )}
@@ -369,148 +365,26 @@ export default function EmergencyScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  callBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
-    backgroundColor: '#FFFFFF', borderRadius: radius.pill, minHeight: 52, marginTop: spacing.lg,
-  },
-  callText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: '#B42318' },
-  scroll: {
-    paddingBottom: spacing.xxl,
-    flexGrow: 1,
-    justifyContent: 'center',
-  },
-  hero: {
-    alignItems: 'center',
-    marginBottom: spacing.xxl,
-  },
-  heroIcon: {
-    marginBottom: spacing.lg,
-  },
-  title: {
-    ...typography.h1,
-    fontSize: 28,
-    color: '#FFFFFF',
-    textAlign: 'center',
-  },
-  subtitle: {
-    ...typography.body,
-    fontSize: 15,
-    color: 'rgba(255, 255, 255, 0.9)',
-    textAlign: 'center',
-    lineHeight: 22,
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  card: {
-    backgroundColor: 'rgba(255, 255, 255, 0.14)',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.28)',
-    borderRadius: radius.card,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-  },
-  stepRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  stepIcon: {
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepText: {
-    flex: 1,
-  },
-  stepLabel: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 15,
-    color: '#FFFFFF',
-  },
-  stepDetail: {
-    ...typography.caption,
-    color: 'rgba(255, 255, 255, 0.75)',
-    marginTop: 2,
-    lineHeight: 18,
-  },
-  stepDivider: {
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.16)',
-  },
-  noteBlock: {
-    marginTop: spacing.xl,
-  },
-  noteLabel: {
-    ...typography.caption,
-    color: 'rgba(255, 255, 255, 0.8)',
-    marginBottom: spacing.sm,
-  },
+  scroll: { paddingBottom: spacing.xxl, flexGrow: 1, justifyContent: 'center' },
+  hero: { alignItems: 'center', marginBottom: spacing.xl },
+  title: { ...typography.h1, color: colors.ink, textAlign: 'center', marginTop: spacing.sm },
+  subtitle: { ...typography.body, color: colors.subink, textAlign: 'center', marginTop: spacing.xs, paddingHorizontal: spacing.md },
+  card: { ...glassSurface, borderRadius: radius.card, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
+  stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, paddingVertical: spacing.md },
+  stepIcon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  stepText: { flex: 1 },
+  stepLabel: { fontFamily: fonts.semibold, fontSize: 16, lineHeight: 23, color: colors.ink },
+  stepDetail: { ...typography.caption, color: colors.subink, marginTop: 1 },
+  stepDivider: { height: 1, backgroundColor: colors.border, marginLeft: 36 },
+  noteBlock: { marginTop: spacing.xl, gap: spacing.sm },
+  noteLabel: { ...typography.label, color: colors.ink },
   noteInput: {
-    minHeight: 72,
-    borderRadius: radius.input,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.35)',
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    color: '#FFFFFF',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    ...typography.body,
-    textAlignVertical: 'top',
+    ...typography.body, minHeight: 84, borderRadius: radius.input, borderWidth: 1, borderColor: colors.border,
+    backgroundColor: colors.surface, color: colors.ink, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, textAlignVertical: 'top',
   },
-  noteBtn: {
-    marginTop: spacing.sm,
-    alignSelf: 'flex-end',
-    paddingVertical: 10,
-    paddingHorizontal: 16,
-    borderRadius: radius.pill,
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-  },
-  noteBtnText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 13,
-    color: '#FFFFFF',
-  },
-  noteSaved: {
-    ...typography.caption,
-    color: 'rgba(255, 255, 255, 0.85)',
-    marginTop: spacing.lg,
-    textAlign: 'center',
-  },
-  btnDisabled: {
-    opacity: 0.45,
-  },
-  safeBtn: {
-    marginTop: 28,
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    width: '100%',
-    alignItems: 'center',
-  },
-  safeBtnDone: {
-    opacity: 0.7,
-  },
-  safeText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 15,
-    color: '#FFFFFF',
-  },
-  doneBtn: {
-    marginTop: spacing.md,
-    backgroundColor: '#FFFFFF',
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 16,
-    width: '100%',
-    alignItems: 'center',
-  },
-  doneText: {
-    fontFamily: 'Inter_600SemiBold',
-    fontSize: 16,
-    color: colors.error,
-  },
+  noteSaved: { ...typography.caption, color: colors.success, marginTop: spacing.lg, textAlign: 'center' },
+  action: { marginTop: spacing.md },
+  actionError: { ...typography.caption, color: colors.error, marginTop: spacing.sm, textAlign: 'center' },
+  doneBtn: { minHeight: 52, justifyContent: 'center', alignItems: 'center', marginTop: spacing.xs },
+  doneText: { ...typography.label, fontSize: 16, color: colors.ink },
 });

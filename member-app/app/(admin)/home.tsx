@@ -2,12 +2,12 @@ import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, RefreshControl, Share } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { Bell, Siren, Share2, Copy, Check, ShieldCheck } from 'lucide-react-native';
+import { Bell, Siren, Share2, Copy, Check, ShieldCheck, Inbox, Clock, Search, CircleCheck } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, LoadingCards, EmptyState } from '../../src/components/ui-kit';
-import { Frost } from '../../src/components/GlassSurface';
+import { Mascot } from '../../src/components/Mascot';
 import { Button, CaseCard, SectionTitle, StatTile, adminStyles, reporterName, timeAgo } from '../../src/components/admin-kit';
-import { colors, glassSurface, radius, spacing, typography } from '../../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { canManage, roleLabel } from '../../src/lib/roles';
 import { getCases, getDashboard, getJoinCode, getMeDetails, inviteMessage, type Case, type OrgDashboard } from '../../src/services/adminService';
@@ -78,12 +78,12 @@ export default function AdminHome() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={adminStyles.scroll} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}>
         <View style={styles.header}>
           <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={adminStyles.eyebrow} numberOfLines={1}>{(orgName || 'Your organization').toUpperCase()}</Text>
-            <Text style={styles.title}>Hi, {firstName}.</Text>
+            <Text style={adminStyles.eyebrow} numberOfLines={1}>{orgName || 'Your organization'}</Text>
+            <Text style={styles.title}>Hi, {firstName}</Text>
             <View style={styles.roleTag}><ShieldCheck size={14} color={colors.primaryInk} /><Text style={styles.roleText}>{roleLabel(user?.role)}</Text></View>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={`Notifications${unread ? `, ${unread} unread` : ''}`} onPress={() => router.push('/notifications')} style={({ pressed }) => [styles.bell, pressed && { opacity: 0.75 }]}>
-            <View pointerEvents="none" style={styles.bellSurface}><Frost /><Bell size={22} color={colors.ink} /></View>
+            <Bell size={22} color={colors.ink} />
             {unread > 0 && <View pointerEvents="none" style={styles.badge}><Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text></View>}
           </Pressable>
         </View>
@@ -108,16 +108,21 @@ export default function AdminHome() {
         ) : (
           <>
             <View style={styles.stats}>
-              <StatTile label="New today" value={stats?.todayReports ?? 0} onPress={() => router.push('/(admin)/cases' as any)} />
-              <StatTile label="Waiting for review" value={stats?.pending ?? 0} tone={(stats?.pending ?? 0) > 0 ? 'warn' : 'neutral'} onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'SUBMITTED' } } as any)} />
-              <StatTile label="Investigating" value={stats?.investigating ?? 0} onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'INVESTIGATING' } } as any)} />
-              <StatTile label="Resolved" value={stats?.resolved ?? 0} tone="good" onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'RESOLVED' } } as any)} />
+              <StatTile label="New today" icon={Inbox} value={stats?.todayReports ?? 0} onPress={() => router.push('/(admin)/cases' as any)} />
+              <StatTile label="Waiting for review" icon={Clock} value={stats?.pending ?? 0} tone={(stats?.pending ?? 0) > 0 ? 'warn' : 'neutral'} onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'SUBMITTED' } } as any)} />
+              <StatTile label="Investigating" icon={Search} value={stats?.investigating ?? 0} onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'INVESTIGATING' } } as any)} />
+              <StatTile label="Resolved" icon={CircleCheck} value={stats?.resolved ?? 0} tone="good" onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'RESOLVED' } } as any)} />
             </View>
 
             {manager && joinCode && (
               <Glass style={styles.invite}>
-                <Text style={adminStyles.cardTitle}>Invite people to join</Text>
-                <Text style={adminStyles.caption}>Members enter this code when they sign up, or tap the invite link you share.</Text>
+                <View style={styles.inviteHead}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={adminStyles.cardTitle}>Invite people to join</Text>
+                    <Text style={adminStyles.caption}>Members enter this code when they sign up, or tap the invite link you share.</Text>
+                  </View>
+                  <Mascot size={76} mood="calm" />
+                </View>
                 <Pressable accessibilityRole="button" accessibilityLabel={`Join code ${joinCode}. Tap to copy`} onPress={copyCode} style={styles.codeBox}>
                   <Text style={styles.code} selectable>{joinCode}</Text>
                   {copied ? <Check size={20} color={colors.success} /> : <Copy size={20} color={colors.primaryInk} />}
@@ -141,13 +146,13 @@ export default function AdminHome() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  title: { ...typography.h1, fontSize: 30, lineHeight: 38, color: colors.ink, marginTop: 6 },
+  title: { ...typography.h1, lineHeight: 38, color: colors.ink, marginTop: 2 },
   roleTag: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', marginTop: 8, backgroundColor: colors.primaryTint, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
-  roleText: { ...typography.caption, fontFamily: 'Inter_500Medium', color: colors.primaryInk },
-  bell: { width: 48, height: 48, borderRadius: 18 },
-  bellSurface: { ...glassSurface, width: '100%', height: '100%', borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 4, right: 4, minWidth: 18, minHeight: 18, backgroundColor: colors.error, borderRadius: 9, borderWidth: 2, borderColor: colors.surface, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#FFFFFF', fontSize: 10, lineHeight: 14, includeFontPadding: false, fontFamily: 'Inter_600SemiBold' },
+  roleText: { ...typography.caption, fontFamily: fonts.medium, color: colors.primaryInk },
+  bell: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center' },
+  inviteHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  badge: { position: 'absolute', top: 2, right: 2, minWidth: 18, minHeight: 18, backgroundColor: colors.error, borderRadius: 9, borderWidth: 2, borderColor: colors.surface, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#FFFFFF', fontSize: 10, lineHeight: 14, includeFontPadding: false, fontFamily: fonts.semibold },
   sosBox: { backgroundColor: colors.error, borderRadius: radius.card, padding: spacing.lg, gap: spacing.md },
   sosHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   sosTitle: { ...typography.h3, color: '#FFFFFF' },
@@ -158,5 +163,5 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   invite: { gap: spacing.md },
   codeBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primaryTint, borderRadius: radius.lg, paddingHorizontal: spacing.lg, minHeight: 56 },
-  code: { fontFamily: 'Inter_600SemiBold', fontSize: 24, letterSpacing: 3, color: colors.primaryInk },
+  code: { fontFamily: fonts.semibold, fontSize: 24, letterSpacing: 3, color: colors.primaryInk },
 });

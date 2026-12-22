@@ -5,7 +5,7 @@ import { MapPin, Phone, HandHeart, Navigation, Siren } from 'lucide-react-native
 import { Screen } from '../../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, LoadingCards, EmptyState, StatusPill } from '../../../src/components/ui-kit';
 import { Button, adminStyles, timeAgo } from '../../../src/components/admin-kit';
-import { colors, radius, spacing, typography } from '../../../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../../../src/constants/theme';
 import { acknowledgeSos, errorMessage } from '../../../src/services/adminService';
 import { getContactAlert, type ContactAlert } from '../../../src/services/trustedContactsService';
 import type { ComplaintStatus } from '../../../src/types';
@@ -117,9 +117,9 @@ export default function ContactAlertScreen() {
 }
 
 const styles = StyleSheet.create({
-  pills: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: -spacing.md },
+  pills: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: -spacing.md },
   sosTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.error, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
-  sosTagText: { fontFamily: 'Inter_600SemiBold', fontSize: 12, color: '#FFFFFF', letterSpacing: 0.6 },
+  sosTagText: { fontFamily: fonts.semibold, fontSize: 12, color: '#FFFFFF', letterSpacing: 0.6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
   body: { ...typography.body, color: colors.ink, flex: 1 },

@@ -1,12 +1,13 @@
 import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, Linking } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Phone, Mail, Globe, ShieldAlert } from 'lucide-react-native';
+import { Phone, Mail, Globe } from 'lucide-react-native';
 import { Screen } from '../src/components/PhoneFrame';
 import { Glass, ScreenHeader } from '../src/components/ui-kit';
+import { MascotPicture } from '../src/components/Scenery';
 import { getMyProfile } from '../src/services/membersService';
 import type { StudentProfile } from '../src/types';
-import { colors, radius, spacing, typography } from '../src/constants/theme';
+import { colors, glassSurface, radius, spacing, typography } from '../src/constants/theme';
 
 interface Contact {
   label: string;
@@ -39,9 +40,9 @@ function openContact(c: Contact) {
 function Row({ c }: { c: Contact }) {
   const Icon = c.action === 'call' ? Phone : c.action === 'mail' ? Mail : Globe;
   return (
-    <Pressable style={styles.row} onPress={() => openContact(c)}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${c.label}, ${c.value}`} style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]} onPress={() => openContact(c)}>
       <View style={styles.rowIcon}>
-        <Icon size={16} color={colors.primary} />
+        <Icon size={19} color={colors.primaryInk} />
       </View>
       <View style={styles.rowText}>
         <Text style={styles.rowLabel}>{c.label}</Text>
@@ -76,7 +77,7 @@ export default function HelpScreen() {
         />
 
         <View style={styles.reassure}>
-          <ShieldAlert size={16} color={colors.primaryInk} />
+          <MascotPicture width={96} height={84} tone="sun" mood="rest" />
           <Text style={styles.reassureText}>
             Calling a helpline never affects your report or your anonymity.
           </Text>
@@ -119,21 +120,24 @@ const styles = StyleSheet.create({
   reassure: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.primaryTint,
-    borderRadius: radius.md,
-    padding: spacing.md,
+    gap: spacing.md,
+    ...glassSurface,
+    borderRadius: radius.card,
+    padding: 6,
+    paddingRight: spacing.lg,
     marginBottom: spacing.lg,
   },
   reassureText: {
-    ...typography.caption,
-    color: colors.primaryInk,
+    ...typography.body,
+    fontSize: 15,
+    lineHeight: 21,
+    color: colors.ink,
     flex: 1,
-    lineHeight: 17,
   },
   card: {
     marginBottom: spacing.md,
     paddingVertical: spacing.sm,
+    paddingHorizontal: 0,
   },
   cardTitle: {
     ...typography.h3,
@@ -150,9 +154,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   rowIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
@@ -161,14 +165,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   rowLabel: {
-    ...typography.body,
-    fontSize: 14,
+    ...typography.label,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.ink,
   },
   rowValue: {
-    ...typography.caption,
+    ...typography.body,
+    fontSize: 15,
+    lineHeight: 21,
     color: colors.subink,
-    marginTop: 2,
   },
   rowHint: {
     color: colors.mutedink,

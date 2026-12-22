@@ -5,7 +5,7 @@ import { Ticket } from 'lucide-react-native';
 import { Glass, GlassInput, ScreenHeader } from '../../src/components/ui-kit';
 import { Button } from '../../src/components/admin-kit';
 import { Screen } from '../../src/components/PhoneFrame';
-import { colors, spacing, typography } from '../../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 
 type Mode = 'join' | 'personal';
@@ -62,7 +62,7 @@ export default function RegisterScreen() {
 
   const title = mode === 'join' ? 'Join your organization' : 'Create your account';
   const subtitle = step === 'code'
-    ? 'Enter the code your organization shared with you.'
+    ? 'Enter the code your organization gave you.'
     : mode === 'join' ? 'Now a few details to set up your account.' : 'Get Emergency SOS and helplines. No code needed.';
 
   return (
@@ -127,18 +127,18 @@ export default function RegisterScreen() {
 const styles = StyleSheet.create({
   scrollContent: { paddingBottom: spacing.xxl },
   progress: { flexDirection: 'row', gap: 8, marginTop: -spacing.md, marginBottom: spacing.xl },
-  progressBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  progressBar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border },
   progressActive: { backgroundColor: colors.primary },
   form: { gap: spacing.xs },
-  codeInput: { fontFamily: 'Inter_600SemiBold', fontSize: 22, letterSpacing: 3 },
+  codeInput: { fontFamily: fonts.semibold, fontSize: 22, letterSpacing: 3 },
   hint: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start', marginBottom: spacing.lg },
   hintText: { ...typography.caption, color: colors.subink, flex: 1 },
-  codeChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primaryTint, borderRadius: 14, paddingHorizontal: spacing.lg, minHeight: 48, marginBottom: spacing.lg },
+  codeChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primaryTint, borderRadius: radius.input, paddingHorizontal: spacing.lg, minHeight: 48, marginBottom: spacing.lg },
   codeChipText: { ...typography.label, color: colors.primaryInk, letterSpacing: 1 },
   codeChipEdit: { ...typography.caption, color: colors.primary },
   helper: { ...typography.caption, color: colors.subink, marginTop: -spacing.sm, marginBottom: spacing.sm },
   error: { ...typography.caption, color: colors.error, marginBottom: spacing.md },
   login: { minHeight: 56, justifyContent: 'center', marginTop: spacing.lg },
   loginText: { ...typography.body, fontSize: 15, color: colors.subink, textAlign: 'center' },
-  loginLink: { color: colors.primary, fontFamily: 'Inter_500Medium' },
+  loginLink: { color: colors.primary, fontFamily: fonts.medium },
 });

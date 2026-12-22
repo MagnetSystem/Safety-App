@@ -5,7 +5,7 @@ import { Siren, ChevronRight } from 'lucide-react-native';
 import { Screen } from '../src/components/PhoneFrame';
 import { Glass, ScreenHeader, GlassInput, LoadingCards, EmptyState } from '../src/components/ui-kit';
 import { Button, adminStyles, timeAgo } from '../src/components/admin-kit';
-import { colors, radius, spacing, typography } from '../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../src/constants/theme';
 import { confirmAsync } from '../src/utils/confirm';
 import { errorMessage } from '../src/services/adminService';
 import {
@@ -101,14 +101,14 @@ export default function ProtectingScreen() {
 }
 
 const styles = StyleSheet.create({
-  alert: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.error, borderRadius: radius.lg, padding: spacing.lg },
+  alert: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.error, borderRadius: radius.card, padding: spacing.lg },
   alertTitle: { ...typography.label, fontSize: 16, color: '#FFFFFF' },
   alertSub: { ...typography.caption, color: 'rgba(255,255,255,0.9)', marginTop: 2 },
   ok: { ...typography.caption, color: colors.success },
-  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, minHeight: 64 },
-  avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: colors.primaryInk },
-  name: { ...typography.label, fontSize: 15, color: colors.ink },
+  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, borderRadius: radius.card, padding: spacing.md, minHeight: 64 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.primaryInk },
+  name: { ...typography.label, fontSize: 16, color: colors.ink },
   remove: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.sm },
   removeText: { ...typography.label, fontSize: 13, color: colors.error },
 });

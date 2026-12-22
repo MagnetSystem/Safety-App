@@ -6,7 +6,7 @@ import { Bell, ChevronRight, KeyRound, LogOut, Monitor, LifeBuoy, Share2, Refres
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, GlassInput } from '../../src/components/ui-kit';
 import { Button, InfoRow, adminStyles } from '../../src/components/admin-kit';
-import { colors, radius, spacing, typography } from '../../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { canManage, roleLabel } from '../../src/lib/roles';
 import { confirmAsync } from '../../src/utils/confirm';
@@ -190,15 +190,15 @@ function ChangePasswordForm({ onDone }: { onDone: () => void }) {
 
 const styles = StyleSheet.create({
   profile: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  avatar: { width: 52, height: 52, borderRadius: 18, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: 'Inter_600SemiBold', fontSize: 20, color: colors.primaryInk },
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.semibold, fontSize: 20, color: colors.primaryInk },
   editButton: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: spacing.sm },
   editText: { ...typography.label, fontSize: 14, color: colors.primaryInk },
-  role: { ...typography.caption, fontFamily: 'Inter_500Medium', color: colors.primaryInk, marginTop: 2 },
+  role: { ...typography.caption, fontFamily: fonts.medium, color: colors.primaryInk, marginTop: 2 },
   codeBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primaryTint, borderRadius: radius.lg, padding: spacing.lg },
-  code: { fontFamily: 'Inter_600SemiBold', fontSize: 22, letterSpacing: 3, color: colors.primaryInk },
+  code: { fontFamily: fonts.semibold, fontSize: 22, letterSpacing: 3, color: colors.primaryInk },
   list: { gap: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, minHeight: 60 },
-  rowIcon: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
-  rowLabel: { ...typography.label, fontSize: 15, color: colors.ink },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, borderRadius: radius.card, padding: spacing.md, minHeight: 68 },
+  rowIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  rowLabel: { ...typography.label, fontSize: 16, color: colors.ink },
 });

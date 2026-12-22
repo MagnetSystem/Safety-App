@@ -2,11 +2,12 @@ import React, { useCallback, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, Share, Pressable, RefreshControl } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
-import { UserPlus, Share2, Copy, Check, Clock, ShieldCheck } from 'lucide-react-native';
+import { UserPlus, Share2, Copy, Check, Clock } from 'lucide-react-native';
 import { Screen } from '../src/components/PhoneFrame';
 import { Glass, ScreenHeader, LoadingCards, EmptyState } from '../src/components/ui-kit';
 import { Button, adminStyles } from '../src/components/admin-kit';
-import { colors, radius, spacing, typography } from '../src/constants/theme';
+import { MascotPicture } from '../src/components/Scenery';
+import { colors, radius, spacing, typography, fonts } from '../src/constants/theme';
 import { confirmAsync } from '../src/utils/confirm';
 import { errorMessage } from '../src/services/adminService';
 import {
@@ -70,10 +71,8 @@ export default function TrustedContactsScreen() {
         <ScreenHeader title="Trusted contacts" subtitle="Alerted only when you press SOS" back="/(tabs)/profile" />
 
         <Glass style={{ gap: spacing.sm }}>
-          <View style={styles.row}>
-            <ShieldCheck size={20} color={colors.primaryInk} />
-            <Text style={[adminStyles.cardTitle, { flex: 1 }]}>How it works</Text>
-          </View>
+          <MascotPicture width={320} height={120} tone="lavender" mood="calm" style={styles.picture} />
+          <Text style={adminStyles.cardTitle}>How it works</Text>
           <Text style={adminStyles.caption}>
             Family or friends you trust get an alert with your live location the moment you press SOS. They never see your
             other reports. They need the Sayaa app and an account. Up to {MAX_TRUSTED_CONTACTS} people.
@@ -136,13 +135,13 @@ export default function TrustedContactsScreen() {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  picture: { width: '100%', marginBottom: spacing.xs },
   codeBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primaryTint, borderRadius: radius.lg, padding: spacing.lg },
-  code: { fontFamily: 'Inter_600SemiBold', fontSize: 24, letterSpacing: 4, color: colors.primaryInk },
-  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, minHeight: 64 },
-  avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: colors.primaryInk },
-  name: { ...typography.label, fontSize: 15, color: colors.ink },
+  code: { fontFamily: fonts.semibold, fontSize: 24, letterSpacing: 4, color: colors.primaryInk },
+  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, borderRadius: radius.card, padding: spacing.md, minHeight: 64 },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.primaryInk },
+  name: { ...typography.label, fontSize: 16, color: colors.ink },
   remove: { minHeight: 40, justifyContent: 'center', paddingHorizontal: spacing.sm },
   removeText: { ...typography.label, fontSize: 13, color: colors.error },
 });

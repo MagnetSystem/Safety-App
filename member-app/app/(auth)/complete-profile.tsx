@@ -2,13 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ScreenHeader, EmptyState, Glass } from '../../src/components/ui-kit';
+import { Button } from '../../src/components/admin-kit';
 import { ProfileFieldInput } from '../../src/components/ProfileFieldInput';
 import { Screen } from '../../src/components/PhoneFrame';
-import { colors, spacing, typography, shadows } from '../../src/constants/theme';
+import { colors, spacing, typography, fonts } from '../../src/constants/theme';
 import { getMyProfile, updateMyProfile } from '../../src/services/membersService';
 import { dayFirstDateToIso, formatDayFirstDate, isValidIsoDate, buildProfilePatch, resolveMemberFields, FALLBACK_PROFILE_FIELDS } from '../../src/lib/profileFields';
 import { useAuth } from '../../src/store/AuthContext';
-import { Check, Building2 } from 'lucide-react-native';
+import { Building2 } from 'lucide-react-native';
 import { confirmAsync } from '../../src/utils/confirm';
 import type { ProfileFieldDef } from '../../src/types';
 
@@ -144,21 +145,7 @@ export default function CompleteProfileScreen() {
           {error && <Text style={styles.error}>{error}</Text>}
           {missingRequired > 0 && <Text style={styles.remaining}>{missingRequired} required {missingRequired === 1 ? 'field' : 'fields'} left (marked *)</Text>}
 
-          <Pressable
-            accessibilityRole="button"
-            style={[styles.button, (!canSubmit || submitting) && styles.buttonDisabled]}
-            onPress={handleSubmit}
-            disabled={!canSubmit || submitting}
-          >
-            {submitting ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <>
-                <Text style={styles.buttonText}>Complete setup</Text>
-                <Check size={20} color="#FFF" />
-              </>
-            )}
-          </Pressable>
+          <Button label="Complete setup" onPress={handleSubmit} loading={submitting} disabled={!canSubmit} style={styles.button} />
           <Pressable accessibilityRole="button" onPress={signOut} style={styles.signOut}><Text style={styles.signOutText}>Sign out</Text></Pressable>
         </View>
       </ScrollView>
@@ -168,26 +155,14 @@ export default function CompleteProfileScreen() {
 
 const styles = StyleSheet.create({
   scrollContent: { paddingBottom: spacing.xxl },
-  form: { marginTop: spacing.xl, gap: spacing.lg },
-  sectionTitle: { ...typography.h3, fontSize: 16, color: colors.primary, textTransform: 'capitalize' },
+  form: { marginTop: spacing.lg, gap: spacing.lg },
+  sectionTitle: { ...typography.h2, fontSize: 19, color: colors.ink, textTransform: 'capitalize' },
   error: { ...typography.caption, color: colors.error, textAlign: 'center' },
-  button: {
-    flexDirection: 'row',
-    backgroundColor: colors.primary,
-    borderRadius: 16,
-    paddingVertical: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.xl,
-    ...shadows.soft,
-    gap: 8,
-  },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { fontFamily: 'Inter_500Medium', fontSize: 15, color: '#FFFFFF' },
-  remaining: { ...typography.caption, color: colors.subink, textAlign: 'center', marginBottom: -spacing.md },
+  button: { marginTop: spacing.md },
+  remaining: { ...typography.caption, color: colors.subink, textAlign: 'center' },
   orgBanner: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, marginTop: -spacing.sm },
   orgText: { ...typography.body, fontSize: 15, color: colors.ink, flex: 1 },
-  orgName: { fontFamily: 'Inter_600SemiBold' },
+  orgName: { fontFamily: fonts.semibold },
   signOut: { minHeight: 48, justifyContent: 'center', alignSelf: 'center', paddingHorizontal: spacing.lg },
   signOutText: { ...typography.label, color: colors.subink },
 });

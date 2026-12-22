@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { ShieldCheck } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { GlassInput, ScreenHeader } from '../../src/components/ui-kit';
+import { Button } from '../../src/components/admin-kit';
+import { Mascot } from '../../src/components/Mascot';
 import { resetPassword } from '../../src/services/authService';
-import { colors, spacing, typography, shadows } from '../../src/constants/theme';
+import { colors, spacing, typography } from '../../src/constants/theme';
 
 export default function ResetPasswordScreen() {
   const router = useRouter();
@@ -43,11 +44,9 @@ export default function ResetPasswordScreen() {
           </Text>
         ) : done ? (
           <View style={styles.doneBox}>
-            <ShieldCheck size={40} strokeWidth={1.5} color={colors.success} />
+            <Mascot size={150} mood="happy" />
             <Text style={styles.doneText}>Your password has been updated.</Text>
-            <Pressable style={styles.button} onPress={() => router.replace('/(auth)/login')}>
-              <Text style={styles.buttonText}>Sign in</Text>
-            </Pressable>
+            <Button label="Sign in" onPress={() => router.replace('/(auth)/login')} style={styles.button} />
           </View>
         ) : (
           <View style={styles.form}>
@@ -66,13 +65,7 @@ export default function ResetPasswordScreen() {
               secureTextEntry
             />
             {error && <Text style={styles.error}>{error}</Text>}
-            <Pressable
-              style={[styles.button, !canSubmit && styles.buttonDisabled]}
-              onPress={handleSubmit}
-              disabled={!canSubmit}
-            >
-              {submitting ? <ActivityIndicator color="#FFF" /> : <Text style={styles.buttonText}>Update password</Text>}
-            </Pressable>
+            <Button label="Update password" onPress={handleSubmit} loading={submitting} disabled={!canSubmit} />
           </View>
         )}
       </ScrollView>
@@ -82,24 +75,14 @@ export default function ResetPasswordScreen() {
 
 const styles = StyleSheet.create({
   content: { paddingBottom: spacing.xxl },
-  form: { marginTop: spacing.xl, gap: spacing.lg },
-  button: {
-    backgroundColor: colors.primary,
-    borderRadius: 16,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: spacing.sm,
-    ...shadows.soft,
-  },
-  buttonDisabled: { opacity: 0.5 },
-  buttonText: { fontFamily: 'Inter_500Medium', fontSize: 15, color: '#FFFFFF' },
+  form: { marginTop: spacing.sm },
+  button: { alignSelf: 'stretch', marginTop: spacing.md },
   error: {
     ...typography.caption,
     color: colors.error,
     textAlign: 'center',
-    marginTop: spacing.md,
-    lineHeight: 18,
+    marginBottom: spacing.md,
   },
   doneBox: { marginTop: spacing.xxl, alignItems: 'center', gap: spacing.md },
-  doneText: { ...typography.body, fontSize: 15, color: colors.ink },
+  doneText: { ...typography.body, color: colors.ink },
 });

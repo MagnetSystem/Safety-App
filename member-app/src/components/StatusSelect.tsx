@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, Pressable, Modal, StyleSheet, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChevronDown, Check } from 'lucide-react-native';
-import { colors, radius, spacing, typography } from '../constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../constants/theme';
 import { statusLabel, WORKFLOW_STATUSES, type ComplaintStatus } from '../types';
 
 const MEANING: Record<string, string> = {
@@ -92,10 +92,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.lg,
   },
   fieldOpen: { borderColor: colors.primary },
-  fieldValue: { ...typography.body, fontFamily: 'Inter_600SemiBold', fontSize: 16, color: colors.ink },
+  fieldValue: { ...typography.body, fontFamily: fonts.semibold, fontSize: 16, color: colors.ink },
   fieldSub: { ...typography.caption, color: colors.subink },
   dot: { width: 12, height: 12, borderRadius: 6 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(15, 20, 35, 0.4)' },
+  backdrop: { flex: 1, backgroundColor: 'rgba(23, 20, 28, 0.45)' },
   sheet: {
     backgroundColor: colors.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28,
     paddingHorizontal: spacing.md, paddingTop: spacing.sm, maxHeight: '80%',
@@ -104,6 +104,6 @@ const styles = StyleSheet.create({
   sheetTitle: { ...typography.h3, color: colors.ink, paddingHorizontal: spacing.md, marginBottom: spacing.sm },
   option: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
   optionSelected: { backgroundColor: colors.primaryTint },
-  optionLabel: { ...typography.body, fontFamily: 'Inter_500Medium', fontSize: 16, color: colors.ink },
+  optionLabel: { ...typography.body, fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
   optionSub: { ...typography.caption, color: colors.subink },
 });

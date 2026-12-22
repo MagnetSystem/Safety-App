@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
-import { colors, spacing, typography, radius } from '../constants/theme';
+import { colors, spacing, typography, radius, fonts } from '../constants/theme';
 
 interface Props {
   children: React.ReactNode;
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: spacing.xxl,
-    backgroundColor: colors.errorTint,
+    backgroundColor: colors.background,
   },
   title: {
     ...typography.h1,
@@ -76,13 +76,13 @@ const styles = StyleSheet.create({
   },
   button: {
     marginTop: spacing.xl,
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
     paddingVertical: 14,
     paddingHorizontal: 28,
-    borderRadius: radius.input,
+    borderRadius: radius.pill,
   },
   buttonText: {
-    fontFamily: 'Inter_500Medium',
+    fontFamily: fonts.medium,
     fontSize: 15,
     color: '#FFFFFF',
   },

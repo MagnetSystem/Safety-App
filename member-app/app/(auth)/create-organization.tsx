@@ -125,9 +125,9 @@ export default function CreateOrganizationScreen() {
 const styles = StyleSheet.create({
   scroll: { paddingBottom: spacing.xxl },
   progress: { flexDirection: 'row', gap: 8, marginTop: -spacing.md, marginBottom: spacing.xl },
-  progressBar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.border },
+  progressBar: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.border },
   progressActive: { backgroundColor: colors.primary },
-  type: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.card, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, minHeight: 72 },
+  type: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.edge, backgroundColor: colors.surface, minHeight: 72 },
   typeSelected: { borderColor: colors.primary, backgroundColor: colors.primaryTint },
   typeTitle: { ...typography.h3, fontSize: 16, color: colors.ink },
   typeBody: { ...typography.caption, color: colors.subink, marginTop: 2 },

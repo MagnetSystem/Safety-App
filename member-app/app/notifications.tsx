@@ -1,8 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, SectionList, RefreshControl, ActivityIndicator, Linking } from 'react-native';
+import { View, Text, StyleSheet, Pressable, SectionList, RefreshControl, Linking } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronLeft, Phone, MessageSquareText, Navigation, ShieldCheck, Siren, FileText } from 'lucide-react-native';
+import { ArrowLeft, Phone, MessageSquareText, Navigation, Siren, FileText } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { EmptyState, LoadingCards } from '../src/components/ui-kit';
+import { Mascot } from '../src/components/Mascot';
+import { colors, fonts, glassSurface, gradients, radius, spacing, typography } from '../src/constants/theme';
 import { useAuth } from '../src/store/AuthContext';
 import { caseHref, homeFor, isOperator } from '../src/lib/roles';
 import { getCase, type Case } from '../src/services/adminService';
@@ -12,17 +16,6 @@ import {
   markAllNotificationsRead,
   type AppNotification,
 } from '../src/services/notificationsService';
-
-// Palette for this screen, taken from the reference design.
-const GREEN = '#3DA35D';
-const GREEN_INK = '#2E8B4E';
-const GREEN_TINT = '#EAF6EE';
-const INK = '#1F2328';
-const SUB = '#5E6670';
-const MUTED = '#9AA1A9';
-const LINE = '#ECEEF0';
-const RED = '#D93B3B';
-const RED_TINT = '#FDECEC';
 
 const EMERGENCY_TYPES = new Set(['NEW_EMERGENCY_REPORT', 'GUARDIAN_EMERGENCY', 'SOS_ESCALATED']);
 const REPLY_TYPES = new Set(['NEW_MESSAGE', 'MORE_INFO_REQUESTED']);
@@ -153,22 +146,24 @@ export default function NotificationsScreen() {
         accessibilityRole="button"
         accessibilityLabel={`${name}. ${n.title}. ${n.body}`}
         onPress={() => openCase(n)}
-        style={({ pressed }) => [styles.item, pressed && { backgroundColor: '#F7F8F9' }]}
+        style={({ pressed }) => [styles.item, emergency && !n.isRead && styles.itemUrgent, pressed && { opacity: 0.8 }]}
       >
-        {!n.isRead && <View style={[styles.unreadBar, { backgroundColor: emergency ? RED : GREEN }]} />}
         <View style={styles.topRow}>
-          <View style={[styles.avatar, emergency && { backgroundColor: RED_TINT }]}>
+          <View style={[styles.avatar, emergency && { backgroundColor: colors.errorTint }]}>
             {operator && reporter
-              ? <Text style={[styles.avatarText, emergency && { color: RED }]}>{initials(reporter)}</Text>
-              : emergency ? <Siren size={22} color={RED} /> : <ShieldCheck size={22} color={GREEN_INK} />}
+              ? <Text style={[styles.avatarText, emergency && { color: colors.error }]}>{initials(reporter)}</Text>
+              : emergency ? <Siren size={22} color={colors.error} /> : <Mascot size={38} still />}
           </View>
           <View style={styles.who}>
-            <Text style={styles.name} numberOfLines={1}>{name}</Text>
+            <Text style={styles.name} numberOfLines={2}>{name}</Text>
             {phone ? (
-              <View style={styles.phoneRow}><Phone size={13} color={SUB} /><Text style={styles.phone}>{phone}</Text></View>
+              <View style={styles.phoneRow}><Phone size={13} color={colors.subink} /><Text style={styles.phone}>{phone}</Text></View>
             ) : incident?.code ? <Text style={styles.phone}>{incident.code}</Text> : null}
           </View>
-          <Text style={styles.date}>{dateLabel(n.createdAt)}</Text>
+          <View style={styles.when}>
+            <Text style={styles.date}>{dateLabel(n.createdAt)}</Text>
+            {!n.isRead && <View accessibilityLabel="Unread" style={[styles.unreadDot, emergency && { backgroundColor: colors.error }]} />}
+          </View>
         </View>
         <Text style={styles.message}>{message}</Text>
         {actions.length > 0 && <View style={styles.actions}>{actions}</View>}
@@ -177,13 +172,13 @@ export default function NotificationsScreen() {
   };
 
   return (
-    <View style={[styles.screen, { paddingTop: insets.top }]}>
+    <LinearGradient colors={gradients.appBackground} style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable accessibilityRole="button" accessibilityLabel="Go back" onPress={goBack} hitSlop={10} style={styles.back}>
-          <ChevronLeft size={24} color={INK} />
+          <ArrowLeft size={22} color={colors.ink} />
         </Pressable>
-        <Text style={styles.title}>Notification</Text>
-        {hasUnread && (
+        <Text style={styles.title} accessibilityRole="header">Notifications</Text>
+        {!hasUnread ? <View style={styles.balance} /> : (
           <Pressable accessibilityRole="button" onPress={handleMarkAllRead} hitSlop={10} style={styles.markAllButton}>
             <Text style={styles.markAll}>Mark all read</Text>
           </Pressable>
@@ -194,19 +189,17 @@ export default function NotificationsScreen() {
         keyExtractor={(n) => n.id}
         stickySectionHeadersEnabled={false}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={GREEN} />}
+        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 24 }]}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={colors.primary} />}
         renderSectionHeader={({ section }) => <Text style={styles.sectionTitle}>{section.title}</Text>}
         ListEmptyComponent={
-          loading ? <ActivityIndicator color={GREEN} style={{ marginTop: 40 }} /> : (
-            <Text style={styles.empty}>
-              {operator ? 'No notifications yet. SOS alerts and new cases will show up here.' : 'Nothing yet. Updates on your reports will show up here.'}
-            </Text>
-          )
+          <View style={{ marginTop: spacing.lg }}>
+            {loading ? <LoadingCards /> : <EmptyState title="All quiet" message={operator ? 'SOS alerts and new cases will show up here.' : 'Updates on your reports will show up here.'} />}
+          </View>
         }
         renderItem={renderItem}
       />
-    </View>
+    </LinearGradient>
   );
 }
 
@@ -218,36 +211,39 @@ function ActionButton({ icon: Icon, label, onPress, primary = false }: { icon: R
       onPress={onPress}
       style={({ pressed }) => [styles.action, primary ? styles.actionPrimary : styles.actionOutline, pressed && { opacity: 0.8 }]}
     >
-      <Icon size={16} color={primary ? '#FFFFFF' : GREEN_INK} />
-      <Text style={[styles.actionText, { color: primary ? '#FFFFFF' : GREEN_INK }]} numberOfLines={1}>{label}</Text>
+      <Icon size={16} color={primary ? '#FFFFFF' : colors.ink} />
+      <Text style={[styles.actionText, { color: primary ? '#FFFFFF' : colors.ink }]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FFFFFF' },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingTop: 8, paddingBottom: 12, gap: 4 },
-  back: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, fontFamily: 'Inter_500Medium', fontSize: 22, color: INK },
-  markAllButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 8 },
-  markAll: { fontFamily: 'Inter_500Medium', fontSize: 14, color: GREEN_INK },
-  sectionTitle: { fontFamily: 'Inter_500Medium', fontSize: 13, color: SUB, paddingHorizontal: 20, paddingTop: 14, paddingBottom: 6, backgroundColor: '#FFFFFF' },
-  empty: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, color: SUB, paddingHorizontal: 20, paddingTop: 24 },
-  item: { paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: LINE, gap: 10, backgroundColor: '#FFFFFF' },
-  unreadBar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: GREEN_TINT, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: GREEN_INK },
-  who: { flex: 1, minWidth: 0, gap: 3 },
-  name: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: INK },
+  screen: { flex: 1 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.sm },
+  back: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center' },
+  title: { ...typography.h2, flex: 1, textAlign: 'center', color: colors.ink },
+  markAllButton: { minHeight: 48, justifyContent: 'center', alignItems: 'flex-end' },
+  balance: { width: 48 },
+  markAll: { ...typography.label, color: colors.primaryInk },
+  list: { paddingHorizontal: spacing.xl, flexGrow: 1 },
+  sectionTitle: { ...typography.h2, fontSize: 19, color: colors.ink, paddingTop: spacing.lg, paddingBottom: spacing.md },
+  item: { ...glassSurface, borderRadius: radius.card, padding: spacing.lg, gap: spacing.md, marginBottom: spacing.md },
+  itemUrgent: { borderColor: colors.error },
+  unreadDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.primary },
+  topRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  avatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.bold, fontSize: 16, color: colors.primaryInk },
+  who: { flex: 1, minWidth: 0, gap: 1 },
+  name: { ...typography.h3, fontSize: 16, color: colors.ink },
   phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  phone: { fontFamily: 'Inter_400Regular', fontSize: 13, color: SUB },
-  date: { fontFamily: 'Inter_400Regular', fontSize: 12, color: MUTED, alignSelf: 'flex-start' },
-  message: { fontFamily: 'Inter_400Regular', fontSize: 15, lineHeight: 22, color: SUB },
-  strong: { fontFamily: 'Inter_600SemiBold', color: INK },
-  actions: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  action: { minHeight: 42, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 14 },
-  actionOutline: { flex: 1, borderWidth: 1, borderColor: '#DCE5DF', backgroundColor: '#FFFFFF' },
-  actionPrimary: { flex: 1.6, backgroundColor: GREEN },
-  actionText: { fontFamily: 'Inter_500Medium', fontSize: 14 },
+  phone: { ...typography.caption, color: colors.subink },
+  when: { alignSelf: 'flex-start', alignItems: 'flex-end', gap: 6 },
+  date: { ...typography.caption, fontSize: 13, color: colors.mutedink },
+  message: { ...typography.body, fontSize: 15, lineHeight: 22, color: colors.subink },
+  strong: { fontFamily: fonts.semibold, color: colors.ink },
+  actions: { flexDirection: 'row', gap: spacing.sm },
+  action: { minHeight: 46, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingHorizontal: 8, flexGrow: 1, flexShrink: 1 },
+  actionOutline: { borderWidth: 1.5, borderColor: colors.mutedink },
+  actionPrimary: { backgroundColor: colors.action },
+  actionText: { fontFamily: fonts.semibold, fontSize: 14 },
 });

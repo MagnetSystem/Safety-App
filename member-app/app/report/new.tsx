@@ -7,6 +7,7 @@ import * as Location from 'expo-location';
 import { ImagePlus, Paperclip, X, FileText } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, GlassInput } from '../../src/components/ui-kit';
+import { Button } from '../../src/components/admin-kit';
 import { type IncidentCategoryEnum } from '../../src/types';
 import { useOrgCategories } from '../../src/lib/useOrgCategories';
 import { createComplaint } from '../../src/services/incidentsService';
@@ -15,7 +16,7 @@ import {
   evidenceTypeFromMime,
   type LocalAttachment,
 } from '../../src/services/evidenceService';
-import { colors, radius, spacing, typography, shadows } from '../../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 
 const MAX_ATTACHMENTS = 5;
 const MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MB
@@ -47,7 +48,6 @@ export default function NewReportScreen() {
 
   const accentText = colors.primaryInk;
   const accentBg = colors.primaryTint;
-  const submitBg = colors.primary;
 
   const canSubmit = description.trim().length >= 3 && !submitting;
   const canAddMore = attachments.length < MAX_ATTACHMENTS;
@@ -162,7 +162,7 @@ export default function NewReportScreen() {
         />
 
         <View accessibilityLabel={`Step ${step + 1} of 3`} style={styles.steps}>
-          {['Incident', 'Details', 'Review'].map((label, index) => <View key={label} style={styles.stepItem}><View style={[styles.stepNumber, index <= step && { backgroundColor: colors.primary }]}><Text style={{ ...typography.label, color: index <= step ? '#FFFFFF' : colors.subink }}>{index + 1}</Text></View><Text style={{ ...typography.label, color: index === step ? colors.primaryInk : colors.subink }}>{label}</Text></View>)}
+          {['Incident', 'Details', 'Review'].map((label, index) => <View key={label} style={styles.stepItem}><View style={[styles.stepNumber, index <= step && { backgroundColor: colors.action }]}><Text style={{ ...typography.label, color: index <= step ? '#FFFFFF' : colors.subink }}>{index + 1}</Text></View><Text style={{ ...typography.label, color: index === step ? colors.ink : colors.subink }}>{label}</Text></View>)}
         </View>
         <View style={[styles.identityPill, { backgroundColor: accentBg }]}>
           <Text style={[styles.identityText, { color: accentText }]}>Identity shared</Text>
@@ -183,13 +183,13 @@ export default function NewReportScreen() {
                     onPress={() => setCategory(c as IncidentCategoryEnum)}
                     style={[
                       styles.chip,
-                      active ? { backgroundColor: accentBg } : styles.chipInactive
+                      active ? { backgroundColor: accentBg, borderColor: colors.primary } : styles.chipInactive
                     ]}
                   >
                     <Text
                       style={[
                         styles.chipText,
-                        active ? { color: accentText, fontFamily: 'Inter_500Medium' } : styles.chipTextInactive
+                        active ? { color: accentText, fontFamily: fonts.medium } : styles.chipTextInactive
                       ]}
                     >
                       {label}
@@ -269,18 +269,12 @@ export default function NewReportScreen() {
           {error && <Text style={styles.error}>{error}</Text>}
           {uploadNote && <Text style={styles.uploadNote}>{uploadNote}</Text>}
 
-          <Pressable
-            style={[styles.submitButton, { backgroundColor: submitBg }, (step > 0 && !canSubmit) && styles.submitButtonDisabled]}
-            accessibilityRole="button"
+          <Button
+            label={step === 0 ? 'Continue to details' : step === 1 ? 'Review report' : 'Submit report'}
             onPress={() => step < 2 ? goToStep(step + 1) : void handleSubmit()}
-            disabled={submitting || !category || (step > 0 && !canSubmit)}
-          >
-            {submitting ? (
-              <ActivityIndicator color="#FFFFFF" />
-            ) : (
-              <Text style={styles.submitText}>{step === 0 ? 'Continue to details' : step === 1 ? 'Review report' : 'Submit report'}</Text>
-            )}
-          </Pressable>
+            loading={submitting}
+            disabled={!category || (step > 0 && !canSubmit)}
+          />
           <Text style={styles.footnote}>
             {step === 1 ? 'A short description is required. Location and evidence are optional.' : 'You can follow updates in My reports after submitting.'}
           </Text>
@@ -303,24 +297,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: radius.pill,
-    alignSelf: 'flex-start',
-    marginTop: spacing.sm,
+    alignSelf: 'center',
   },
   identityText: {
     ...typography.caption,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: fonts.medium,
   },
   formContainer: {
-    marginTop: spacing.xxl,
+    marginTop: spacing.lg,
     gap: spacing.lg,
   },
   categoryCard: {
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.lg,
   },
   label: {
-    ...typography.body,
+    ...typography.label,
     fontSize: 16,
-    color: colors.subink,
+    color: colors.ink,
     marginBottom: spacing.md,
   },
   chipsContainer: {
@@ -331,15 +324,18 @@ const styles = StyleSheet.create({
   chip: {
     minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 15,
     paddingVertical: 8,
     borderRadius: radius.pill,
+    borderWidth: 1.5,
   },
   chipInactive: {
-    backgroundColor: colors.surface,
+    backgroundColor: '#FFFFFF',
+    borderColor: colors.border,
   },
   chipText: {
     ...typography.caption,
+    fontSize: 15,
   },
   chipTextInactive: {
     color: colors.subink,
@@ -377,16 +373,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: radius.lg,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.border,
+    borderColor: '#C9B6EE',
     backgroundColor: colors.surface,
     paddingVertical: 16,
   },
   evidenceButtonText: {
     ...typography.caption,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: fonts.medium,
   },
   dropzoneSubtitle: {
     ...typography.caption,
@@ -402,27 +398,10 @@ const styles = StyleSheet.create({
     color: colors.subink,
     textAlign: 'center',
   },
-  submitButton: {
-    borderRadius: 16,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    alignItems: 'center',
-    marginTop: spacing.sm,
-    ...shadows.soft,
-  },
-  submitButtonDisabled: {
-    opacity: 0.5,
-  },
-  submitText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 15,
-    color: '#FFFFFF',
-  },
   footnote: {
     ...typography.caption,
     color: colors.mutedink,
     textAlign: 'center',
     paddingBottom: spacing.sm,
-    lineHeight: 18,
   },
 });

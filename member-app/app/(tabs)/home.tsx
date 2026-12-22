@@ -1,12 +1,13 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, RefreshControl } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { FileText, Bell, LifeBuoy, ShieldCheck, ChevronRight } from 'lucide-react-native';
+import { FileText, Bell, Users, ChevronRight } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, StatusPill, LoadingCards, EmptyState } from '../../src/components/ui-kit';
 import { SOSButton } from '../../src/components/SOSButton';
-import { Frost } from '../../src/components/GlassSurface';
-import { colors, typography, glassSurface } from '../../src/constants/theme';
+import { MascotPicture, MascotRing } from '../../src/components/Scenery';
+import { StatTile } from '../../src/components/admin-kit';
+import { colors, typography, glassSurface, radius, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { getReports } from '../../src/services/incidentsService';
 import { getMyProfile } from '../../src/services/membersService';
@@ -26,6 +27,8 @@ export default function HomeScreen() {
   const [reportError, setReportError] = useState(false);
   const [contextError, setContextError] = useState(false);
   const [contacts, setContacts] = useState(0);
+  const [reportTotal, setReportTotal] = useState(0);
+  const [holding, setHolding] = useState(false);
   const request = useRef(0);
   const load = useCallback(async (refresh = false) => {
     const current = ++request.current;
@@ -38,7 +41,7 @@ export default function HomeScreen() {
     ]);
     if (current !== request.current) return;
     if (p.status === 'fulfilled') setProfile(p.value);
-    if (r.status === 'fulfilled') setReports(r.value.items);
+    if (r.status === 'fulfilled') { setReports(r.value.items); setReportTotal(r.value.total); }
     if (n.status === 'fulfilled') setUnreadCount(n.value.total);
     if (c.status === 'fulfilled') setContacts(c.value.filter((x) => x.status === 'ACTIVE').length);
     setReportError(r.status === 'rejected');
@@ -52,69 +55,79 @@ export default function HomeScreen() {
   }, [load]));
   const firstName = profile?.name?.split(' ')[0] || 'there';
   const inOrganization = !!(profile?.organizationId ?? profile?.college?.id ?? user?.organizationId);
-  const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  return <Screen padded>
+  return <Screen padded scene="dawn">
+    <View style={styles.bleed}>
     <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}>
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.eyebrow}>HERE FOR YOU, EVERY DAY</Text>
-          <Text style={styles.name}>Hey, {firstName}.</Text>
-          <Text style={styles.greeting}>{greeting}. Make yourself at home.</Text>
-          <Text style={styles.secondary}>{profile?.college?.name ?? profile?.organization?.name ?? 'Help, whenever you need it.'}</Text>
+          <Text accessibilityRole="header" style={styles.name}>Hey, {firstName}</Text>
+          <Text style={styles.place}>{profile?.college?.name ?? profile?.organization?.name ?? 'Help, whenever you need it.'}</Text>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`} style={({ pressed }) => [styles.bell, pressed && styles.pressed]} onPress={() => router.push('/notifications')}>
-          <View pointerEvents="none" style={styles.bellSurface}><Frost /><Bell size={22} color={colors.ink} /></View>
+          <Bell size={22} color={colors.ink} />
           {unreadCount > 0 && <View pointerEvents="none" style={styles.badge}><Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text></View>}
         </Pressable>
       </View>
-      <Glass style={styles.hero}>
-        <View pointerEvents="none" style={styles.orbitOne} /><View pointerEvents="none" style={styles.orbitTwo} />
-        <View style={styles.heroHeading}><ShieldCheck size={18} color={colors.primaryInk} /><Text style={styles.heroLabel}>EMERGENCY SUPPORT</Text></View>
-        <Text style={styles.heroTitle}>Help is within reach.</Text>
-        <SOSButton onArmed={() => router.push('/report/emergency')} />
-        <Text style={styles.recipient}>{loading ? 'Checking alert recipients...' : contextError ? 'Recipient details unavailable.' : recipientsText(inOrganization, contacts)}</Text>
-      </Glass>
-      {contextError && <Pressable accessibilityRole="button" onPress={() => void load(true)} style={styles.retry}><Text style={styles.link}>Refresh safety setup</Text></Pressable>}
+
+      <View style={styles.hero}>
+        <MascotRing width={312} mood={holding ? 'alert' : 'calm'} tone={holding ? 'alert' : 'dawn'} />
+        <SOSButton onArmed={() => router.push('/report/emergency')} onHoldingChange={setHolding} />
+        <Text style={styles.recipient}>{loading ? 'Checking who gets your alert...' : contextError ? 'Recipient details unavailable.' : recipientsText(inOrganization, contacts)}</Text>
+        {contextError && <Pressable accessibilityRole="button" onPress={() => void load(true)} style={styles.retry}><Text style={styles.link}>Refresh safety setup</Text></Pressable>}
+      </View>
+
+      <View style={styles.stats}>
+        <StatTile label={contacts === 1 ? 'Trusted contact' : 'Trusted contacts'} value={loading ? '–' : contacts} icon={Users} onPress={() => router.push('/trusted-contacts' as any)} />
+        <StatTile label={reportTotal === 1 ? 'Report filed' : 'Reports filed'} value={loading ? '–' : reportTotal} tone="warn" icon={FileText} onPress={() => router.push('/(tabs)/reports')} />
+      </View>
+
       <Text style={styles.sectionTitle}>How can we help?</Text>
-      {inOrganization ? <View style={styles.actions}>
-        <Pressable accessibilityRole="button" onPress={() => router.push('/report/new')} style={({ pressed }) => [styles.action, { backgroundColor: colors.primaryTint }, pressed && styles.pressed]}>
-          <Frost /><View style={[styles.icon, { backgroundColor: colors.surface }]}><FileText size={22} color={colors.primaryInk} /></View><View style={{ flex: 1 }}><Text style={styles.cardTitle}>Report an issue</Text><Text style={styles.secondary}>Share with your organization</Text></View><ChevronRight size={18} color={colors.primaryInk} />
-        </Pressable>
-      </View> : <Glass><Text style={styles.secondary}>Join an organization to submit and track incident reports.</Text><Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/(tabs)/profile', params: { section: 'org' } })} style={styles.retry}><Text style={styles.link}>Join your organization</Text></Pressable></Glass>}
-      <Pressable accessibilityRole="button" onPress={() => router.push('/help')} style={({ pressed }) => [styles.support, pressed && styles.pressed]}><Frost /><LifeBuoy size={24} color={colors.primaryInk} /><View style={{ flex: 1 }}><Text style={styles.cardTitle}>A little support goes a long way</Text><Text style={styles.secondary}>Helplines & someone to talk to</Text></View><ChevronRight size={18} color={colors.primaryInk} /></Pressable>
+      <View style={{ gap: 12 }}>
+        {inOrganization ? (
+          <PictureCard tone="lavender" mood="calm" title="Report an issue" body="Share with your organization" onPress={() => router.push('/report/new')} />
+        ) : (
+          <PictureCard tone="lavender" mood="calm" title="Join your organization" body="So you can send and track reports" onPress={() => router.push({ pathname: '/(tabs)/profile', params: { section: 'org' } })} />
+        )}
+        <PictureCard tone="sun" mood="rest" title="Talk to someone" body="Helplines and emergency numbers" onPress={() => router.push('/help')} />
+      </View>
       <View style={styles.sectionRow}><Text style={styles.sectionTitle}>Recent reports</Text><Pressable accessibilityRole="button" onPress={() => router.push('/(tabs)/reports')} style={styles.retry}><Text style={styles.link}>See all</Text></Pressable></View>
       {loading ? <LoadingCards /> : reportError ? <EmptyState title="Reports could not load" message="Please try again to see your latest updates." onRetry={() => void load(true)} /> : reports.length === 0 ? <EmptyState title="A space for your updates" message="Reports you submit will appear here. You can follow their progress at any time." /> : <View style={{ gap: 12 }}>{reports.map(r => <Pressable accessibilityRole="button" key={r.id} onPress={() => router.push(`/reports/${r.id}`)}><Glass style={{ gap: 10 }}><Text style={styles.cardTitle}>{r.type === 'EMERGENCY' ? 'Emergency SOS' : categoryLabel(r.category)}</Text><Text style={styles.secondary}>{new Date(r.createdAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</Text><StatusPill status={r.status} /></Glass></Pressable>)}</View>}
     </ScrollView>
+    </View>
   </Screen>;
 }
+
+function PictureCard({ tone, mood, title, body, onPress }: { tone: 'lavender' | 'sun'; mood: 'calm' | 'rest'; title: string; body: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${body}`} onPress={onPress} style={({ pressed }) => [styles.picture, pressed && styles.pressed]}>
+      <MascotPicture tone={tone} mood={mood} />
+      <View style={{ flex: 1 }}><Text style={styles.cardTitle}>{title}</Text><Text style={styles.secondary}>{body}</Text></View>
+      <View style={styles.go}><ChevronRight size={20} color={colors.ink} /></View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  scrollContent: { paddingBottom: 24, gap: 18 },
-  header: { width: '100%', flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  // Full-bleed so the SOS pulse is not cut off at the page margins.
+  bleed: { flex: 1, marginHorizontal: -20 },
+  scrollContent: { paddingHorizontal: 20, paddingBottom: 24, gap: 20 },
+  header: { width: '100%', flexDirection: 'row', alignItems: 'center', gap: 12 },
   headerText: { flex: 1, minWidth: 0 },
-  eyebrow: { ...typography.caption, fontSize: 10, letterSpacing: 1.2, color: colors.primaryInk, marginBottom: 8 },
-  name: { ...typography.h1, fontSize: 32, lineHeight: 40, color: colors.ink },
-  secondary: { ...typography.caption, color: colors.subink, marginTop: 4 },
-  bell: { width: 48, height: 48, flexShrink: 0, borderRadius: 18 },
-  bellSurface: { ...glassSurface, width: '100%', height: '100%', borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  badge: { position: 'absolute', top: 4, right: 4, minWidth: 18, minHeight: 18, backgroundColor: colors.error, borderRadius: 9, borderWidth: 2, borderColor: colors.surface, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { color: '#FFFFFF', fontSize: 10, lineHeight: 14, includeFontPadding: false, textAlign: 'center', fontFamily: 'Inter_600SemiBold' },
-  hero: { backgroundColor: colors.surface, borderRadius: 32, padding: 22, alignItems: 'center', gap: 12, overflow: 'hidden' },
-  heroHeading: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  heroTitle: { ...typography.h2, fontSize: 25, letterSpacing: -0.7, color: colors.ink, marginBottom: 2 },
-  heroLabel: { ...typography.label, fontSize: 11, letterSpacing: 1.5, color: colors.primaryInk },
-  greeting: { ...typography.body, fontSize: 14, color: colors.subink, marginTop: 6 },
-  orbitOne: { position: 'absolute', width: 260, height: 260, borderRadius: 130, borderWidth: 1, borderColor: colors.border, top: -140, right: -100 },
-  orbitTwo: { position: 'absolute', width: 300, height: 300, borderRadius: 150, borderWidth: 1, borderColor: colors.border, bottom: -200, left: -130 },
-  recipient: { ...typography.caption, color: colors.subink, textAlign: 'center', marginTop: 4 },
-  sectionTitle: { ...typography.h2, fontSize: 19, color: colors.ink },
-  icon: { width: 44, height: 44, borderRadius: 15, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
-  cardTitle: { ...typography.h3, fontSize: 16, color: colors.ink },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  action: { ...glassSurface, flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 18, borderRadius: 24 },
-  support: { ...glassSurface, flexDirection: 'row', gap: 12, alignItems: 'center', padding: 18, borderRadius: 24, backgroundColor: colors.surface },
-  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  retry: { minHeight: 48, justifyContent: 'center' },
+  name: { ...typography.h1, lineHeight: 38, color: colors.ink },
+  place: { ...typography.body, fontSize: 15, color: colors.subink },
+  secondary: { ...typography.caption, color: colors.subink, marginTop: 2 },
+  bell: { width: 52, height: 52, flexShrink: 0, borderRadius: 26, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center' },
+  badge: { position: 'absolute', top: 2, right: 2, minWidth: 20, minHeight: 20, backgroundColor: colors.error, borderRadius: 10, borderWidth: 2, borderColor: colors.surface, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 15, includeFontPadding: false, textAlign: 'center', fontFamily: fonts.bold },
+  hero: { gap: 14, marginTop: -4 },
+  recipient: { ...typography.caption, fontSize: 15, color: colors.subink, textAlign: 'center' },
+  stats: { flexDirection: 'row', gap: 12 },
+  sectionTitle: { ...typography.h2, color: colors.ink },
+  cardTitle: { ...typography.h3, color: colors.ink },
+  picture: { ...glassSurface, flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: radius.card, padding: 6, paddingRight: 14 },
+  go: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
+  sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: -8 },
+  retry: { minHeight: 48, justifyContent: 'center', alignSelf: 'center' },
   link: { ...typography.label, color: colors.primaryInk },
   pressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },
 });

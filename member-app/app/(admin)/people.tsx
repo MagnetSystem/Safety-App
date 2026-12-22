@@ -5,7 +5,7 @@ import { ChevronRight, UserPlus, Share2, KeyRound, Power } from 'lucide-react-na
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, LoadingCards, EmptyState, GlassInput } from '../../src/components/ui-kit';
 import { Button, Segmented, adminStyles } from '../../src/components/admin-kit';
-import { colors, radius, spacing, typography } from '../../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { isOwner } from '../../src/lib/roles';
 import { confirmAsync } from '../../src/utils/confirm';
@@ -277,12 +277,12 @@ function CreatedCard({ info, onDone }: { info: SignInDetails; onDone: () => void
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg },
+  card: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, borderRadius: radius.card },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, minHeight: 64 },
   actions: { gap: spacing.sm, paddingHorizontal: spacing.md, paddingBottom: spacing.md },
-  avatar: { width: 40, height: 40, borderRadius: 14, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontFamily: 'Inter_600SemiBold', fontSize: 16, color: colors.primaryInk },
-  name: { ...typography.label, fontSize: 15, color: colors.ink },
+  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.primaryInk },
+  name: { ...typography.label, fontSize: 16, color: colors.ink },
   creds: { backgroundColor: colors.neutralTint, borderRadius: radius.md, padding: spacing.md },
-  credValue: { fontFamily: 'Inter_500Medium', fontSize: 16, color: colors.ink },
+  credValue: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
 });

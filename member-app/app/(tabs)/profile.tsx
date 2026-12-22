@@ -32,6 +32,7 @@ import {
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, GlassInput } from '../../src/components/ui-kit';
+import { MascotPicture } from '../../src/components/Scenery';
 import { ProfileFieldInput } from '../../src/components/ProfileFieldInput';
 import {
   getMyProfile, updateMyProfile, exportMyData, deleteMyAccount, joinOrganization,
@@ -39,7 +40,7 @@ import {
 import { changePassword } from '../../src/services/authService';
 import { buildProfilePatch, isValidIsoDate, valuesFromProfile, resolveMemberFields } from '../../src/lib/profileFields';
 import type { ProfileFieldDef, StudentProfile } from '../../src/types';
-import { colors, radius, spacing, typography } from '../../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { tapFeedback } from '../../src/services/haptics';
 import { confirmAsync } from '../../src/utils/confirm';
@@ -73,6 +74,7 @@ function MenuRow({
 }) {
   return (
     <Pressable
+      accessibilityRole="button"
       style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}
       onPress={onPress}
     >
@@ -546,12 +548,13 @@ export default function ProfileScreen() {
   return (
     <Screen padded>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
-        <Text style={styles.screenTitle}>Your space</Text>
-        <Text style={{ ...typography.body, color: colors.subink, marginTop: 4, marginBottom: spacing.xxl }}>Your details, trusted people, and preferences.</Text>
+        <Text style={styles.screenTitle} accessibilityRole="header">Your space</Text>
+        <Text style={{ ...typography.body, color: colors.subink, marginBottom: spacing.xl }}>Your details, trusted people, and preferences.</Text>
 
         {error && !sheet && <Text style={styles.error}>{error}</Text>}
 
         <Glass style={styles.avatarSection}>
+          <MascotPicture width={320} height={150} tone="lavender" mood="happy" style={styles.banner} />
           <View style={styles.avatar}>
             <Text style={styles.avatarInitials}>{initials || '?'}</Text>
           </View>
@@ -647,7 +650,7 @@ export default function ProfileScreen() {
                     <Text style={styles.editButtonText}>Edit</Text>
                   </Pressable>
                 )}
-                <Pressable onPress={closeSheet} style={styles.sheetClose} hitSlop={8}>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={closeSheet} style={styles.sheetClose} hitSlop={8}>
                   <X size={18} color={colors.subink} />
                 </Pressable>
               </View>
@@ -668,7 +671,8 @@ export default function ProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  groupTitle: { ...typography.h3, color: colors.primaryInk, marginBottom: 10, marginTop: 12 },
+  groupTitle: { ...typography.h2, fontSize: 19, color: colors.ink, marginBottom: 10, marginTop: 8 },
+  banner: { width: '100%' },
   scrollContent: {
     paddingBottom: spacing.xxl,
   },
@@ -688,7 +692,7 @@ const styles = StyleSheet.create({
   editButtonText: {
     ...typography.body,
     color: colors.primary,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: fonts.medium,
   },
   loading: {
     marginTop: spacing.xxl,
@@ -707,24 +711,27 @@ const styles = StyleSheet.create({
   },
   avatarSection: {
     backgroundColor: colors.surface,
-    borderRadius: 30,
-    padding: 24,
+    padding: 6,
+    paddingBottom: spacing.xl,
     alignItems: 'center',
-    marginBottom: 28,
-  },
-  avatar: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: colors.primaryTint,
-    alignItems: 'center',
-    justifyContent: 'center',
     marginBottom: spacing.lg,
   },
+  avatar: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: colors.primaryTint,
+    borderWidth: 4,
+    borderColor: colors.surface,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -24,
+    marginBottom: spacing.sm,
+  },
   avatarInitials: {
-    fontFamily: 'Inter_600SemiBold',
+    fontFamily: fonts.semibold,
     fontSize: 24,
-    color: colors.primary,
+    color: colors.primaryInk,
   },
   name: {
     ...typography.h1,
@@ -736,7 +743,7 @@ const styles = StyleSheet.create({
     ...typography.body,
     fontSize: 14,
     color: colors.subink,
-    marginTop: 6,
+    marginTop: 2,
     textAlign: 'center',
   },
   menuCard: {
@@ -753,12 +760,12 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   menuRowPressed: {
-    backgroundColor: 'rgba(15, 118, 110, 0.06)',
+    backgroundColor: colors.neutralTint,
   },
   menuIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     backgroundColor: colors.primaryTint,
     alignItems: 'center',
     justifyContent: 'center',
@@ -767,8 +774,9 @@ const styles = StyleSheet.create({
     backgroundColor: colors.errorTint,
   },
   menuLabel: {
-    ...typography.body,
-    fontSize: 15,
+    ...typography.label,
+    fontSize: 16,
+    lineHeight: 22,
     color: colors.ink,
     flex: 1,
   },
@@ -780,8 +788,8 @@ const styles = StyleSheet.create({
   },
   menuDivider: {
     height: 1,
-    backgroundColor: colors.surface,
-    marginLeft: 64,
+    backgroundColor: colors.border,
+    marginLeft: 70,
   },
   modalRoot: {
     flex: 1,
@@ -791,21 +799,21 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(34, 35, 42, 0.45)',
+    backgroundColor: 'rgba(23, 20, 28, 0.45)',
   },
   popup: {
     backgroundColor: colors.surface,
     borderRadius: radius.card,
-    borderWidth: 1,
-    borderColor: colors.border,
+    borderWidth: 1.5,
+    borderColor: colors.edge,
     maxHeight: '82%',
     overflow: 'hidden',
     ...Platform.select({
       web: {
-        boxShadow: '0 24px 60px -20px rgba(34, 35, 42, 0.4)',
+        boxShadow: '0 24px 60px -20px rgba(122, 74, 51, 0.45)',
       } as any,
       default: {
-        shadowColor: '#22232A',
+        shadowColor: '#7A4A33',
         shadowOffset: { width: 0, height: 16 },
         shadowOpacity: 0.28,
         shadowRadius: 32,
@@ -822,11 +830,11 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
     paddingBottom: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(34, 35, 42, 0.06)',
+    borderBottomColor: colors.border,
   },
   sheetTitle: {
     ...typography.h3,
-    fontSize: 16,
+    fontSize: 18,
     color: colors.ink,
     flex: 1,
   },
@@ -836,10 +844,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   sheetClose: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(34, 35, 42, 0.06)',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.border,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -862,19 +870,17 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.xl,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: colors.surface,
-    backgroundColor: colors.surface,
+    borderRadius: radius.pill,
+    backgroundColor: colors.action,
     alignItems: 'center',
   },
   sheetBtnDisabled: {
     opacity: 0.5,
   },
   sheetBtnText: {
-    fontFamily: 'Inter_500Medium',
-    fontSize: 15,
-    color: colors.primary,
+    fontFamily: fonts.semibold,
+    fontSize: 16,
+    color: '#FFFFFF',
   },
   medicalDesc: {
     ...typography.caption,
@@ -905,7 +911,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: 'rgba(34, 35, 42, 0.06)',
+    backgroundColor: colors.border,
     marginHorizontal: spacing.lg,
   },
   privacyRow: {
@@ -944,28 +950,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 16,
-    borderRadius: radius.input,
+    borderRadius: radius.pill,
     gap: 8,
   },
   cancelBtn: {
     backgroundColor: colors.surface,
     borderWidth: 1,
-    borderColor: 'rgba(0,0,0,0.1)',
+    borderColor: colors.mutedink,
   },
   saveBtn: {
-    backgroundColor: colors.primary,
+    backgroundColor: colors.action,
   },
   actionBtnDisabled: {
     opacity: 0.5,
   },
   cancelText: {
     ...typography.body,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: fonts.medium,
     color: colors.subink,
   },
   saveText: {
     ...typography.body,
-    fontFamily: 'Inter_500Medium',
+    fontFamily: fonts.medium,
     color: '#FFF',
   },
 });

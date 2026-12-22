@@ -6,7 +6,7 @@ import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, StatusPill, LoadingCards, EmptyState } from '../../src/components/ui-kit';
 import { getReports } from '../../src/services/incidentsService';
 import { categoryLabel, type Report } from '../../src/types';
-import { colors, radius, spacing, typography } from '../../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 
 const PAGE_SIZE = 20;
 
@@ -86,8 +86,8 @@ export default function ReportsScreen() {
             <Glass style={styles.card}>
               <View style={styles.content}>
                 <View style={styles.info}>
-                  <View style={[styles.typeBadge, { backgroundColor: r.type === 'ANONYMOUS' ? colors.primaryTint : colors.primaryTint }]}>
-                    <Text style={[styles.typeText, { color: r.type === 'ANONYMOUS' ? colors.primary : colors.primaryInk }]}>
+                  <View style={[styles.typeBadge, r.type === 'EMERGENCY' && { backgroundColor: colors.errorTint }]}>
+                    <Text style={[styles.typeText, r.type === 'EMERGENCY' && { color: colors.error }]}>
                       {r.type === 'ANONYMOUS' ? 'Anonymous' : r.type === 'EMERGENCY' ? 'Emergency' : 'Named report'}
                     </Text>
                   </View>
@@ -101,7 +101,7 @@ export default function ReportsScreen() {
                 <Text style={styles.meta}>{r.timeline?.length ? `Updated ${new Date(Math.max(...r.timeline.map(t => new Date(t.createdAt).getTime()))).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : 'Awaiting an update'}</Text>
                 <View style={styles.statusSection}>
                   <StatusPill status={r.status} />
-                  <ChevronRight size={16} color={colors.mutedink} style={styles.chevron} />
+                  <View style={styles.go}><ChevronRight size={20} color={colors.ink} /></View>
                 </View>
               </View>
             </Glass>
@@ -150,11 +150,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: radius.pill,
+    backgroundColor: colors.neutralTint,
   },
   typeText: {
     ...typography.caption,
     fontSize: 13,
-    fontFamily: 'Inter_500Medium',
+    color: colors.subink,
+    fontFamily: fonts.medium,
   },
   category: {
     ...typography.h3,
@@ -171,5 +173,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  chevron: {},
+  go: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
 });

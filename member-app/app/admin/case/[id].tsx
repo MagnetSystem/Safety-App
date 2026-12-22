@@ -5,7 +5,7 @@ import { Phone, MapPin, Paperclip, Siren, UserCheck, HandHeart, Navigation } fro
 import { Screen } from '../../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, StatusPill, LoadingCards, EmptyState, GlassInput } from '../../../src/components/ui-kit';
 import { Button, InfoRow, PriorityPill, SectionTitle, adminStyles, reporterName, timeAgo } from '../../../src/components/admin-kit';
-import { colors, radius, spacing, typography } from '../../../src/constants/theme';
+import { colors, radius, spacing, typography, fonts } from '../../../src/constants/theme';
 import { useAuth } from '../../../src/store/AuthContext';
 import { canManage } from '../../../src/lib/roles';
 import { acknowledgeSos, assignCase, errorMessage, getCase, getTeam, updateCaseStatus, type Case, type TeamMember } from '../../../src/services/adminService';
@@ -275,13 +275,13 @@ export default function CaseDetail() {
 
 const styles = StyleSheet.create({
   urgent: { borderColor: colors.error, borderWidth: 2 },
-  pills: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: -spacing.md },
+  pills: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, marginTop: -spacing.md },
   sosTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.error, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
-  sosTagText: { fontFamily: 'Inter_600SemiBold', fontSize: 12, color: '#FFFFFF', letterSpacing: 0.6 },
+  sosTagText: { fontFamily: fonts.semibold, fontSize: 12, color: '#FFFFFF', letterSpacing: 0.6 },
   reporter: { ...typography.h2, fontSize: 19, color: colors.ink },
   actionsRow: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
   description: { ...typography.body, color: colors.ink, marginBottom: spacing.sm },
-  evidence: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 44, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryTint },
+  evidence: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.md, borderRadius: radius.md, backgroundColor: colors.primaryTint },
   evidenceName: { ...typography.label, color: colors.primaryInk, flex: 1 },
   assigneeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   assignee: { ...typography.body, color: colors.ink },

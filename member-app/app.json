@@ -9,12 +9,12 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "in.sayaa.app",
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/images/icon.png"
     },
     "android": {
       "package": "in.sayaa.app",
       "adaptiveIcon": {
-        "backgroundColor": "#F6F8FA",
+        "backgroundColor": "#EBCFE0",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -34,9 +34,9 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F6F8FA",
+          "backgroundColor": "#FEF2EA",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 76
+          "imageWidth": 160
         }
       ],
       "expo-secure-store",
@@ -56,7 +56,7 @@
       [
         "expo-notifications",
         {
-          "color": "#087F73"
+          "color": "#6347C9"
         }
       ],
       "expo-sharing",
