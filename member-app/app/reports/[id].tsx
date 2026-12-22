@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, RefreshControl, Linking, Pressable, KeyboardAvoidingView, Platform,
+  View, Text, StyleSheet, ScrollView, RefreshControl, Linking, Pressable,
 } from 'react-native';
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { MapPin, FileCheck2, Paperclip, HandHeart } from 'lucide-react-native';
@@ -72,7 +72,6 @@ export default function ReportDetailScreen() {
 
   return (
     <Screen padded>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
@@ -196,7 +195,6 @@ export default function ReportDetailScreen() {
           </View>
         </Glass>
       </ScrollView>
-      </KeyboardAvoidingView>
     </Screen>
   );
 }

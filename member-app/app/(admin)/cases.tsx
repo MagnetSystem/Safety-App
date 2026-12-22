@@ -44,8 +44,11 @@ export default function CasesScreen() {
   if (params.status !== seenParam) {
     setSeenParam(params.status);
     const next = validParam(params.status);
-    if (next) setFilter(next);
+    if (next && next !== filter) { setLoading(true); setFilter(next); }
   }
+
+  // Forget the request once applied, so tapping the same tile again applies it again.
+  useFocusEffect(useCallback(() => { if (params.status) router.setParams({ status: undefined }); }, [params.status, router]));
 
   // Debounce typing so each keystroke doesn't hit the API.
   useEffect(() => {
@@ -96,7 +99,7 @@ export default function CasesScreen() {
           <View style={styles.head}>
             <ScreenHeader title="Cases" subtitle={canManage(user?.role) ? 'Every report and SOS in your organization' : 'SOS alerts and cases assigned to you'} />
             <GlassInput label="Search" placeholder="Case code, place or details" value={search} onChangeText={setSearch} autoCapitalize="none" returnKeyType="search" />
-            <Chips options={FILTERS} value={filter} onChange={v => { setLoading(true); setFilter(v); }} />
+            <Chips options={FILTERS} value={filter} onChange={v => { if (v === filter) return; setLoading(true); setFilter(v); }} />
           </View>
         }
         ListEmptyComponent={loading ? <LoadingCards /> : error

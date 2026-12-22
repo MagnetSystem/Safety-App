@@ -108,7 +108,7 @@ export default function AdminHome() {
         ) : (
           <>
             <View style={styles.stats}>
-              <StatTile label="New today" icon={Inbox} value={stats?.todayReports ?? 0} onPress={() => router.push('/(admin)/cases' as any)} />
+              <StatTile label="New today" icon={Inbox} value={stats?.todayReports ?? 0} onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'ALL' } } as any)} />
               <StatTile label="Waiting for review" icon={Clock} value={stats?.pending ?? 0} tone={(stats?.pending ?? 0) > 0 ? 'warn' : 'neutral'} onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'SUBMITTED' } } as any)} />
               <StatTile label="Investigating" icon={Search} value={stats?.investigating ?? 0} onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'INVESTIGATING' } } as any)} />
               <StatTile label="Resolved" icon={CircleCheck} value={stats?.resolved ?? 0} tone="good" onPress={() => router.push({ pathname: '/(admin)/cases', params: { status: 'RESOLVED' } } as any)} />
@@ -131,7 +131,7 @@ export default function AdminHome() {
               </Glass>
             )}
 
-            <SectionTitle title="Latest cases" action="See all" onAction={() => router.push('/(admin)/cases' as any)} />
+            <SectionTitle title="Latest cases" action="See all" onAction={() => router.push({ pathname: '/(admin)/cases', params: { status: 'ALL' } } as any)} />
             {recent.length === 0 ? (
               <EmptyState title="No cases yet" message={manager ? 'When members report something, it will show up here. Share your join code to get people on board.' : 'Cases assigned to you will show up here.'} />
             ) : (

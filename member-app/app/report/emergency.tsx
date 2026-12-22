@@ -8,8 +8,6 @@ import {
   ActivityIndicator,
   TextInput,
   BackHandler,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CheckCircle2, AlertCircle, XCircle } from 'lucide-react-native';
@@ -19,10 +17,14 @@ import { Button } from '../../src/components/admin-kit';
 import { colors, glassSurface, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { getMyProfile } from '../../src/services/membersService';
 import { getReportById, postMessage } from '../../src/services/incidentsService';
+import { flushSos, onSosDelivered } from '../../src/services/pendingSos';
 import { startLiveLocation, type LiveLocationState } from '../../src/services/liveLocation';
-import { sendEmergencySos, type SosLocationStatus } from '../../src/services/sosService';
+import { locateQueuedSos, sendEmergencySos } from '../../src/services/sosService';
 import { successFeedback, warningFeedback } from '../../src/services/haptics';
-import type { StudentProfile } from '../../src/types';
+import { useAuth } from '../../src/store/AuthContext';
+
+const CONTEXT_TIMEOUT_MS = 2000;
+const OFFLINE_RETRY_MS = 5000;
 
 type StepState = 'pending' | 'done' | 'warn' | 'fail';
 
@@ -45,15 +47,17 @@ function StatusRow({ state, label, detail }: { state: StepState; label: string; 
 
 export default function EmergencyScreen() {
   const router = useRouter();
+  const { user } = useAuth();
   const started = useRef(false);
 
-  const [locationState, setLocationState] = useState<StepState>('pending');
-  const [locationStatus, setLocationStatus] = useState<SosLocationStatus | null>(null);
   const [alertState, setAlertState] = useState<StepState>('pending');
   const [committeeState, setCommitteeState] = useState<StepState>('pending');
   const [committeeDetail, setCommitteeDetail] = useState<string | undefined>();
 
-  const [queuedOffline, setQueuedOffline] = useState(false);
+  // Set while the alert is saved on the phone, waiting for a connection.
+  const [queuedId, setQueuedId] = useState<string | null>(null);
+  const [savedLocation, setSavedLocation] = useState<StepState>('pending');
+  const queuedOffline = queuedId !== null;
   const [complaintId, setComplaintId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [finished, setFinished] = useState(false);
@@ -73,11 +77,7 @@ export default function EmergencyScreen() {
   const [live, setLive] = useState<LiveLocationState | null>(null);
   const [liveAt, setLiveAt] = useState<Date | null>(null);
   const [responder, setResponder] = useState<string | null>(null);
-  const stopLiveRef = useRef<(() => void) | null>(null);
-
-  const applyContext = useCallback((profile: StudentProfile | null) => {
-    inOrgRef.current = !!(profile?.organizationId || profile?.college?.id);
-  }, []);
+  const stopLiveRef = useRef<((now?: boolean) => void) | null>(null);
 
   const finishAlertRows = useCallback((opts: { queued: boolean; failed: boolean; error?: string | null }) => {
     if (opts.failed) {
@@ -112,41 +112,64 @@ export default function EmergencyScreen() {
     setFinished(true);
   }, []);
 
+  const loadContext = useCallback(async () => {
+    // The alert is already out; a slow profile lookup must not keep the screen on "Sending".
+    const profile = await Promise.race([
+      getMyProfile().catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), CONTEXT_TIMEOUT_MS)),
+    ]);
+    inOrgRef.current = profile ? !!(profile.organizationId || profile.college?.id) : !!user?.organizationId;
+  }, [user?.organizationId]);
+
   const runSend = useCallback(async () => {
-    setLocationState('pending');
+    setSavedLocation('pending');
     setAlertState('pending');
     setCommitteeState('pending');
     setError(null);
     setFinished(false);
-    setQueuedOffline(false);
+    setQueuedId(null);
     setComplaintId(null);
 
     // Fetch organization context without delaying the alert.
-    const contextPromise = getMyProfile().catch(() => null);
+    const context = loadContext();
 
-    const result = await sendEmergencySos((loc) => {
-      setLocationStatus(loc);
-      setLocationState(loc === 'active' ? 'done' : 'warn');
-    }).catch((failure: unknown) => ({
-      complaintId: null, queuedOffline: false, location: 'denied' as const, guardiansNotified: 0,
+    const result = await sendEmergencySos().catch((failure: unknown) => ({
+      complaintId: null, requestId: null, queuedOffline: false, located: false, guardiansNotified: 0,
       error: failure instanceof Error ? failure.message : 'Could not save your alert. Please try again.',
     }));
-    setLocationStatus(result.location);
-    setLocationState(result.location === 'active' ? 'done' : 'warn');
 
     if (result.error) {
       finishAlertRows({ queued: false, failed: true, error: result.error });
       return;
     }
 
-    const profile = await contextPromise;
-    applyContext(profile);
-    guardiansRef.current = result.guardiansNotified;
+    if (result.queuedOffline) {
+      if (result.located) setSavedLocation('done');
+      else if (result.requestId) void locateQueuedSos(result.requestId).then((found) => setSavedLocation(found ? 'done' : 'warn'));
+      setQueuedId(result.requestId);
+      finishAlertRows({ queued: true, failed: false });
+      return;
+    }
 
-    setQueuedOffline(result.queuedOffline);
-    setComplaintId(result.complaintId);
-    finishAlertRows({ queued: result.queuedOffline, failed: false });
-  }, [applyContext, finishAlertRows]);
+    setAlertState('done');
+    setComplaintId(result.complaintId); // starts live location
+    guardiansRef.current = result.guardiansNotified;
+    await context;
+    finishAlertRows({ queued: false, failed: false });
+  }, [loadContext, finishAlertRows]);
+
+  // Saved while offline: keep trying, and pick up as a normal sent alert the moment it gets through.
+  useEffect(() => {
+    if (!queuedId) return;
+    const unsubscribe = onSosDelivered(queuedId, (sos) => {
+      setQueuedId(null);
+      setComplaintId(sos.id);
+      guardiansRef.current = sos.guardiansNotified ?? 0;
+      void loadContext().then(() => finishAlertRows({ queued: false, failed: false }));
+    });
+    const timer = setInterval(() => { flushSos().catch(() => {}); }, OFFLINE_RETRY_MS);
+    return () => { unsubscribe(); clearInterval(timer); };
+  }, [queuedId, loadContext, finishAlertRows]);
 
   // Live location and "who is responding" for as long as this screen is open.
   useEffect(() => {
@@ -202,7 +225,7 @@ export default function EmergencyScreen() {
     try {
       await postMessage(complaintId, "I'm safe now.");
       // Only now: until the message is through, responders still need to find them.
-      stopLiveRef.current?.();
+      stopLiveRef.current?.(true);
       setLive('stopped');
       setSafeSent(true);
       successFeedback();
@@ -255,7 +278,6 @@ export default function EmergencyScreen() {
 
   return (
     <Screen padded scene="alert">
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
@@ -268,17 +290,6 @@ export default function EmergencyScreen() {
           </View>
 
           <View style={styles.card}>
-            {live === 'sharing' && locationStatus !== 'active' ? (
-              // The first fix was missed, but live location has since reached responders.
-              <StatusRow state="done" label="Location found" detail="Sent with your live location below" />
-            ) : (
-              <StatusRow
-                state={locationState}
-                label={locationState === 'pending' ? 'Getting your location' : locationStatus === 'active' ? 'Location attached' : 'Location unavailable'}
-                detail={locationStatus === 'denied' ? 'The alert still sends without GPS' : undefined}
-              />
-            )}
-            <View style={styles.stepDivider} />
             <StatusRow
               state={alertState}
               label={
@@ -297,6 +308,17 @@ export default function EmergencyScreen() {
               label={committeeState === 'pending' ? 'Alerting people who can help' : 'Who was alerted'}
               detail={committeeDetail}
             />
+            {queuedOffline && (
+              <>
+                <View style={styles.stepDivider} />
+                <StatusRow
+                  state={savedLocation}
+                  label={savedLocation === 'done' ? 'Location saved with your alert'
+                    : savedLocation === 'pending' ? 'Getting your location' : 'Location unavailable'}
+                  detail={savedLocation === 'warn' ? 'Your alert will still send without it' : undefined}
+                />
+              </>
+            )}
             {complaintId && (
               <>
                 <View style={styles.stepDivider} />
@@ -358,13 +380,11 @@ export default function EmergencyScreen() {
             </Pressable>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1 },
   scroll: { paddingBottom: spacing.xxl, flexGrow: 1, justifyContent: 'center' },
   hero: { alignItems: 'center', marginBottom: spacing.xl },
   title: { ...typography.h1, color: colors.ink, textAlign: 'center', marginTop: spacing.sm },

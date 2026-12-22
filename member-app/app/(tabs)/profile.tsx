@@ -38,7 +38,7 @@ import {
   getMyProfile, updateMyProfile, exportMyData, deleteMyAccount, joinOrganization,
 } from '../../src/services/membersService';
 import { changePassword } from '../../src/services/authService';
-import { buildProfilePatch, isValidIsoDate, valuesFromProfile, resolveMemberFields } from '../../src/lib/profileFields';
+import { buildProfilePatch, dayFirstDateToIso, valuesFromProfile, resolveMemberFields } from '../../src/lib/profileFields';
 import type { ProfileFieldDef, StudentProfile } from '../../src/types';
 import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
@@ -301,7 +301,7 @@ export default function ProfileScreen() {
     fields.every((f) => {
       const value = (values[f.key] ?? '').trim();
       if (f.required && value.length === 0) return false;
-      if (f.type === 'date' && value && !isValidIsoDate(value)) return false;
+      if (f.type === 'date' && value && !dayFirstDateToIso(value)) return false;
       return true;
     });
 
@@ -635,7 +635,7 @@ export default function ProfileScreen() {
       >
         <KeyboardAvoidingView
           style={styles.modalRoot}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          behavior="padding"
         >
           <Pressable style={styles.modalBackdrop} onPress={closeSheet} />
           <View style={styles.popup}>

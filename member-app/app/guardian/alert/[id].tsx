@@ -7,6 +7,7 @@ import { Glass, ScreenHeader, LoadingCards, EmptyState, StatusPill } from '../..
 import { Button, adminStyles, timeAgo } from '../../../src/components/admin-kit';
 import { colors, radius, spacing, typography, fonts } from '../../../src/constants/theme';
 import { acknowledgeSos, errorMessage } from '../../../src/services/adminService';
+import { isTransientError } from '../../../src/services/api';
 import { getContactAlert, type ContactAlert } from '../../../src/services/trustedContactsService';
 import type { ComplaintStatus } from '../../../src/types';
 
@@ -30,7 +31,11 @@ export default function ContactAlertScreen() {
     if (!id) return;
     if (refresh) setRefreshing(true);
     try { setAlert(await getContactAlert(id)); setFailed(false); }
-    catch { setFailed(true); }
+    catch (err) {
+      setFailed(true);
+      // A blip keeps the last known details on screen. A real refusal (no longer their contact) clears them.
+      if (!isTransientError(err)) setAlert(null);
+    }
     finally { setLoading(false); setRefreshing(false); }
   }, [id]);
 
@@ -52,7 +57,7 @@ export default function ContactAlertScreen() {
   };
 
   if (loading) return <Screen padded><ScreenHeader title="SOS alert" back="/protecting" /><LoadingCards /></Screen>;
-  if (failed || !alert) return (
+  if (!alert) return (
     <Screen padded>
       <ScreenHeader title="SOS alert" back="/protecting" />
       <EmptyState title="This alert could not load" message="You may have been removed as their trusted contact, or you are offline." onRetry={() => void load(true)} />
@@ -71,6 +76,7 @@ export default function ContactAlertScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}>
         <ScreenHeader title={`${alert.member.name} pressed SOS`} subtitle={`${timeAgo(alert.createdAt)} · ${new Date(alert.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`} back="/protecting" />
 
+        {failed && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[adminStyles.error, { textAlign: 'center' }]}>Can&apos;t update right now. Showing the last details we received.</Text>}
         <View style={styles.pills}>
           <View style={styles.sosTag}><Siren size={14} color="#FFFFFF" /><Text style={styles.sosTagText}>SOS</Text></View>
           <StatusPill status={alert.status as ComplaintStatus} />

@@ -20,6 +20,7 @@ export default function ProtectingScreen() {
   const [alerts, setAlerts] = useState<ContactAlert[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [code, setCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
@@ -29,6 +30,7 @@ export default function ProtectingScreen() {
     const [p, a] = await Promise.allSettled([getPeopleIProtect(), getContactAlerts()]);
     if (p.status === 'fulfilled') setPeople(p.value);
     if (a.status === 'fulfilled') setAlerts(a.value);
+    setLoadError(p.status === 'rejected' || a.status === 'rejected');
     setLoading(false); setRefreshing(false);
   }, []);
   useFocusEffect(useCallback(() => { void load(); }, [load]));
@@ -62,6 +64,8 @@ export default function ProtectingScreen() {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}>
         <ScreenHeader title="People I protect" subtitle="You are alerted when they press SOS" back="/(tabs)/profile" />
 
+        {loadError && <EmptyState title="Could not check for alerts" message="Someone you protect may need help. Check your connection and try again." onRetry={() => void load(true)} />}
+
         {active.map((a) => (
           <Pressable key={a.id} accessibilityRole="button" onPress={() => router.push(`/guardian/alert/${a.id}` as any)} style={styles.alert}>
             <Siren size={22} color="#FFFFFF" />
@@ -80,7 +84,7 @@ export default function ProtectingScreen() {
           <Button label="Become their trusted contact" onPress={join} loading={joining} disabled={code.replace(/\W/g, '').length < 6} />
         </Glass>
 
-        {loading ? <LoadingCards /> : people.length === 0 ? (
+        {loading ? <LoadingCards /> : people.length === 0 ? !loadError && (
           <EmptyState title="Nobody yet" message="When someone sends you their Sayaa invite code, enter it above." />
         ) : (
           <View style={{ gap: spacing.sm }}>

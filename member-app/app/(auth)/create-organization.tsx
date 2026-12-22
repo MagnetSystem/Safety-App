@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, KeyboardAvoidingView, Platform, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { GlassInput, ScreenHeader } from '../../src/components/ui-kit';
@@ -66,7 +66,6 @@ export default function CreateOrganizationScreen() {
 
   return (
     <Screen padded>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
           <ScreenHeader title="Set up your organization" subtitle={subtitle} onBack={back} />
           <View style={styles.progress} accessibilityLabel={`Step ${stepIndex + 1} of ${STEPS.length}`}>
@@ -117,7 +116,6 @@ export default function CreateOrganizationScreen() {
             </View>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
     </Screen>
   );
 }

@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Linking, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, Pressable, Linking } from 'react-native';
 import { useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Phone, MapPin, Paperclip, Siren, UserCheck, HandHeart, Navigation } from 'lucide-react-native';
 import { Screen } from '../../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, StatusPill, LoadingCards, EmptyState, GlassInput } from '../../../src/components/ui-kit';
 import { Button, InfoRow, PriorityPill, SectionTitle, adminStyles, reporterName, timeAgo } from '../../../src/components/admin-kit';
 import { colors, radius, spacing, typography, fonts } from '../../../src/constants/theme';
+import { isTransientError } from '../../../src/services/api';
 import { useAuth } from '../../../src/store/AuthContext';
 import { canManage } from '../../../src/lib/roles';
 import { acknowledgeSos, assignCase, errorMessage, getCase, getTeam, updateCaseStatus, type Case, type TeamMember } from '../../../src/services/adminService';
@@ -50,7 +51,12 @@ export default function CaseDetail() {
     if (!id) return;
     if (refresh) setRefreshing(true);
     const [c, e, m] = await Promise.allSettled([getCase(id), getEvidence(id), getMessages(id)]);
-    if (c.status === 'fulfilled') { setItem(c.value); setLoadError(false); } else setLoadError(true);
+    if (c.status === 'fulfilled') { setItem(c.value); setLoadError(false); }
+    else {
+      setLoadError(true);
+      // A blip keeps the case on screen. A real refusal (reassigned, access turned off) clears it.
+      if (!isTransientError(c.reason)) setItem(null);
+    }
     if (e.status === 'fulfilled') setEvidence(e.value);
     if (m.status === 'fulfilled') setMessages(m.value);
     setLoading(false);
@@ -63,7 +69,7 @@ export default function CaseDetail() {
   const liveSos = item?.type === 'EMERGENCY' && !['RESOLVED', 'CLOSED'].includes(item.status);
   useFocusEffect(useCallback(() => {
     if (!liveSos || !id) return;
-    const timer = setInterval(() => { getCase(id).then(setItem).catch(() => {}); }, 15_000);
+    const timer = setInterval(() => { getCase(id).then((c) => { setItem(c); setLoadError(false); }).catch(() => setLoadError(true)); }, 15_000);
     return () => clearInterval(timer);
   }, [liveSos, id]));
 
@@ -112,7 +118,7 @@ export default function CaseDetail() {
   };
 
   if (loading) return <Screen padded><ScreenHeader title="Case" back="/(admin)/cases" /><LoadingCards /></Screen>;
-  if (loadError || !item) return (
+  if (!item) return (
     <Screen padded>
       <ScreenHeader title="Case" back="/(admin)/cases" />
       <EmptyState title="This case could not load" message="It may have been reassigned, or you may be offline." onRetry={() => void load(true)} />
@@ -127,11 +133,11 @@ export default function CaseDetail() {
 
   return (
     <Screen padded>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={adminStyles.scroll}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}>
           <ScreenHeader title={emergency ? 'Emergency SOS' : categoryLabel(item.category)} subtitle={`${item.code} · ${timeAgo(item.createdAt)}`} back="/(admin)/cases" />
 
+          {loadError && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[adminStyles.error, { textAlign: 'center' }]}>Can&apos;t update right now. Showing the last details we received.</Text>}
           <View style={styles.pills}>
             {emergency && <View style={styles.sosTag}><Siren size={14} color="#FFFFFF" /><Text style={styles.sosTagText}>SOS</Text></View>}
             <StatusPill status={item.status} />
@@ -268,7 +274,6 @@ export default function CaseDetail() {
             </>
           )}
         </ScrollView>
-      </KeyboardAvoidingView>
     </Screen>
   );
 }

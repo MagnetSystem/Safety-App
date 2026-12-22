@@ -7,7 +7,7 @@ describe('RedisThrottlerStorage', () => {
   const storage = new RedisThrottlerStorage(new RedisService(new ConfigService({})));
 
   it('blocks once the limit is passed', async () => {
-    const results = [];
+    const results: Awaited<ReturnType<typeof storage.increment>>[] = [];
     for (let i = 0; i < 3; i++) results.push(await storage.increment('k1', 60_000, 2));
     expect(results.map((r) => r.isBlocked)).toEqual([false, false, true]);
     expect(results[2].totalHits).toBe(3);

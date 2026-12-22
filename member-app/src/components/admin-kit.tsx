@@ -160,7 +160,7 @@ export const adminStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  button: { minHeight: 56, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: spacing.xl, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  button: { minHeight: 56, borderRadius: radius.pill, borderWidth: 1.5, paddingHorizontal: spacing.md, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
   buttonText: { fontFamily: fonts.semibold, fontSize: 16, flexShrink: 1, textAlign: 'center' },
   disabled: { opacity: 0.4 },
   pressed: { opacity: 0.75, transform: [{ scale: 0.99 }] },

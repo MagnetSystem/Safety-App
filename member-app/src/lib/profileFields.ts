@@ -44,16 +44,10 @@ export const PROFILE_COLUMN_KEYS = new Set([
 ]);
 
 /** The backend requires an ISO 8601 date (YYYY-MM-DD) — anything else is rejected. */
-export function isValidIsoDate(value: string): boolean {
+function isValidIsoDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const d = new Date(`${value}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
-}
-
-/** As the user types digits, auto-inserts dashes so the result is always YYYY-MM-DD. */
-export function maskIsoDate(text: string): string {
-  const digits = text.replace(/\D/g, '').slice(0, 8);
-  return [digits.slice(0, 4), digits.slice(4, 6), digits.slice(6, 8)].filter(Boolean).join('-');
 }
 
 /** Convert a date entered as DD/MM/YYYY to the API's calendar date format. */
@@ -72,6 +66,7 @@ export function formatDayFirstDate(value: string): string {
   return `${day}/${month}/${year}`;
 }
 
+/** As the user types digits, auto-inserts slashes so the result is always DD/MM/YYYY. */
 export function maskDayFirstDate(text: string): string {
   const digits = text.replace(/\D/g, '').slice(0, 8);
   return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4, 8)].filter(Boolean).join('/');
@@ -81,7 +76,7 @@ export function fieldHint(field: ProfileFieldDef): string | undefined {
   if (field.help) return field.help;
   switch (field.type) {
     case 'date':
-      return 'Format: YYYY-MM-DD, e.g. 2003-05-14';
+      return 'Format: DD/MM/YYYY, e.g. 14/05/2003';
     case 'tel':
       return 'Numbers only, e.g. 9876543210';
     case 'email':
@@ -91,15 +86,14 @@ export function fieldHint(field: ProfileFieldDef): string | undefined {
   }
 }
 
-/** Reads each field's current value off a profile object, checking the direct column first, then the `profile` JSON blob. */
+/** Reads each field's current value off a profile object, checking the direct column first, then the `profile` JSON blob. Dates come back as DD/MM/YYYY, ready to show or edit. */
 export function valuesFromProfile(fields: ProfileFieldDef[], profile: Record<string, unknown>): Record<string, string> {
   const next: Record<string, string> = {};
   const extra = (profile.profile as Record<string, unknown> | undefined) ?? {};
   for (const f of fields) {
     const raw = profile[f.key] ?? extra[f.key] ?? '';
     let value = raw === true ? 'true' : raw === false ? 'false' : String(raw ?? '');
-    // Backend may return dateOfBirth as a full ISO datetime — keep only the date part.
-    if (f.type === 'date' && value) value = value.slice(0, 10);
+    if (f.type === 'date' && value) value = formatDayFirstDate(value);
     next[f.key] = value;
   }
   return next;
@@ -107,7 +101,8 @@ export function valuesFromProfile(fields: ProfileFieldDef[], profile: Record<str
 
 /**
  * Splits form values into the backend's direct-column patch and its free-form `profile` blob,
- * mapping the industry-specific `memberNumber` field onto the real `studentNumber` column.
+ * mapping the industry-specific `memberNumber` field onto the real `studentNumber` column
+ * and DD/MM/YYYY dates onto the ISO format the API expects.
  */
 export function buildProfilePatch(fields: ProfileFieldDef[], values: Record<string, string>) {
   const columnPatch: Record<string, unknown> = {};
@@ -118,7 +113,7 @@ export function buildProfilePatch(fields: ProfileFieldDef[], values: Record<stri
     if (f.type === 'number') parsed = raw ? Number(raw) : undefined;
     if (f.type === 'boolean') parsed = raw === 'true' || raw === '1';
     // The API validates dates as ISO strings and rejects "", so a blank optional date is left out.
-    if (f.type === 'date' && !raw) parsed = undefined;
+    if (f.type === 'date') parsed = raw ? dayFirstDateToIso(raw) ?? raw : undefined;
     if (f.key === 'memberNumber') {
       columnPatch.studentNumber = raw;
     } else if (PROFILE_COLUMN_KEYS.has(f.key)) {

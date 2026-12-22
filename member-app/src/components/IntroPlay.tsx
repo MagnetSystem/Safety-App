@@ -2,13 +2,14 @@ import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Camera, Check, MapPin, PencilLine, Plus, Siren, UserRound } from 'lucide-react-native';
 import { colors, fonts, glassSurface, radius, spacing, typography } from '../constants/theme';
+import { SosDome } from './SosDome';
 import { lightFeedback, successFeedback, tapFeedback } from '../services/haptics';
 
 /** The hands-on part of each intro page. None of it is required, and none of it leaves the phone. */
 
 /** Room every page keeps under the character, so it does not move between pages. */
 export const PLAY_HEIGHT = 112;
-const SOS_WIDTH = 214;
+const SOS_SIZE = 84;
 const HOLD_MS = 2000;
 
 function Caption({ children, good }: { children: string; good?: boolean }) {
@@ -68,7 +69,7 @@ export function PracticeSos({ active, still, onState }: { active: boolean; still
   const beckon = useBeckon(active && !still && (state === 'idle' || state === 'short'));
 
   const move = (next: PracticeState) => { setState(next); onState(next); };
-  const empty = () => Animated.timing(fill, { toValue: 0, duration: 220, useNativeDriver: true }).start();
+  const empty = () => Animated.timing(fill, { toValue: 0, duration: 220, useNativeDriver: false }).start();
   const finish = () => {
     holding.current = false;
     successFeedback();
@@ -84,7 +85,7 @@ export function PracticeSos({ active, still, onState }: { active: boolean; still
     tapFeedback();
     move('holding');
     fill.setValue(0);
-    Animated.timing(fill, { toValue: 1, duration: HOLD_MS, easing: Easing.linear, useNativeDriver: true }).start(({ finished }) => {
+    Animated.timing(fill, { toValue: 1, duration: HOLD_MS, easing: Easing.linear, useNativeDriver: false }).start(({ finished }) => {
       if (finished && holding.current) finish();
     });
   };
@@ -97,10 +98,10 @@ export function PracticeSos({ active, still, onState }: { active: boolean; still
 
   return (
     <View style={styles.play}>
-      <View style={{ width: SOS_WIDTH, height: 64 }}>
+      <View style={{ width: SOS_SIZE, height: SOS_SIZE }}>
         <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sosWave, {
           opacity: beckon.interpolate({ inputRange: [0, 0.05, 1], outputRange: [0, 0.32, 0] }),
-          transform: [{ scaleX: beckon.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) }, { scaleY: beckon.interpolate({ inputRange: [0, 1], outputRange: [1, 1.5] }) }],
+          transform: [{ scale: beckon.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] }) }],
         }]} />
         <Pressable
           accessibilityRole="button"
@@ -109,18 +110,15 @@ export function PracticeSos({ active, still, onState }: { active: boolean; still
           onAccessibilityTap={finish}
           onPressIn={press}
           onPressOut={release}
-          style={[styles.sos, state === 'done' && styles.sosDone]}
+          hitSlop={8}
+          pressRetentionOffset={40}
         >
-          {state !== 'done' && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sosFill, { transform: [{ translateX: fill.interpolate({ inputRange: [0, 1], outputRange: [-SOS_WIDTH, 0] }) }] }]} />}
-          <View style={styles.sosIcon}>
-            {state === 'done' ? <Check size={22} color={colors.success} strokeWidth={3} /> : <Siren size={21} color={colors.error} strokeWidth={2.2} />}
-          </View>
-          <Text allowFontScaling={false} style={styles.sosText}>
-            {state === 'done' ? "That's it!" : state === 'holding' ? 'Keep holding' : 'Hold to try'}
-          </Text>
+          <SosDome size={SOS_SIZE} progress={fill} pressed={state === 'holding'} done={state === 'done'}>
+            {state === 'done' ? <Check size={34} color="#FFFFFF" strokeWidth={3} /> : <Siren size={32} color="#FFFFFF" strokeWidth={2.2} />}
+          </SosDome>
         </Pressable>
       </View>
-      <Caption good={state === 'done'}>{state === 'short' ? 'Almost! Hold it for 2 seconds.' : 'Just practice. Nothing gets sent.'}</Caption>
+      <Caption good={state === 'done'}>{state === 'done' ? "That's it! Nothing was sent." : state === 'holding' ? 'Keep holding' : state === 'short' ? 'Almost! Hold it for 2 seconds.' : 'Hold to practice. Nothing gets sent.'}</Caption>
     </View>
   );
 }
@@ -275,12 +273,7 @@ const styles = StyleSheet.create({
   bubbleTail: { width: 12, height: 12, backgroundColor: colors.surface, transform: [{ rotate: '45deg' }], borderTopWidth: 1.5, borderLeftWidth: 1.5, borderColor: colors.edge },
   bubbleText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: colors.ink },
 
-  sosWave: { borderRadius: 32, backgroundColor: colors.error },
-  sos: { flex: 1, flexDirection: 'row', alignItems: 'center', borderRadius: 32, overflow: 'hidden', backgroundColor: colors.error, paddingHorizontal: 10 },
-  sosDone: { backgroundColor: colors.success },
-  sosFill: { backgroundColor: colors.errorDeep },
-  sosIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  sosText: { flex: 1, textAlign: 'center', paddingRight: 16, fontFamily: fonts.bold, fontSize: 18, color: '#FFFFFF' },
+  sosWave: { borderRadius: SOS_SIZE / 2, backgroundColor: colors.error },
 
   part: { ...glassSurface, overflow: 'visible', width: 76, height: 72, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', gap: 4 },
   partOn: { backgroundColor: colors.successTint },

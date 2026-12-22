@@ -43,12 +43,14 @@ export default function NotificationsScreen() {
   const [cases, setCases] = useState<Record<string, Case>>({});
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback((isRefresh = false) => {
     if (isRefresh) setRefreshing(true);
     getNotifications({ pageSize: 50 })
       .then(async (data) => {
         setItems(data.items);
+        setLoadError(false);
         // Team members see who is behind each alert: look up the reporter of each case once.
         if (!operator) return;
         const ids = [...new Set(data.items.map(incidentIdOf).filter((id): id is string => !!id))];
@@ -57,7 +59,7 @@ export default function NotificationsScreen() {
         results.forEach((r) => { if (r.status === 'fulfilled') byId[r.value.id] = r.value; });
         setCases(byId);
       })
-      .catch(() => {})
+      .catch(() => setLoadError(true))
       .finally(() => {
         setLoading(false);
         setRefreshing(false);
@@ -194,7 +196,9 @@ export default function NotificationsScreen() {
         renderSectionHeader={({ section }) => <Text style={styles.sectionTitle}>{section.title}</Text>}
         ListEmptyComponent={
           <View style={{ marginTop: spacing.lg }}>
-            {loading ? <LoadingCards /> : <EmptyState title="All quiet" message={operator ? 'SOS alerts and new cases will show up here.' : 'Updates on your reports will show up here.'} />}
+            {loading ? <LoadingCards /> : loadError
+              ? <EmptyState title="Notifications could not load" message="Check your connection and try again." onRetry={() => load(true)} />
+              : <EmptyState title="All quiet" message={operator ? 'SOS alerts and new cases will show up here.' : 'Updates on your reports will show up here.'} />}
           </View>
         }
         renderItem={renderItem}

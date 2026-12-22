@@ -1,7 +1,7 @@
 import React from 'react';
 import { useSegments } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { View, Text, StyleSheet, Platform, useWindowDimensions } from 'react-native';
+import { View, Text, StyleSheet, Platform, KeyboardAvoidingView, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CloudBackdrop, type SceneTone } from './Scenery';
 import { colors, gradients, radius, shadows, typography, spacing } from '../constants/theme';
@@ -41,6 +41,7 @@ export function PhoneFrame({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Every screen sits in this, so it also keeps text fields above the keyboard (Android no longer resizes for it). */
 export function Screen({ children, padded = true, style, scene }: { children: React.ReactNode, padded?: boolean, style?: any, scene?: SceneTone }) {
   const insets = useSafeAreaInsets();
   const segments = useSegments();
@@ -54,7 +55,7 @@ export function Screen({ children, padded = true, style, scene }: { children: Re
         paddingBottom: hasTabs ? 60 + Math.max(insets.bottom, 8) : insets.bottom }, style]}
     >
       {scene && <CloudBackdrop tone={scene} />}
-      {children}
+      <KeyboardAvoidingView behavior="padding" style={styles.fullScreen}>{children}</KeyboardAvoidingView>
     </LinearGradient>
   );
 }

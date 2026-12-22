@@ -2,19 +2,17 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, Switch } from 'react-native';
 import { GlassInput } from './ui-kit';
 import { colors, radius, spacing, typography, fonts } from '../constants/theme';
-import { dayFirstDateToIso, fieldHint, isValidIsoDate, maskDayFirstDate, maskIsoDate } from '../lib/profileFields';
+import { dayFirstDateToIso, fieldHint, maskDayFirstDate } from '../lib/profileFields';
 import type { ProfileFieldDef } from '../types';
 
 export function ProfileFieldInput({
   field,
   value,
   onChange,
-  dateFormat = 'iso',
 }: {
   field: ProfileFieldDef;
   value: string;
   onChange: (v: string) => void;
-  dateFormat?: 'iso' | 'day-first';
 }) {
   const label = `${field.label}${field.required ? ' *' : ''}`;
 
@@ -49,21 +47,19 @@ export function ProfileFieldInput({
   const hint = fieldHint(field);
 
   if (field.type === 'date') {
-    const dayFirst = dateFormat === 'day-first';
-    const invalid = value.length > 0 && !(dayFirst ? dayFirstDateToIso(value) : isValidIsoDate(value));
-    const dateHint = dayFirst ? 'Format: DD/MM/YYYY, e.g. 14/05/2003' : hint;
+    const invalid = value.length > 0 && !dayFirstDateToIso(value);
     return (
       <View>
         <GlassInput
           label={label}
           value={value}
-          onChangeText={(text) => onChange(dayFirst ? maskDayFirstDate(text) : maskIsoDate(text))}
-          placeholder={dayFirst ? 'DD/MM/YYYY' : 'YYYY-MM-DD'}
+          onChangeText={(text) => onChange(maskDayFirstDate(text))}
+          placeholder="DD/MM/YYYY"
           keyboardType="number-pad"
           maxLength={10}
         />
         <Text style={[styles.hint, invalid && styles.hintError]}>
-          {invalid ? `Enter a valid date as ${dayFirst ? 'DD/MM/YYYY, e.g. 14/05/2003' : 'YYYY-MM-DD, e.g. 2003-05-14'}` : dateHint}
+          {invalid ? 'Enter a valid date as DD/MM/YYYY, e.g. 14/05/2003' : hint}
         </Text>
       </View>
     );

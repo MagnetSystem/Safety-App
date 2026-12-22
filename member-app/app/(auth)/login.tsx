@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { GlassInput } from '../../src/components/ui-kit';
 import { Button } from '../../src/components/admin-kit';
@@ -35,7 +35,6 @@ export default function LoginScreen() {
 
   return (
     <Screen padded scene="dawn">
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* It watches you type your email and politely closes its eyes for the password. */}
         <MascotRing width={260} mood={field === 'password' ? 'rest' : field === 'email' ? 'down' : 'calm'} />
@@ -60,6 +59,8 @@ export default function LoginScreen() {
             value={password}
             onChangeText={setPassword}
             secureTextEntry
+            returnKeyType="go"
+            onSubmitEditing={handleSubmit}
             onFocus={() => setField('password')}
             onBlur={() => setField(null)}
           />
@@ -76,7 +77,6 @@ export default function LoginScreen() {
           <Text style={styles.newText}>New here? <Text style={styles.linkText}>Create an account</Text></Text>
         </Pressable>
       </ScrollView>
-      </KeyboardAvoidingView>
     </Screen>
   );
 }

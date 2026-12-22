@@ -26,7 +26,7 @@ export default function HomeScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [reportError, setReportError] = useState(false);
   const [contextError, setContextError] = useState(false);
-  const [contacts, setContacts] = useState(0);
+  const [contacts, setContacts] = useState<number | null>(null);
   const [reportTotal, setReportTotal] = useState(0);
   const [holding, setHolding] = useState(false);
   const request = useRef(0);
@@ -45,7 +45,7 @@ export default function HomeScreen() {
     if (n.status === 'fulfilled') setUnreadCount(n.value.total);
     if (c.status === 'fulfilled') setContacts(c.value.filter((x) => x.status === 'ACTIVE').length);
     setReportError(r.status === 'rejected');
-    setContextError(p.status === 'rejected');
+    setContextError(p.status === 'rejected' || c.status === 'rejected');
     setLoading(false);
     setRefreshing(false);
   }, []);
@@ -57,7 +57,8 @@ export default function HomeScreen() {
   const inOrganization = !!(profile?.organizationId ?? profile?.college?.id ?? user?.organizationId);
   return <Screen padded scene="dawn">
     <View style={styles.bleed}>
-    <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}>
+    {/* Scrolling is locked while SOS is held: otherwise a finger that drifts scrolls the page and cancels the alert. */}
+    <ScrollView scrollEnabled={!holding} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} refreshControl={<RefreshControl enabled={!holding} refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}>
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text accessibilityRole="header" style={styles.name}>Hey, {firstName}</Text>
@@ -72,12 +73,12 @@ export default function HomeScreen() {
       <View style={styles.hero}>
         <MascotRing width={312} mood={holding ? 'alert' : 'calm'} tone={holding ? 'alert' : 'dawn'} />
         <SOSButton onArmed={() => router.push('/report/emergency')} onHoldingChange={setHolding} />
-        <Text style={styles.recipient}>{loading ? 'Checking who gets your alert...' : contextError ? 'Recipient details unavailable.' : recipientsText(inOrganization, contacts)}</Text>
+        <Text style={styles.recipient}>{loading ? 'Checking who gets your alert...' : contextError ? 'Recipient details unavailable.' : recipientsText(inOrganization, contacts ?? 0)}</Text>
         {contextError && <Pressable accessibilityRole="button" onPress={() => void load(true)} style={styles.retry}><Text style={styles.link}>Refresh safety setup</Text></Pressable>}
       </View>
 
       <View style={styles.stats}>
-        <StatTile label={contacts === 1 ? 'Trusted contact' : 'Trusted contacts'} value={loading ? '–' : contacts} icon={Users} onPress={() => router.push('/trusted-contacts' as any)} />
+        <StatTile label={contacts === 1 ? 'Trusted contact' : 'Trusted contacts'} value={contacts ?? '–'} icon={Users} onPress={() => router.push('/trusted-contacts' as any)} />
         <StatTile label={reportTotal === 1 ? 'Report filed' : 'Reports filed'} value={loading ? '–' : reportTotal} tone="warn" icon={FileText} onPress={() => router.push('/(tabs)/reports')} />
       </View>
 
@@ -119,7 +120,7 @@ const styles = StyleSheet.create({
   bell: { width: 52, height: 52, flexShrink: 0, borderRadius: 26, backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.edge, alignItems: 'center', justifyContent: 'center' },
   badge: { position: 'absolute', top: 2, right: 2, minWidth: 20, minHeight: 20, backgroundColor: colors.error, borderRadius: 10, borderWidth: 2, borderColor: colors.surface, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center' },
   badgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 15, includeFontPadding: false, textAlign: 'center', fontFamily: fonts.bold },
-  hero: { gap: 14, marginTop: -4 },
+  hero: { gap: 6, marginTop: -4 },
   recipient: { ...typography.caption, fontSize: 15, color: colors.subink, textAlign: 'center' },
   stats: { flexDirection: 'row', gap: 12 },
   sectionTitle: { ...typography.h2, color: colors.ink },

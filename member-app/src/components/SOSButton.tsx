@@ -2,14 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, Animated, Easing, AccessibilityInfo } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Siren } from 'lucide-react-native';
-import { colors, fonts } from '../constants/theme';
+import { colors, fonts, typography } from '../constants/theme';
+import { SosDome } from './SosDome';
 import { heavyFeedback, lightFeedback, tapFeedback } from '../services/haptics';
 import { confirmAsync } from '../utils/confirm';
 
 const HOLD_MS = 2000;
-const HEIGHT = 88;
+const SIZE = 156;
 
-/** Hold-to-send SOS. `onHoldingChange` lets the screen react (the character wakes up) while it is held. */
+/** Round hold-to-send SOS. `onHoldingChange` lets the screen react (the character wakes up) while it is held. */
 export function SOSButton({ onArmed, onHoldingChange }: { onArmed: () => void; onHoldingChange?: (holding: boolean) => void }) {
   const [wave1] = useState(() => new Animated.Value(0));
   const [wave2] = useState(() => new Animated.Value(0));
@@ -21,7 +22,6 @@ export function SOSButton({ onArmed, onHoldingChange }: { onArmed: () => void; o
   const [holding, setHolding] = useState(false);
   const [hint, setHint] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(2);
-  const [width, setWidth] = useState(0);
 
   const [reduceMotion, setReduceMotion] = useState(true);
   useEffect(() => {
@@ -123,110 +123,69 @@ export function SOSButton({ onArmed, onHoldingChange }: { onArmed: () => void; o
   };
 
   const ringStyle = (animValue: Animated.Value) => ({
-    transform: [
-      {
-        scaleX: animValue.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }),
-      },
-      {
-        scaleY: animValue.interpolate({ inputRange: [0, 1], outputRange: [1, 1.3] }),
-      },
-    ],
-    opacity: !holding || reduceMotion ? 0 : animValue.interpolate({
+    transform: [{ scale: animValue.interpolate({ inputRange: [0, 1], outputRange: [1, 1.4] }) }],
+    opacity: animValue.interpolate({
       inputRange: [0, 0.6, 1],
       outputRange: [0.5, 0.2, 0],
     }),
   });
 
   return (
-    <View style={styles.wrap} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wave, ringStyle(wave1)]} />
-      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wave, ringStyle(wave2)]} />
+    <View style={styles.wrap}>
+      <View style={styles.circle}>
+        {/* Only there while held: Android can leave a native-driven glow on screen after it stops. */}
+        {holding && !reduceMotion && (
+          <>
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wave, ringStyle(wave1)]} />
+            <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.wave, ringStyle(wave2)]} />
+          </>
+        )}
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Emergency SOS"
-        accessibilityHint="Hold for two seconds to send an alert. Screen reader users can activate to confirm."
-        onAccessibilityTap={async () => {
-          const confirmed = await confirmAsync({
-            title: 'Send emergency SOS?',
-            message: 'This alerts your configured recipients.',
-            confirmLabel: 'Send SOS',
-            destructive: true,
-          });
-          if (confirmed) arm();
-        }}
-        onPressIn={onPressIn}
-        onPressOut={onPressOut}
-        onPress={onPressOut}
-        disabled={armed}
-        style={styles.button}
-      >
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.fill, { width, transform: [{ translateX: progress.interpolate({ inputRange: [0, 1], outputRange: [-width, 0] }) }] }]}
-        />
-        <View style={styles.icon}><Siren size={26} color={colors.error} strokeWidth={2.2} /></View>
-        <View style={styles.text}>
-          <Text style={styles.title}>{holding ? `Sending in ${secondsLeft}` : 'SOS'}</Text>
-          <Text style={styles.subtitle}>
-            {holding ? 'Keep holding' : hint ? 'Hold for the full 2 seconds' : 'Hold for 2 seconds'}
-          </Text>
-        </View>
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Emergency SOS"
+          accessibilityHint="Hold for two seconds to send an alert. Screen reader users can activate to confirm."
+          onAccessibilityTap={async () => {
+            const confirmed = await confirmAsync({
+              title: 'Send emergency SOS?',
+              message: 'This alerts your configured recipients.',
+              confirmLabel: 'Send SOS',
+              destructive: true,
+            });
+            if (confirmed) arm();
+          }}
+          onPressIn={onPressIn}
+          onPressOut={onPressOut}
+          onPress={onPressOut}
+          disabled={armed}
+          hitSlop={8}
+          // A shaky finger that slides a little must not cancel the alert.
+          pressRetentionOffset={40}
+          style={styles.button}
+        >
+          <SosDome size={SIZE} progress={progress} pressed={holding}>
+            {holding ? (
+              <Text allowFontScaling={false} style={styles.count}>{secondsLeft}</Text>
+            ) : (
+              <>
+                <Siren size={34} color="#FFFFFF" strokeWidth={2.2} />
+                <Text allowFontScaling={false} style={styles.title}>SOS</Text>
+              </>
+            )}
+          </SosDome>
+        </Pressable>
+      </View>
+      <Text style={styles.hint}>{holding ? 'Keep holding' : hint ? 'Hold for the full 2 seconds' : 'Hold for 2 seconds'}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: {
-    alignSelf: 'stretch',
-  },
-  wave: {
-    borderRadius: HEIGHT / 2,
-    backgroundColor: colors.error,
-  },
-  button: {
-    minHeight: HEIGHT,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: HEIGHT / 2,
-    backgroundColor: colors.error,
-    overflow: 'hidden',
-    paddingHorizontal: 14,
-  },
-  fill: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    backgroundColor: colors.errorDeep,
-  },
-  icon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#FFFFFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  text: {
-    flex: 1,
-    alignItems: 'center',
-    // Balances the icon so the label sits in the middle of the button.
-    paddingRight: 60,
-  },
-  title: {
-    fontFamily: fonts.bold,
-    fontSize: 26,
-    lineHeight: 32,
-    letterSpacing: -0.4,
-    color: '#FFFFFF',
-  },
-  subtitle: {
-    fontFamily: fonts.medium,
-    fontSize: 14,
-    lineHeight: 19,
-    color: '#FFFFFF',
-    textAlign: 'center',
-  },
+  wrap: { alignSelf: 'stretch', alignItems: 'center', gap: 10 },
+  circle: { width: SIZE, height: SIZE },
+  wave: { borderRadius: SIZE / 2, backgroundColor: colors.error },
+  button: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
+  title: { fontFamily: fonts.bold, fontSize: 30, lineHeight: 35, color: '#FFFFFF' },
+  count: { fontFamily: fonts.bold, fontSize: 60, lineHeight: 70, color: '#FFFFFF' },
+  hint: { ...typography.label, fontSize: 17, lineHeight: 23, color: colors.ink, textAlign: 'center' },
 });

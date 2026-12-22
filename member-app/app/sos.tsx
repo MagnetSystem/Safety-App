@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable } from 'react-native';
+import { View, Text, StyleSheet, Pressable, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Screen } from '../src/components/PhoneFrame';
 import { SOSButton } from '../src/components/SOSButton';
@@ -16,6 +16,9 @@ export default function SosShortcutScreen() {
   const router = useRouter();
   const { user } = useAuth();
   const [holding, setHolding] = useState(false);
+  const { height } = useWindowDimensions();
+  // The character gives way on short phones so the button and the way out always fit.
+  const ringWidth = Math.max(140, Math.min((height - 530) / 0.75, 320));
 
   // Staff accounts handle SOS alerts; only members can send one.
   if (user && isOperator(user.role)) {
@@ -36,7 +39,7 @@ export default function SosShortcutScreen() {
   return (
     <Screen padded scene="dawn">
       <View style={styles.wrap}>
-        <MascotRing mood={holding ? 'alert' : 'down'} tone={holding ? 'alert' : 'dawn'} />
+        <MascotRing width={ringWidth} mood={holding ? 'alert' : 'down'} tone={holding ? 'alert' : 'dawn'} />
         <Text style={styles.title}>Emergency SOS</Text>
         <Text style={styles.sub}>Hold the button for 2 seconds. We alert your safety team and trusted contacts with your location.</Text>
         <SOSButton onArmed={() => router.replace('/report/emergency')} onHoldingChange={setHolding} />

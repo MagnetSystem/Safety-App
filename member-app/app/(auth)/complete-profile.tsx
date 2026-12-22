@@ -7,13 +7,11 @@ import { ProfileFieldInput } from '../../src/components/ProfileFieldInput';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, spacing, typography, fonts } from '../../src/constants/theme';
 import { getMyProfile, updateMyProfile } from '../../src/services/membersService';
-import { dayFirstDateToIso, formatDayFirstDate, isValidIsoDate, buildProfilePatch, resolveMemberFields, FALLBACK_PROFILE_FIELDS } from '../../src/lib/profileFields';
+import { dayFirstDateToIso, valuesFromProfile, buildProfilePatch, resolveMemberFields, FALLBACK_PROFILE_FIELDS } from '../../src/lib/profileFields';
 import { useAuth } from '../../src/store/AuthContext';
 import { Building2 } from 'lucide-react-native';
 import { confirmAsync } from '../../src/utils/confirm';
 import type { ProfileFieldDef } from '../../src/types';
-
-const DAY_FIRST_DATE_FIELDS = new Set(['dateOfBirth', 'startDate']);
 
 export default function CompleteProfileScreen() {
   const router = useRouter();
@@ -32,15 +30,7 @@ export default function CompleteProfileScreen() {
         const usable = resolveMemberFields(p);
         setFields(usable);
         setOrgName(p.organization?.name ?? null);
-        const next: Record<string, string> = {};
-        for (const f of usable) {
-          const fromColumn = (p as Record<string, unknown>)[f.key];
-          const fromProfile = p.profile?.[f.key];
-          const raw = fromColumn ?? fromProfile ?? '';
-          const value = raw === true ? 'true' : raw === false ? 'false' : String(raw ?? '');
-          next[f.key] = DAY_FIRST_DATE_FIELDS.has(f.key) ? formatDayFirstDate(value) : value;
-        }
-        setValues(next);
+        setValues(valuesFromProfile(usable, p as unknown as Record<string, unknown>));
       })
       // Without the profile we don't know which fields this organization needs, so don't guess.
       .catch(() => setLoadFailed(true))
@@ -62,7 +52,7 @@ export default function CompleteProfileScreen() {
     return fields.every((f) => {
       const value = (values[f.key] ?? '').toString().trim();
       if (f.required && value.length === 0) return false;
-      if (f.type === 'date' && value && !(DAY_FIRST_DATE_FIELDS.has(f.key) ? dayFirstDateToIso(value) : isValidIsoDate(value))) return false;
+      if (f.type === 'date' && value && !dayFirstDateToIso(value)) return false;
       return true;
     });
   }, [fields, values]);
@@ -72,14 +62,7 @@ export default function CompleteProfileScreen() {
     setError(null);
     setSubmitting(true);
     try {
-      const apiValues = { ...values };
-      for (const field of fields) {
-        if (!DAY_FIRST_DATE_FIELDS.has(field.key) || !apiValues[field.key]?.trim()) continue;
-        const isoDate = dayFirstDateToIso(apiValues[field.key]);
-        if (!isoDate) throw new Error(`Enter ${field.label} as DD/MM/YYYY.`);
-        apiValues[field.key] = isoDate;
-      }
-      const { columnPatch, profile } = buildProfilePatch(fields, apiValues);
+      const { columnPatch, profile } = buildProfilePatch(fields, values);
       await updateMyProfile({ ...columnPatch, profile } as any);
       await refreshProfileStatus();
       router.replace('/');
@@ -137,7 +120,7 @@ export default function CompleteProfileScreen() {
             <View key={group} style={{ gap: spacing.md }}>
               <Text style={styles.sectionTitle}>{group.replace(/_/g, ' ')}</Text>
               {groupFields.map((f) => (
-                <ProfileFieldInput key={f.key} field={f} value={values[f.key] ?? ''} onChange={(v) => setValue(f.key, v)} dateFormat={DAY_FIRST_DATE_FIELDS.has(f.key) ? 'day-first' : 'iso'} />
+                <ProfileFieldInput key={f.key} field={f} value={values[f.key] ?? ''} onChange={(v) => setValue(f.key, v)} />
               ))}
             </View>
           ))}

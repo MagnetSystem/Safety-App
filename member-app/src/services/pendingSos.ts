@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createComplaint, type CreateComplaintInput } from './incidentsService';
 import { captureSession, isCurrentSession, sessionConfig } from './api';
+import type { Report } from '../types';
 
 // Ownerless entries in the legacy pendingSos key are retained, never attributed to a new user.
 const KEY = 'pendingSos.v2';
@@ -36,6 +37,40 @@ export async function acknowledgeSos(requestId: string, userId: string): Promise
     await AsyncStorage.setItem(KEY, JSON.stringify(current.filter(entry => entry.userId !== userId || entry.payload.requestId !== requestId)));
   });
 }
+/** Adds a location to an alert that is still waiting to be sent. Does nothing once it has gone. */
+export async function addLocationToQueuedSos(
+  requestId: string,
+  userId: string,
+  gps: Pick<CreateComplaintInput, 'gpsLat' | 'gpsLng' | 'gpsAccuracy'>,
+): Promise<void> {
+  await serialized(async () => {
+    const list = await readQueue();
+    const item = list.find(entry => entry.userId === userId && entry.payload.requestId === requestId);
+    if (!item) return;
+    item.payload = { ...item.payload, ...gps };
+    await AsyncStorage.setItem(KEY, JSON.stringify(list));
+  });
+}
+
+export type DeliveredSos = Report & { guardiansNotified?: number };
+// Kept for the life of the app, so a screen that asks just after delivery still finds out.
+const delivered = new Map<string, DeliveredSos>();
+const listeners = new Set<(requestId: string) => void>();
+/** Calls back once, when a saved alert has reached the server. Returns an unsubscribe function. */
+export function onSosDelivered(requestId: string, callback: (sos: DeliveredSos) => void): () => void {
+  let done = false;
+  const check = (id: string) => {
+    const sos = delivered.get(requestId);
+    if (done || id !== requestId || !sos) return;
+    done = true;
+    listeners.delete(check);
+    callback(sos);
+  };
+  listeners.add(check);
+  check(requestId);
+  return () => { done = true; listeners.delete(check); };
+}
+
 export async function pendingSosCount(): Promise<number> {
   const session = await captureSession();
   return serialized(async () => (await readQueue()).filter(item => item.userId === session.userId).length);
@@ -51,7 +86,9 @@ export async function flushSos(): Promise<number> {
     for (const item of list.filter(entry => entry.userId === session.userId).slice(0, 10)) {
       if (!isCurrentSession(session)) break;
       try {
-        await createComplaint(item.payload, sessionConfig(session));
+        const created = await createComplaint(item.payload, sessionConfig(session));
+        delivered.set(item.payload.requestId!, created);
+        listeners.forEach(notify => notify(item.payload.requestId!));
         await acknowledgeSos(item.payload.requestId!, session.userId);
         sent += 1;
       } catch (error) {

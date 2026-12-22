@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ticket } from 'lucide-react-native';
 import { Glass, GlassInput, ScreenHeader } from '../../src/components/ui-kit';
@@ -67,7 +67,6 @@ export default function RegisterScreen() {
 
   return (
     <Screen padded>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
           <ScreenHeader title={title} subtitle={subtitle} onBack={back} />
 
@@ -119,7 +118,6 @@ export default function RegisterScreen() {
             <Text style={styles.loginText}>Already have an account? <Text style={styles.loginLink}>Sign in</Text></Text>
           </Pressable>
         </ScrollView>
-      </KeyboardAvoidingView>
     </Screen>
   );
 }
