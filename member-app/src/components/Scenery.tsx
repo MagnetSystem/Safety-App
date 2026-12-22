@@ -1,9 +1,11 @@
-import React from 'react';
-import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import React, { useEffect, useMemo } from 'react';
+import { Animated, Platform, StyleSheet, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { useIsFocused } from 'expo-router';
 import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 import { radius } from '../constants/theme';
-import { CloudPaint, CloudPuffs, type CloudShape } from './Clouds';
-import { Mascot, type MascotHandle, type MascotMood } from './Mascot';
+import { driftAcross, keepWindBlowing } from '../lib/wind';
+import { Cloud, CloudPaint, CloudPuffs, type CloudShape } from './Clouds';
+import { Mascot, useReduceMotion, type MascotHandle, type MascotMood } from './Mascot';
 
 export type SceneTone = 'dawn' | 'alert';
 
@@ -11,21 +13,34 @@ const SKY = {
   dawn: { top: '#E3D3FF', middle: '#FFDDCB', tints: ['#F3E6FF', '#FFEBE1'] },
   alert: { top: '#FFC4B8', middle: '#FFD3C6', tints: ['#FFE3DC', '#FFEBE3'] },
 } as const;
-const SKY_CLOUDS: { shape: CloudShape; x: number; y: number; width: number; tint: 0 | 1 }[] = [
-  { shape: 'small', x: -58, y: 104, width: 150, tint: 1 },
-  { shape: 'back', x: 292, y: 128, width: 156, tint: 0 },
-  { shape: 'right', x: -72, y: 262, width: 148, tint: 0 },
-  { shape: 'left', x: 306, y: 316, width: 150, tint: 1 },
-  { shape: 'small', x: -44, y: 424, width: 126, tint: 1 },
-  { shape: 'small', x: 300, y: 474, width: 118, tint: 0 },
+// Drawn for a 390-wide screen. Bigger clouds feel closer, so they pass a little faster.
+const SKY_CLOUDS: { shape: CloudShape; x: number; y: number; width: number; tint: 0 | 1; laps: number }[] = [
+  { shape: 'small', x: -58, y: 104, width: 150, tint: 1, laps: 4 },
+  { shape: 'back', x: 292, y: 128, width: 156, tint: 0, laps: 5 },
+  { shape: 'right', x: -72, y: 262, width: 148, tint: 0, laps: 4 },
+  { shape: 'left', x: 306, y: 316, width: 150, tint: 1, laps: 5 },
+  { shape: 'small', x: -44, y: 424, width: 126, tint: 1, laps: 3 },
+  { shape: 'small', x: 300, y: 474, width: 118, tint: 0, laps: 3 },
 ];
 
-/** Fluffy clouds in a soft sky behind a whole screen. Sits still; content scrolls over it. */
+/** Fluffy clouds drifting slowly through a soft sky behind a whole screen. Content scrolls over it. */
 export function CloudBackdrop({ tone = 'dawn' }: { tone?: SceneTone }) {
   const sky = SKY[tone];
+  const window = useWindowDimensions();
+  // On a wide browser window the app sits in a phone-sized frame.
+  const span = Platform.OS === 'web' && window.width > 480 ? 380 : window.width;
+  const scale = span / 390;
+  const reduceMotion = useReduceMotion();
+  const focused = useIsFocused();
+  const moving = focused && !reduceMotion;
+  useEffect(() => (moving ? keepWindBlowing() : undefined), [moving]);
+  const clouds = useMemo(() => SKY_CLOUDS.map((c) => ({
+    ...c, width: c.width * scale, left: c.x * scale, drift: driftAcross(c.x * scale, c.width * scale, span, c.laps),
+  })), [scale, span]);
+
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height={600} viewBox="0 0 390 600" preserveAspectRatio="xMidYMin slice">
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sky]}>
+      <Svg width="100%" height={600 * scale} viewBox="0 0 390 600" preserveAspectRatio="none">
         <Defs>
           {/* White clouds need a little colour behind them; it fades into the page further down. */}
           <LinearGradient id={`sky-${tone}`} x1="0" y1="0" x2="0" y2="1">
@@ -33,11 +48,14 @@ export function CloudBackdrop({ tone = 'dawn' }: { tone?: SceneTone }) {
             <Stop offset="0.5" stopColor={sky.middle} stopOpacity={0.75} />
             <Stop offset="1" stopColor={sky.middle} stopOpacity={0} />
           </LinearGradient>
-          {sky.tints.map((tint, i) => <CloudPaint key={tint} id={`cloud-${tone}-${i}`} tint={tint} />)}
         </Defs>
         <Path d="M0 0h390v600H0z" fill={`url(#sky-${tone})`} />
-        {SKY_CLOUDS.map((c) => <CloudPuffs key={c.y} shape={c.shape} paint={`cloud-${tone}-${c.tint}`} x={c.x} y={c.y} width={c.width} />)}
       </Svg>
+      {clouds.map((c) => (
+        <Animated.View key={c.y} renderToHardwareTextureAndroid style={{ position: 'absolute', left: 0, top: c.y * scale, transform: [{ translateX: reduceMotion ? c.left : c.drift }] }}>
+          <Cloud shape={c.shape} width={c.width} tint={sky.tints[c.tint]} />
+        </Animated.View>
+      ))}
     </View>
   );
 }
@@ -124,5 +142,6 @@ export function MascotPicture({ width = 116, height = 96, tone = 'lavender', moo
 }
 
 const styles = StyleSheet.create({
+  sky: { overflow: 'hidden' },
   picture: { overflow: 'hidden', borderRadius: radius.lg },
 });
