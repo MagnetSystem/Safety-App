@@ -7,6 +7,7 @@ import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import * as Notifications from 'expo-notifications';
 import { PhoneFrame } from '../src/components/PhoneFrame';
+import { CloudWelcome } from '../src/components/CloudWelcome';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -87,6 +88,7 @@ export default function RootLayout() {
             <Stack.Screen name="chat/[id]" />
             <Stack.Screen name="help" />
           </Stack>
+          <CloudWelcome />
         </PhoneFrame>
       </AuthProvider>
     </ErrorBoundary>

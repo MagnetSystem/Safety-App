@@ -1,31 +1,42 @@
 import React from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
-import { colors, radius } from '../constants/theme';
+import Svg, { Defs, Ellipse, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
+import { radius } from '../constants/theme';
+import { CloudPaint, CloudPuffs, type CloudShape } from './Clouds';
 import { Mascot, type MascotHandle, type MascotMood } from './Mascot';
 
 export type SceneTone = 'dawn' | 'alert';
 
-/** Soft clouds behind a whole screen. Sits still; content scrolls over it. */
+const SKY = {
+  dawn: { top: '#E3D3FF', middle: '#FFDDCB', tints: ['#F3E6FF', '#FFEBE1'] },
+  alert: { top: '#FFC4B8', middle: '#FFD3C6', tints: ['#FFE3DC', '#FFEBE3'] },
+} as const;
+const SKY_CLOUDS: { shape: CloudShape; x: number; y: number; width: number; tint: 0 | 1 }[] = [
+  { shape: 'small', x: -58, y: 104, width: 150, tint: 1 },
+  { shape: 'back', x: 292, y: 128, width: 156, tint: 0 },
+  { shape: 'right', x: -72, y: 262, width: 148, tint: 0 },
+  { shape: 'left', x: 306, y: 316, width: 150, tint: 1 },
+  { shape: 'small', x: -44, y: 424, width: 126, tint: 1 },
+  { shape: 'small', x: 300, y: 474, width: 118, tint: 0 },
+];
+
+/** Fluffy clouds in a soft sky behind a whole screen. Sits still; content scrolls over it. */
 export function CloudBackdrop({ tone = 'dawn' }: { tone?: SceneTone }) {
-  const near = tone === 'alert' ? colors.rose : colors.lavender;
-  const far = tone === 'alert' ? '#FFD0BC' : colors.peach;
-  const clouds = [
-    { x: 18, y: 150, r: 74, c: far }, { x: 372, y: 165, r: 84, c: near }, { x: 58, y: 232, r: 78, c: near },
-    { x: 350, y: 300, r: 70, c: far }, { x: 6, y: 352, r: 72, c: far }, { x: 384, y: 420, r: 76, c: near },
-  ];
+  const sky = SKY[tone];
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      <Svg width="100%" height={560} viewBox="0 0 390 560" preserveAspectRatio="xMidYMin slice">
+      <Svg width="100%" height={600} viewBox="0 0 390 600" preserveAspectRatio="xMidYMin slice">
         <Defs>
-          {[near, far].map((c, i) => (
-            <LinearGradient key={c} id={`cloud-${tone}-${i}`} x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0" stopColor={c} stopOpacity={0.5} />
-              <Stop offset="0.75" stopColor={c} stopOpacity={0} />
-            </LinearGradient>
-          ))}
+          {/* White clouds need a little colour behind them; it fades into the page further down. */}
+          <LinearGradient id={`sky-${tone}`} x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={sky.top} stopOpacity={0.75} />
+            <Stop offset="0.5" stopColor={sky.middle} stopOpacity={0.75} />
+            <Stop offset="1" stopColor={sky.middle} stopOpacity={0} />
+          </LinearGradient>
+          {sky.tints.map((tint, i) => <CloudPaint key={tint} id={`cloud-${tone}-${i}`} tint={tint} />)}
         </Defs>
-        {clouds.map((c) => <Circle key={`${c.x}-${c.y}`} cx={c.x} cy={c.y} r={c.r} fill={`url(#cloud-${tone}-${c.c === near ? 0 : 1})`} />)}
+        <Path d="M0 0h390v600H0z" fill={`url(#sky-${tone})`} />
+        {SKY_CLOUDS.map((c) => <CloudPuffs key={c.y} shape={c.shape} paint={`cloud-${tone}-${c.tint}`} x={c.x} y={c.y} width={c.width} />)}
       </Svg>
     </View>
   );
@@ -78,28 +89,35 @@ export function MascotRing({ mascot, width = 320, mood = 'calm', tone = 'dawn', 
   );
 }
 
-/** Small landscape with the character in it, for the left side of a card. */
+/** Small picture of the character sitting in the clouds, for the left side of a card. */
 export function MascotPicture({ width = 116, height = 96, tone = 'lavender', mood = 'calm', style }: {
   width?: number; height?: number; tone?: 'lavender' | 'sun' | 'rose'; mood?: MascotMood; style?: StyleProp<ViewStyle>;
 }) {
-  const sky = { lavender: ['#DCC9FF', '#F3EAFF'], sun: ['#FFE49A', '#FFF3D4'], rose: ['#FFC9BC', '#FFECE5'] }[tone];
-  const hill = { lavender: '#FFFFFF', sun: colors.leaf, rose: '#FFFFFF' }[tone];
+  const sky = { lavender: ['#D3BCFF', '#EEE2FF'], sun: ['#FFDC85', '#FFEFC6'], rose: ['#FFC0B1', '#FFE4DB'] }[tone];
+  const tint = { lavender: '#EADBFF', sun: '#FFEBC0', rose: '#FFDDD3' }[tone];
   const id = `picture-${tone}`;
-  // Banner-shaped pictures stretch the landscape instead of cropping the hills away.
-  const fit = width > height * 1.6 ? 'none' : 'xMidYMid slice';
+  // The drawing is always 96 tall and as wide as the picture's shape needs, so clouds never stretch.
+  const wide = (96 * width) / height;
+  const box = `0 0 ${wide} 96`;
+  const bank = wide * 0.64;
   return (
     <View pointerEvents="none" style={[styles.picture, { width, height }, style]}>
-      <Svg width="100%" height={height} viewBox="0 0 116 96" preserveAspectRatio={fit} style={StyleSheet.absoluteFill}>
-        <Defs><LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky[0]} /><Stop offset="1" stopColor={sky[1]} /></LinearGradient></Defs>
-        <Path d="M0 0h116v96H0z" fill={`url(#${id})`} />
-        <Circle cx={14} cy={34} r={16} fill="#FFFFFF" fillOpacity={0.4} />
-        <Circle cx={104} cy={26} r={20} fill="#FFFFFF" fillOpacity={0.35} />
+      <Svg width="100%" height={height} viewBox={box} preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
+        <Defs>
+          <LinearGradient id={id} x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={sky[0]} /><Stop offset="1" stopColor={sky[1]} /></LinearGradient>
+          <CloudPaint id={`${id}-far`} tint={tint} />
+        </Defs>
+        <Path d={`M0 0h${wide}v96H0z`} fill={`url(#${id})`} />
+        <CloudPuffs shape="small" paint={`${id}-far`} x={wide * 0.05 - 12} y={20} width={38} />
+        <CloudPuffs shape="back" paint={`${id}-far`} x={wide * 0.95 - 32} y={9} width={44} />
       </Svg>
-      <Mascot size={height * 0.72} mood={mood} still style={{ alignSelf: 'center', marginTop: height * 0.17 }} />
-      <Svg width="100%" height={height} viewBox="0 0 116 96" preserveAspectRatio={fit} style={StyleSheet.absoluteFill}>
-        <Circle cx={8} cy={98} r={26} fill={hill} fillOpacity={0.9} />
-        <Circle cx={112} cy={100} r={28} fill={hill} fillOpacity={0.9} />
-        <Ellipse cx={60} cy={102} rx={40} ry={18} fill={hill} fillOpacity={0.75} />
+      <Mascot size={height * 0.72} mood={mood} still style={{ alignSelf: 'center', marginTop: height * 0.15 }} />
+      <Svg width="100%" height={height} viewBox={box} preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
+        <Defs><CloudPaint id={`${id}-near`} tint={tint} /></Defs>
+        <CloudPuffs shape="left" paint={`${id}-near`} x={-wide * 0.1} y={86 - bank * 0.2} width={bank} />
+        <CloudPuffs shape="right" paint={`${id}-near`} x={wide * 0.46} y={86 - bank * 0.2} width={bank} />
+        {/* In front of its feet, so it sits in the clouds instead of hovering over them. */}
+        <CloudPuffs shape="back" paint={`${id}-near`} x={wide / 2 - 41} y={71} width={82} />
       </Svg>
     </View>
   );

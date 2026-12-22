@@ -9,6 +9,7 @@ import { colors, spacing, typography, fonts } from '../../src/constants/theme';
 import { getMyProfile, updateMyProfile } from '../../src/services/membersService';
 import { dayFirstDateToIso, valuesFromProfile, buildProfilePatch, resolveMemberFields, FALLBACK_PROFILE_FIELDS } from '../../src/lib/profileFields';
 import { useAuth } from '../../src/store/AuthContext';
+import { playWelcome } from '../../src/lib/welcome';
 import { Building2 } from 'lucide-react-native';
 import { confirmAsync } from '../../src/utils/confirm';
 import type { ProfileFieldDef } from '../../src/types';
@@ -65,6 +66,7 @@ export default function CompleteProfileScreen() {
       const { columnPatch, profile } = buildProfilePatch(fields, values);
       await updateMyProfile({ ...columnPatch, profile } as any);
       await refreshProfileStatus();
+      await playWelcome("You're all set!");
       router.replace('/');
     } catch (err: any) {
       const raw = err.response?.data?.message;

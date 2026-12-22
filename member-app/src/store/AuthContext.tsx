@@ -9,6 +9,7 @@ import { login as loginRequest, registerStudent as registerRequest, getMe, Regis
 import { getMyProfile } from '../services/membersService';
 import { isProfileComplete } from '../lib/profileFields';
 import { isOperator } from '../lib/roles';
+import { whenWelcomeOver } from '../lib/welcome';
 
 interface SessionUser {
   id: string;
@@ -24,7 +25,7 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   profileIncomplete: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<{ incomplete: boolean; operator: boolean }>;
   register: (input: RegisterStudentInput) => Promise<boolean>;
   /** Start a session from tokens another endpoint issued (e.g. creating an organization). */
   startSession: (data: { accessToken: string; refreshToken: string; user: SessionUser }) => Promise<void>;
@@ -132,7 +133,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     };
     void tick();
-    void registerForPush();
     const sub = AppState.addEventListener('change', state => { if (state === 'active') void tick(); });
     const online = () => void tick();
     // React Native defines `window` but not its DOM event API; this listener is web-only.
@@ -143,6 +143,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (canListenOnline) window.removeEventListener('online', online);
     };
   }, [user]);
+
+  // Asks for notification permission, so wait until they have arrived and the welcome is over.
+  const inAuthGroup = (segments[0] as string | undefined) === '(auth)';
+  useEffect(() => {
+    if (!user || inAuthGroup) return;
+    let cancelled = false;
+    void whenWelcomeOver().then(() => { if (!cancelled) void registerForPush(); });
+    return () => { cancelled = true; };
+  }, [user, inAuthGroup]);
 
   useEffect(() => {
     (async () => {
@@ -193,7 +202,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       await persistSession(data);
       const { incomplete } = await checkProfileStatus(data.user.role);
       setProfileIncomplete(incomplete);
-      return incomplete;
+      return { incomplete, operator: isOperator(data.user.role) };
     } catch (err) {
       const message = extractErrorMessage(err, 'Could not sign in. Check your email and password.');
       setError(message);

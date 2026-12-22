@@ -7,6 +7,7 @@ import { MascotRing } from '../../src/components/Scenery';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
+import { playWelcome } from '../../src/lib/welcome';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -24,7 +25,9 @@ export default function LoginScreen() {
     setError(null);
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
+      const { incomplete, operator } = await login(email.trim(), password);
+      // Staff may be signing in to answer an alert, so they go straight in.
+      if (!incomplete && !operator) await playWelcome('Welcome back!');
       router.replace('/');
     } catch (err: any) {
       setError(err.message ?? 'Could not sign in.');
