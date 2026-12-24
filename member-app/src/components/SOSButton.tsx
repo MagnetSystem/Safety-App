@@ -38,7 +38,7 @@ export function SOSButton({ onArmed, onSlidingChange }: { onArmed: () => void; o
         onActivate={() => void ask()}
       />
       <Text accessibilityLiveRegion="polite" style={styles.hint}>
-        {state === 'sliding' ? 'Keep sliding' : state === 'short' ? 'Slide all the way to the end' : 'Slide right to send'}
+        {state === 'sliding' ? 'Keep sliding' : state === 'short' ? 'Not sent. Slide past the middle' : 'Slide right to send'}
       </Text>
     </View>
   );

@@ -67,7 +67,7 @@ export function PracticeSos({ onState }: { onState: (state: PracticeState) => vo
           onActivate={finish}
         />
       </View>
-      <Caption good={state === 'done'}>{state === 'done' ? "That's it! Nothing was sent." : state === 'sliding' ? 'Keep sliding' : state === 'short' ? 'Almost! Slide it all the way.' : 'Slide to practice. Nothing gets sent.'}</Caption>
+      <Caption good={state === 'done'}>{state === 'done' ? "That's it! Nothing was sent." : state === 'sliding' ? 'Keep sliding' : state === 'short' ? 'Almost! Slide it past the middle.' : 'Slide to practice. Nothing gets sent.'}</Caption>
     </View>
   );
 }
