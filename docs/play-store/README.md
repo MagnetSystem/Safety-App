@@ -16,7 +16,7 @@ npm run store:check
 |---|---|---|
 | **Play developer account, type Organization** | New *personal* accounts must first run a closed test with 12 people for 14 days in a row. Google also requires an organization account for medical apps, and Sayaa stores medical notes, so this is the safer choice. | [play.google.com/console](https://play.google.com/console), 25 USD once. Needs a D-U-N-S number, which can take days or weeks, so ask for it first. |
 | **Firebase project** | Without it, no Android phone receives SOS alerts from the installed app. | Step 2 |
-| **Company details** | They fill the blanks in the policy pages. | Step 4 |
+| **Company details** | The policy pages say "Magnet Systems", as on magnetsys.com. They should carry the registered name and a named grievance officer. | Step 4 |
 | **Final addresses** | The API address is built into the app. If the test address stops working, every installed app stops working. | Step 4 |
 | **Right to use the cat picture** | Google removes apps that use art without permission. | Keep proof of the licence or purchase. |
 | **Final logo** | The icon is a placeholder letter S. | Replace the files in `member-app/assets/images/`, and `graphics/icon-512.png`. |
@@ -40,11 +40,11 @@ The key that signs releases is outside git, in `C:\Users\DELL\sayaa-release-key\
 
 `member-app/android-signing.properties` points to the key and is ignored by git. On another computer, copy both and correct `storeFile`.
 
-## 4. Fill in the blanks
+## 4. Company details and addresses
 
-1. In `admin-portal/public/privacy.html`, `terms.html` and `delete-account.html`, replace every yellow `[...]`: legal company name, postal address, city, contact email and grievance officer.
-2. In `member-app/.env`, set `EXPO_PUBLIC_SUPPORT_EMAIL`, then the final `EXPO_PUBLIC_API_BASE_URL` and `EXPO_PUBLIC_POLICY_SITE`.
-3. Deploy the admin portal, and open all three pages in a private browser window.
+1. In `admin-portal/public/privacy.html` and `terms.html`, check that "Magnet Systems" is the registered name (it may need "Private Limited" or similar), and replace "The Grievance Officer" with a person's name.
+2. In `member-app/.env`, set the final `EXPO_PUBLIC_API_BASE_URL` and `EXPO_PUBLIC_POLICY_SITE`.
+3. Push to `main`, which updates the website, and open all three pages in a private browser window.
 
 ## 5. Build the file to upload
 
@@ -78,7 +78,7 @@ Text is in this folder, within Google's limits.
 - **Category:** Lifestyle. Avoid *Medical* and *Social*, which bring extra rules that do not fit Sayaa.
 - **Countries:** India only to start. The helplines are Indian numbers.
 - **Default language:** English (India), en-IN.
-- **Contact details:** the support email is shown publicly.
+- **Contact details:** support@magnetsys.com. Google shows it publicly.
 
 ## 7. App content (Policy → App content)
 
