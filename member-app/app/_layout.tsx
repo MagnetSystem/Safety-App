@@ -6,6 +6,7 @@ import { Figtree_500Medium } from '@expo-google-fonts/figtree/500Medium';
 import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
 import { Figtree_700Bold } from '@expo-google-fonts/figtree/700Bold';
 import * as Notifications from 'expo-notifications';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PhoneFrame } from '../src/components/PhoneFrame';
 import { CloudWelcome } from '../src/components/CloudWelcome';
 import * as SplashScreen from 'expo-splash-screen';
@@ -69,27 +70,30 @@ export default function RootLayout() {
     <ErrorBoundary>
       <AuthProvider>
         <StatusBar style="dark" />
-        <PhoneFrame>
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
-            <Stack.Screen name="index" />
-            <Stack.Screen name="(auth)/intro" options={{ animation: 'fade' }} />
-            <Stack.Screen name="(auth)/welcome" />
-            <Stack.Screen name="(auth)/login" />
-            <Stack.Screen name="(auth)/register" />
-            <Stack.Screen name="(auth)/forgot-password" />
-            <Stack.Screen name="(auth)/reset-password" />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="(admin)" />
-            <Stack.Screen name="join" />
-            <Stack.Screen name="report/emergency" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
-            <Stack.Screen name="report/new" />
-            <Stack.Screen name="reports/[id]" />
-            <Stack.Screen name="notifications" />
-            <Stack.Screen name="chat/[id]" />
-            <Stack.Screen name="help" />
-          </Stack>
-          <CloudWelcome />
-        </PhoneFrame>
+        {/* Lets the SOS slider claim a finger before the page under it can scroll. */}
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <PhoneFrame>
+            <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+              <Stack.Screen name="index" />
+              <Stack.Screen name="(auth)/intro" options={{ animation: 'fade' }} />
+              <Stack.Screen name="(auth)/welcome" />
+              <Stack.Screen name="(auth)/login" />
+              <Stack.Screen name="(auth)/register" />
+              <Stack.Screen name="(auth)/forgot-password" />
+              <Stack.Screen name="(auth)/reset-password" />
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="(admin)" />
+              <Stack.Screen name="join" />
+              <Stack.Screen name="report/emergency" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+              <Stack.Screen name="report/new" />
+              <Stack.Screen name="reports/[id]" />
+              <Stack.Screen name="notifications" />
+              <Stack.Screen name="chat/[id]" />
+              <Stack.Screen name="help" />
+            </Stack>
+            <CloudWelcome />
+          </PhoneFrame>
+        </GestureHandlerRootView>
       </AuthProvider>
     </ErrorBoundary>
   );

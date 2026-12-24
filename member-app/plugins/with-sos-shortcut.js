@@ -1,5 +1,5 @@
 // Adds an Android app shortcut "SOS": long-press the Sayaa icon, or drag it onto the
-// home screen as its own icon. It opens studentapp://sos (app/sos.tsx), a hold-to-send
+// home screen as its own icon. It opens studentapp://sos (app/sos.tsx), a slide-to-send
 // screen, so a stray tap never sends an alert by itself.
 // There is no official Expo SDK 57 module for Android shortcuts, so this is a small
 // local config plugin; it re-applies on every `expo prebuild`.

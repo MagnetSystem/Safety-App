@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
 import { Building2, UserRound, Ticket, ChevronRight } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
-import { MascotRing } from '../../src/components/Scenery';
+import { MascotHero } from '../../src/components/Scenery';
 import { hasSeenIntro } from '../../src/lib/intro';
 import { colors, glassSurface, radius, spacing, typography, fonts } from '../../src/constants/theme';
 
@@ -43,7 +43,7 @@ export default function WelcomeScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <Text style={styles.brandText}>Sayaa</Text>
-          <MascotRing width={300} mood="calm" />
+          <MascotHero width={300} mood="calm" />
           <Text accessibilityRole="header" style={styles.title}>Safety that stays close</Text>
           <Text style={styles.subtitle}>Speak up, get help fast, and know someone is looking out for you.</Text>
         </View>

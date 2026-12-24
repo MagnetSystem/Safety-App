@@ -4,11 +4,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View, Text, StyleSheet, Platform, KeyboardAvoidingView, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { CloudBackdrop, type SceneTone } from './Scenery';
+import { touchReporter } from '../lib/touch';
 import { colors, gradients, radius, shadows, typography, spacing } from '../constants/theme';
 
 function AmbientFrame({ children, framed = false }: { children: React.ReactNode; framed?: boolean }) {
   return (
-    <View style={framed ? styles.phoneFrame : styles.fullScreen}>
+    <View style={framed ? styles.phoneFrame : styles.fullScreen} {...touchReporter}>
       <LinearGradient colors={gradients.appBackground} locations={gradients.appBackgroundLocations} pointerEvents="none" style={StyleSheet.absoluteFill} />
       {children}
     </View>

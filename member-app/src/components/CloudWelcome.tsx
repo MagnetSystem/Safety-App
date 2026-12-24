@@ -82,6 +82,7 @@ function Scene({ title, still, onCovered, onDone }: { title: string; still: bool
   }, [still, sky, gather, rise, puff, drift, goAway, onCovered]);
 
   const body = Math.min(width * 0.46, height * 0.26);
+  const cat = body * 1.3;
   const front = body * 1.24;
   const cloudTop = height * 0.45;
   const ledge = cloudTop + front * 0.3; // the character is cut off here, inside the cloud
@@ -104,9 +105,9 @@ function Scene({ title, still, onCovered, onDone }: { title: string; still: bool
         <Animated.View style={[place(-body * 0.86, cloudTop - body * 0.26), { opacity: gather, transform: [{ translateY: part(height * 0.1) }, { scale: grow }] }]}><Cloud shape="back" width={body * 1.72} tint="#DCC8FB" /></Animated.View>
 
         {/* On the way out it floats up to where Home keeps it. */}
-        <Animated.View style={[place(-body / 2, ledge - body * 1.25), { width: body, height: body * 1.25, overflow: 'hidden', transform: [{ translateY: part(-height * 0.17) }, { scale: leave.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] }) }] }]}>
-          <Animated.View style={{ position: 'absolute', bottom: 0, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [body, 0] }) }] }}>
-            <Mascot ref={mascot} size={body} mood={mood} />
+        <Animated.View style={[place(-cat * 0.56, ledge - cat * 1.15), { width: cat, height: cat * 1.15, overflow: 'hidden', transform: [{ translateY: part(-height * 0.17) }, { scale: leave.interpolate({ inputRange: [0, 1], outputRange: [1, 0.92] }) }] }]}>
+          <Animated.View style={{ position: 'absolute', bottom: 0, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [cat, 0] }) }] }}>
+            <Mascot ref={mascot} size={cat} mood={mood} />
           </Animated.View>
         </Animated.View>
 

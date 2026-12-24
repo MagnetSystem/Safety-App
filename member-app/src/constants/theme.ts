@@ -26,7 +26,7 @@ export const colors = {
   neutralTint: '#F7E5DA',
   neutralInk: '#5F5866',
   frame: '#F0DDD1',
-  // Scenery only (clouds, ring, picture cards). Never behind small text.
+  // Scenery only (clouds, picture cards). Never behind small text.
   lavender: '#CDB2FB',
   peach: '#FFC9A8',
   rose: '#FFB4A6',

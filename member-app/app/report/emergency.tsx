@@ -12,7 +12,7 @@ import {
 import { useRouter } from 'expo-router';
 import { CheckCircle2, AlertCircle, XCircle } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
-import { MascotRing } from '../../src/components/Scenery';
+import { MascotHero } from '../../src/components/Scenery';
 import { Button } from '../../src/components/admin-kit';
 import { colors, glassSurface, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { getMyProfile } from '../../src/services/membersService';
@@ -284,7 +284,7 @@ export default function EmergencyScreen() {
           contentContainerStyle={styles.scroll}
         >
           <View style={styles.hero}>
-            <MascotRing width={272} tone="alert" mood={safeSent ? 'rest' : !finished || error ? 'alert' : 'calm'} />
+            <MascotHero width={272} mood={safeSent ? 'rest' : !finished || error ? 'alert' : 'calm'} />
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.subtitle}>{subtitle}</Text>
           </View>

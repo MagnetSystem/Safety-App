@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { GlassInput } from '../../src/components/ui-kit';
 import { Button } from '../../src/components/admin-kit';
-import { MascotRing } from '../../src/components/Scenery';
+import { MascotHero } from '../../src/components/Scenery';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
@@ -40,7 +40,7 @@ export default function LoginScreen() {
     <Screen padded scene="dawn">
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* It watches you type your email and politely closes its eyes for the password. */}
-        <MascotRing width={260} mood={field === 'password' ? 'rest' : field === 'email' ? 'down' : 'calm'} />
+        <MascotHero width={260} mood={field === 'password' ? 'rest' : field === 'email' ? 'down' : 'calm'} />
         <Text accessibilityRole="header" style={styles.welcome}>Welcome back</Text>
         <Text style={styles.subtitle}>Members, staff and owners all sign in here.</Text>
 

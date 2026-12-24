@@ -4,6 +4,8 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
+import { SQUISH } from '../lib/motion';
+import { watchTouch } from '../lib/touch';
 
 /**
  * calm: eyes open, blinking, looking around. alert: wide eyes on you. down: watching what is below it.
@@ -20,17 +22,38 @@ export type MascotHandle = {
   poke: () => void;
 };
 
-const BODY = require('../../assets/mascot/body.webp');
-const LINE = '#0F0B2B';
+// The cat is cut into layers that share one square canvas, so each can move on its own.
+const ART = {
+  tail: require('../../assets/mascot/cat/tail.webp'),
+  body: require('../../assets/mascot/cat/body.webp'),
+  /** Has holes where the eyes are; the irises and lids move behind it. */
+  head: require('../../assets/mascot/cat/head.webp'),
+  whites: require('../../assets/mascot/cat/whites.webp'),
+  iris: require('../../assets/mascot/cat/iris.webp'),
+  /** Fur that covers the eyes when they stay closed. */
+  lids: require('../../assets/mascot/cat/lids.webp'),
+  /** Covers the smile with a small open mouth. */
+  mouth: require('../../assets/mascot/cat/mouth.webp'),
+};
+const LINE = '#421C08';
 
-// Where the face sits on the body art, as fractions of its width.
+// Everything below is a fraction of the canvas.
 const EYES = [
-  { x: 0.398, y: 0.412, squash: 1.04 },
-  { x: 0.764, y: 0.394, squash: 0.82 },
+  { x: 0.591, y: 0.2813, iris: 0.0643, left: -0.016, right: 0.0145, lid: { x: 0.5304, y: 0.2375, width: 0.112, height: 0.082 }, line: { x: 58.75, y: 28.4, half: 3.6 } },
+  // Closer to the nose on its left, so it has less room that way.
+  { x: 0.7509, y: 0.2643, iris: 0.0625, left: -0.006, right: 0.0195, lid: { x: 0.7179, y: 0.2188, width: 0.091, height: 0.084 }, line: { x: 76.6, y: 26.8, half: 2.9 } },
 ];
-const EYE = 0.236;
-const PUPIL = 0.178;
-const MOUTH = { x: 0.612, y: 0.535 };
+const EYES_BOX = { left: 0.5107, top: 0.2018, width: 0.3214, height: 0.1429 };
+const MOUTH_BOX = { left: 0.5821, top: 0.3375, width: 0.2107, height: 0.0679 };
+const NECK = '64% 49%';
+const TAIL_BASE = '31% 52%';
+const FEET = '50% 98%';
+const FACE = { x: 0.65, y: 0.28 };
+/** Below this size only the head is shown, because a whole cat would be too small to read. */
+const PORTRAIT_BELOW = 56;
+const PORTRAIT_ZOOM = 1.86;
+/** Keeps looking for a moment after a tap, so a quick one is still noticed. */
+const LINGER_MS = 600;
 
 export function useReduceMotion() {
   const [reduce, setReduce] = useState(true);
@@ -42,7 +65,7 @@ export function useReduceMotion() {
   return reduce;
 }
 
-/** Sayaa's character. The body is a picture; the face is drawn on top so it can blink, look and react. */
+/** Sayaa's character: a fluffy cat that breathes, wags its tail, blinks, and turns to what it looks at. */
 export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
   ref?: React.Ref<MascotHandle>;
   size: number;
@@ -56,14 +79,29 @@ export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
   const moving = !still && !reduceMotion && focused;
   const open = mood === 'calm' || mood === 'alert' || mood === 'down';
 
+  const portrait = still && size < PORTRAIT_BELOW;
+  /** The eyes stay mounted behind closed lids while it moves, so opening them again is instant. */
+  const eyes = open || !still;
+  // Its parts load separately, so it stays hidden until it is whole.
+  const [loaded, setLoaded] = useState<(keyof typeof ART)[]>([]);
+  const whole = (['head', ...(portrait ? [] : ['body', 'tail'] as const), ...(eyes ? ['whites', 'iris'] as const : [])] as const).every((part) => loaded.includes(part));
+  const got = (part: keyof typeof ART) => () => setLoaded((now) => (now.includes(part) ? now : [...now, part]));
+  const [appear] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (whole) Animated.timing(appear, { toValue: 1, duration: 140, useNativeDriver: true }).start();
+  }, [whole, appear]);
+
   const [breath] = useState(() => new Animated.Value(0));
-  const [blink] = useState(() => new Animated.Value(1));
+  const [wag] = useState(() => new Animated.Value(0));
+  /** One blink runs from 0 to 1: open, shut, open. */
+  const [blink] = useState(() => new Animated.Value(0));
   const [wide] = useState(() => new Animated.Value(1));
-  const [gaze] = useState(() => new Animated.ValueXY({ x: 0.3, y: 0 }));
+  const [gaze] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
   const [squish] = useState(() => new Animated.Value(0));
   const held = useRef(false);
+  const frame = useRef<View>(null);
   /** Where the eyes settle for the current mood. */
-  const home = useRef({ x: 0.3, y: 0 });
+  const home = useRef({ x: 0, y: 0 });
 
   useImperativeHandle(ref, () => ({
     look: (x, y) => {
@@ -77,8 +115,8 @@ export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
     },
     poke: () => {
       if (reduceMotion) return;
-      squish.setValue(1);
-      Animated.spring(squish, { toValue: 0, friction: 3, tension: 130, useNativeDriver: true }).start();
+      squish.setValue(0);
+      Animated.timing(squish, { toValue: 1, duration: SQUISH.ms, easing: Easing.linear, useNativeDriver: true }).start();
     },
   }), [gaze, squish, reduceMotion]);
 
@@ -94,15 +132,23 @@ export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
   }, [moving, mood, breath]);
 
   useEffect(() => {
-    blink.setValue(1);
+    if (!moving) { wag.setValue(0); return; }
+    const swing = mood === 'happy' ? 420 : mood === 'rest' ? 2200 : 1300;
+    const to = (toValue: number, duration: number) => Animated.timing(wag, { toValue, duration, easing: Easing.inOut(Easing.sin), useNativeDriver: true });
+    const loop = Animated.loop(Animated.sequence([to(1, swing / 2), to(-1, swing), to(0, swing / 2)]));
+    loop.start();
+    return () => loop.stop();
+  }, [moving, mood, wag]);
+
+  useEffect(() => {
+    blink.setValue(0);
     if (!moving || !open) return;
     let timer: ReturnType<typeof setTimeout>;
     const next = () => {
       timer = setTimeout(() => {
-        Animated.sequence([
-          Animated.timing(blink, { toValue: 0.06, duration: 80, useNativeDriver: true }),
-          Animated.timing(blink, { toValue: 1, duration: 130, useNativeDriver: true }),
-        ]).start();
+        // A single animation, because a sequence can stall with the eyes shut while the app is busy.
+        blink.setValue(0);
+        Animated.timing(blink, { toValue: 1, duration: 230, easing: Easing.linear, useNativeDriver: true }).start();
         next();
       }, 2200 + Math.random() * 3200);
     };
@@ -115,69 +161,126 @@ export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
       if (!moving) { gaze.setValue({ x, y }); return; }
       Animated.timing(gaze, { toValue: { x, y }, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
     };
-    const eyes = mood === 'alert' ? 1.14 : 1;
-    if (moving) Animated.spring(wide, { toValue: eyes, friction: 5, useNativeDriver: true }).start();
-    else wide.setValue(eyes);
+    const pupils = mood === 'alert' ? 1.13 : 1; // pupils grow, as a cat's do
+    if (moving) Animated.spring(wide, { toValue: pupils, friction: 5, useNativeDriver: true }).start();
+    else wide.setValue(pupils);
 
-    home.current = mood === 'alert' ? { x: 0, y: 0 } : mood === 'down' ? { x: 0, y: 1 } : { x: 0.3, y: 0 };
+    home.current = mood === 'alert' ? { x: 0, y: 0 } : mood === 'down' ? { x: 0, y: 1 } : { x: 0, y: 0 };
     if (!held.current) look(home.current.x, home.current.y);
     if (!moving || mood !== 'calm') return;
     const timer = setInterval(() => { if (!held.current) look(Math.random() * 2 - 1, Math.random() * 1.2 - 0.6); }, 2800);
     return () => clearInterval(timer);
   }, [moving, mood, gaze, wide]);
 
-  const eye = EYE * size;
-  const pupil = PUPIL * size;
-  const travel = (eye - pupil) / 2 - size * 0.006;
-  const shift = (v: Animated.Value) => v.interpolate({ inputRange: [-1, 1], outputRange: [-travel, travel] });
+  // Eyes and face follow a finger anywhere on the screen.
+  useEffect(() => {
+    if (still || !focused) return;
+    let middle: { x: number; y: number } | null = null;
+    let touch: { x: number; y: number } | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const settle = () => {
+      held.current = false;
+      Animated.timing(gaze, { toValue: home.current, duration: 320, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
+    };
+    const stop = watchTouch((point) => {
+      clearTimeout(timer);
+      touch = point;
+      if (!point) { middle = null; timer = setTimeout(settle, LINGER_MS); return; }
+      held.current = true;
+      const follow = () => {
+        if (!middle || !touch) return;
+        const x = (touch.x - middle.x) / size;
+        const y = (touch.y - middle.y) / size;
+        const far = Math.max(1, Math.hypot(x, y));
+        Animated.spring(gaze, { toValue: { x: x / far, y: y / far }, speed: 28, bounciness: 0, useNativeDriver: true }).start();
+      };
+      if (middle) { follow(); return; }
+      // Measured on each new touch, because the page may have scrolled since the last one.
+      frame.current?.measure((_x, _y, width, height, pageX, pageY) => {
+        if (!touch) return; // already lifted
+        middle = { x: pageX + width * FACE.x, y: pageY + height * FACE.y };
+        follow();
+      });
+    });
+    return () => { stop(); clearTimeout(timer); if (held.current) settle(); };
+  }, [still, focused, size, gaze]);
+
+  // Head-only pictures draw the same canvas larger, with the head in the middle of the box.
+  const canvas = portrait ? size * PORTRAIT_ZOOM : size;
+  const at = portrait ? { left: size / 2 - canvas * 0.639, top: size / 2 - canvas * 0.268 } : { left: 0, top: 0 };
+  const turn = still || reduceMotion ? 0 : 1;
+  const between = (v: Animated.Value | Animated.AnimatedInterpolation<number>, low: number, middle: number, high: number) => v.interpolate({ inputRange: [-1, 0, 1], outputRange: [low, middle, high] });
+  const box = (b: { left: number; top: number; width: number; height: number }) => ({
+    position: 'absolute' as const, left: b.left * canvas, top: b.top * canvas, width: b.width * canvas, height: b.height * canvas,
+  });
 
   return (
-    <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[{ width: size, height: size }, style]}>
-      <Animated.View style={[StyleSheet.absoluteFill, {
+    <View ref={frame} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={[{ width: size, height: size }, style]}>
+      {/* Breathes and squashes from its feet, so they stay planted. */}
+      <Animated.View style={[{ position: 'absolute', ...at, width: canvas, height: canvas, opacity: appear, transformOrigin: FEET }, {
         transform: [
-          { translateY: breath.interpolate({ inputRange: [0, 1], outputRange: [0, -size * 0.03] }) },
-          { scaleX: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 0.985] }) },
-          { scaleY: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.02] }) },
-          // Keeps its base planted while it squashes and springs back.
-          { translateY: squish.interpolate({ inputRange: [0, 1], outputRange: [0, size * 0.075] }) },
-          { scaleX: squish.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] }) },
-          { scaleY: squish.interpolate({ inputRange: [0, 1], outputRange: [1, 0.83] }) },
+          { scaleX: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 0.992] }) },
+          { scaleY: breath.interpolate({ inputRange: [0, 1], outputRange: [1, 1.016] }) },
+          { scaleX: squish.interpolate(SQUISH.amount(1, 1.08)) },
+          { scaleY: squish.interpolate(SQUISH.amount(1, 0.88)) },
         ],
       }]}>
-        <Image source={BODY} style={StyleSheet.absoluteFill} contentFit="contain" />
-
-        {open && EYES.map((e) => (
-          <Animated.View key={e.x} style={[styles.eye, {
-            left: e.x * size - eye / 2, top: e.y * size - eye / 2, width: eye, height: eye, borderRadius: eye / 2,
-            transform: [{ scaleX: Animated.multiply(wide, e.squash) }, { scaleY: Animated.multiply(wide, blink) }],
-          }]}>
-            <LinearGradient colors={['#FFFFFF', '#C6CBFA']} style={StyleSheet.absoluteFill} />
-            <Animated.View style={{
-              position: 'absolute', left: (eye - pupil) / 2, top: (eye - pupil) / 2, width: pupil, height: pupil,
-              borderRadius: pupil / 2, backgroundColor: '#07060F',
-              transform: [{ translateX: shift(gaze.x) }, { translateY: shift(gaze.y) }],
-            }}>
-              <View style={{ position: 'absolute', left: pupil * 0.56, top: pupil * 0.13, width: pupil * 0.25, height: pupil * 0.21, borderRadius: pupil * 0.13, backgroundColor: '#DDE3FF' }} />
+        {!portrait && (
+          <>
+            <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: TAIL_BASE, transform: [{ rotate: wag.interpolate({ inputRange: [-1, 1], outputRange: ['-7deg', '8deg'] }) }] }]}>
+              <Image source={ART.tail} onLoadEnd={got('tail')} style={StyleSheet.absoluteFill} contentFit="contain" />
             </Animated.View>
-          </Animated.View>
-        ))}
+            <Image source={ART.body} onLoadEnd={got('body')} style={StyleSheet.absoluteFill} contentFit="contain" />
+          </>
+        )}
 
-        <Svg width={size} height={size} viewBox="0 0 100 100" style={StyleSheet.absoluteFill}>
-          {!open && EYES.map((e) => {
-            const w = 8.5 * e.squash;
-            const bend = mood === 'happy' ? -8 : 8;
-            const y = e.y * 100 + (mood === 'happy' ? 3 : 0);
-            return <Path key={e.x} d={`M${e.x * 100 - w} ${y} q${w} ${bend} ${w * 2} 0`} stroke={LINE} strokeWidth={3} strokeLinecap="round" fill="none" />;
-          })}
-          {open
-            ? <Path d={`M${MOUTH.x * 100 - 3} ${MOUTH.y * 100} a3 ${mood === 'alert' ? 3.4 : 2.5} 0 1 0 6 0 a3 ${mood === 'alert' ? 3.4 : 2.5} 0 1 0 -6 0`} fill={LINE} />
-            : <Path d={`M${MOUTH.x * 100 - 4} ${MOUTH.y * 100 - 1} q4 4.5 8 0`} stroke={LINE} strokeWidth={2.4} strokeLinecap="round" fill="none" />}
-        </Svg>
+        <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: NECK, transform: [
+          { translateX: between(gaze.x, -canvas * 0.016 * turn, 0, canvas * 0.012 * turn) },
+          { translateY: between(gaze.y, -canvas * 0.012 * turn, 0, canvas * 0.014 * turn) },
+          { rotate: gaze.x.interpolate({ inputRange: [-1, 1], outputRange: [`${-4 * turn}deg`, `${4 * turn}deg`] }) },
+        ] }]}>
+          {eyes && (
+            <>
+              <Image source={ART.whites} onLoadEnd={got('whites')} style={box(EYES_BOX)} contentFit="fill" />
+              {EYES.map((e) => (
+                <React.Fragment key={e.x}>
+                  <Animated.View style={[box({ left: e.x - e.iris / 2, top: e.y - e.iris / 2, width: e.iris, height: e.iris }), { transform: [
+                    { translateX: between(gaze.x, e.left * canvas, 0, e.right * canvas) },
+                    { translateY: between(gaze.y, -0.009 * canvas, 0, 0.009 * canvas) },
+                    { scale: wide },
+                  ] }]}>
+                    <Image source={ART.iris} onLoadEnd={got('iris')} style={StyleSheet.absoluteFill} contentFit="fill" />
+                  </Animated.View>
+                  {/* Waits behind the forehead and drops over the eye to blink. */}
+                  <Animated.View style={[box({ left: e.lid.x, top: e.lid.y, width: e.lid.width, height: e.lid.height }), styles.lid, {
+                    borderBottomLeftRadius: canvas * 0.05, borderBottomRightRadius: canvas * 0.05, borderBottomWidth: canvas * 0.008,
+                    transform: [{ translateY: blink.interpolate({ inputRange: [0, 0.36, 0.46, 1], outputRange: [-e.lid.height * canvas, 0, 0, -e.lid.height * canvas] }) }],
+                  }]}>
+                    <LinearGradient colors={['#C67A38', '#E7A35F']} style={StyleSheet.absoluteFill} />
+                  </Animated.View>
+                </React.Fragment>
+              ))}
+            </>
+          )}
+          <Image source={ART.head} onLoadEnd={got('head')} style={StyleSheet.absoluteFill} contentFit="contain" />
+
+          {/* Kept ready while it moves, so a change of mood does not flash. */}
+          {(!open || !still) && <Image source={ART.lids} style={[box(EYES_BOX), { opacity: open ? 0 : 1 }]} contentFit="fill" />}
+          {(mood === 'alert' || !still) && <Image source={ART.mouth} style={[box(MOUTH_BOX), { opacity: mood === 'alert' ? 1 : 0 }]} contentFit="fill" />}
+          {!open && (
+            <Svg width={canvas} height={canvas} viewBox="0 0 100 100" style={StyleSheet.absoluteFill}>
+              {EYES.map(({ x, line }) => {
+                const y = line.y + (mood === 'happy' ? 0.9 : -0.2);
+                return <Path key={x} d={`M${line.x - line.half} ${y} q${line.half} ${mood === 'happy' ? -3.9 : 3.2} ${line.half * 2} 0`} stroke={LINE} strokeWidth={portrait ? 1.1 : 0.8} strokeLinecap="round" fill="none" />;
+              })}
+            </Svg>
+          )}
+        </Animated.View>
       </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  eye: { position: 'absolute', overflow: 'hidden' },
+  lid: { overflow: 'hidden', borderColor: LINE },
 });

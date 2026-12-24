@@ -60,49 +60,36 @@ export function CloudBackdrop({ tone = 'dawn' }: { tone?: SceneTone }) {
   );
 }
 
-/** The character floating in its glass ring: the picture at the heart of Home, SOS and sign-in. */
-export function MascotRing({ mascot, width = 320, mood = 'calm', tone = 'dawn', style }: {
-  mascot?: React.Ref<MascotHandle>; width?: number; mood?: MascotMood; tone?: SceneTone; style?: StyleProp<ViewStyle>;
+/** A soft shadow for under its paws, so it stands instead of hovering. `size` is the character's. */
+export function PawShadow({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size * 0.2} viewBox="0 0 100 20">
+      <Defs>
+        <RadialGradient id="paw-shadow" cx="50%" cy="50%" r="50%">
+          <Stop offset="0" stopColor="#7C3F3A" stopOpacity={0.34} />
+          <Stop offset="0.55" stopColor="#7C3F3A" stopOpacity={0.16} />
+          <Stop offset="1" stopColor="#7C3F3A" stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Ellipse cx={53} cy={10.5} rx={37} ry={8} fill="url(#paw-shadow)" />
+    </Svg>
+  );
+}
+
+/** The character on its own, large: the picture at the heart of Home, SOS and sign-in. */
+export function MascotHero({ mascot, width = 320, mood = 'calm', shadow = true, style }: {
+  mascot?: React.Ref<MascotHandle>; width?: number; mood?: MascotMood; style?: StyleProp<ViewStyle>;
+  /** Turn off where it jumps, and leave a `PawShadow` on the ground instead. */
+  shadow?: boolean;
 }) {
   const height = width * 0.75;
-  const body = width * 0.53;
-  const glow = tone === 'alert' ? '#FF9E90' : '#FFB99A';
-  const id = `ring-${tone}`;
+  const body = width * 0.68;
+  const left = (width - body) / 2;
+  const top = height * 0.03;
   return (
     <View pointerEvents="none" style={[{ width, height, alignSelf: 'center' }, style]}>
-      <Svg width={width} height={height} viewBox="0 0 320 240" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <RadialGradient id={`${id}-dome`} cx="50%" cy="42%" r="58%">
-            <Stop offset="0.55" stopColor="#FFFFFF" stopOpacity={0} />
-            <Stop offset="0.95" stopColor={glow} stopOpacity={0.32} />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0.8} />
-          </RadialGradient>
-          <RadialGradient id={`${id}-pool`} cx="50%" cy="60%" r="55%">
-            <Stop offset="0" stopColor={tone === 'alert' ? '#FF8E80' : '#FFD98F'} stopOpacity={0.95} />
-            <Stop offset="1" stopColor={glow} stopOpacity={0.25} />
-          </RadialGradient>
-        </Defs>
-        <Ellipse cx={160} cy={116} rx={150} ry={112} stroke="#FFFFFF" strokeOpacity={0.75} strokeWidth={1.5} strokeDasharray="150 60 240 90" fill="none" />
-        <Ellipse cx={160} cy={112} rx={122} ry={104} fill={`url(#${id}-dome)`} />
-        <Ellipse cx={160} cy={158} rx={138} ry={46} fill={`url(#${id}-pool)`} />
-        <Path d="M16 158 a144 50 0 0 1 288 0" stroke={glow} strokeOpacity={0.6} strokeWidth={18} fill="none" />
-        <Path d="M8 158 a152 58 0 0 1 304 0" stroke="#FFFFFF" strokeOpacity={0.9} strokeWidth={2} fill="none" />
-        <Path d="M25 158 a135 42 0 0 1 270 0" stroke="#FFFFFF" strokeOpacity={0.6} strokeWidth={2} fill="none" />
-      </Svg>
-      <Mascot ref={mascot} size={body} mood={mood} style={{ position: 'absolute', left: (width - body) / 2, top: height * 0.205 }} />
-      <Svg width={width} height={height} viewBox="0 0 320 240" style={StyleSheet.absoluteFill}>
-        <Defs>
-          <LinearGradient id={`${id}-front`} x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor={glow} stopOpacity={0.6} />
-            <Stop offset="0.5" stopColor="#FFDCCB" stopOpacity={0.82} />
-            <Stop offset="1" stopColor={glow} stopOpacity={0.6} />
-          </LinearGradient>
-        </Defs>
-        <Path d="M16 158 a144 50 0 0 0 288 0" stroke={`url(#${id}-front)`} strokeWidth={18} fill="none" />
-        <Path d="M8 158 a152 58 0 0 0 304 0" stroke="#FFFFFF" strokeOpacity={0.9} strokeWidth={2} fill="none" />
-        <Path d="M25 158 a135 42 0 0 0 270 0" stroke="#FFFFFF" strokeOpacity={0.95} strokeWidth={2.5} fill="none" />
-        <Path d="M52 195 a144 50 0 0 0 84 14" stroke="#FFFFFF" strokeOpacity={0.55} strokeWidth={4} strokeLinecap="round" fill="none" />
-      </Svg>
+      {shadow && <View style={{ position: 'absolute', left, top: top + body * 0.85 }}><PawShadow size={body} /></View>}
+      <Mascot ref={mascot} size={body} mood={mood} style={{ position: 'absolute', left, top }} />
     </View>
   );
 }
@@ -129,7 +116,7 @@ export function MascotPicture({ width = 116, height = 96, tone = 'lavender', moo
         <CloudPuffs shape="small" paint={`${id}-far`} x={wide * 0.05 - 12} y={20} width={38} />
         <CloudPuffs shape="back" paint={`${id}-far`} x={wide * 0.95 - 32} y={9} width={44} />
       </Svg>
-      <Mascot size={height * 0.72} mood={mood} still style={{ alignSelf: 'center', marginTop: height * 0.15 }} />
+      <Mascot size={height * 0.9} mood={mood} still style={{ alignSelf: 'center', marginTop: height * 0.05 }} />
       <Svg width="100%" height={height} viewBox={box} preserveAspectRatio="xMidYMid slice" style={StyleSheet.absoluteFill}>
         <Defs><CloudPaint id={`${id}-near`} tint={tint} /></Defs>
         <CloudPuffs shape="left" paint={`${id}-near`} x={-wide * 0.1} y={86 - bank * 0.2} width={bank} />

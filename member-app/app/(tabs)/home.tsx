@@ -5,7 +5,7 @@ import { FileText, Bell, Users, ChevronRight } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, StatusPill, LoadingCards, EmptyState } from '../../src/components/ui-kit';
 import { SOSButton } from '../../src/components/SOSButton';
-import { MascotPicture, MascotRing } from '../../src/components/Scenery';
+import { MascotPicture, MascotHero } from '../../src/components/Scenery';
 import { StatTile } from '../../src/components/admin-kit';
 import { colors, typography, glassSurface, radius, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
@@ -28,7 +28,7 @@ export default function HomeScreen() {
   const [contextError, setContextError] = useState(false);
   const [contacts, setContacts] = useState<number | null>(null);
   const [reportTotal, setReportTotal] = useState(0);
-  const [holding, setHolding] = useState(false);
+  const [sliding, setSliding] = useState(false);
   const request = useRef(0);
   const load = useCallback(async (refresh = false) => {
     const current = ++request.current;
@@ -57,8 +57,8 @@ export default function HomeScreen() {
   const inOrganization = !!(profile?.organizationId ?? profile?.college?.id ?? user?.organizationId);
   return <Screen padded scene="dawn">
     <View style={styles.bleed}>
-    {/* Scrolling is locked while SOS is held: otherwise a finger that drifts scrolls the page and cancels the alert. */}
-    <ScrollView scrollEnabled={!holding} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} refreshControl={<RefreshControl enabled={!holding} refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}>
+    {/* Scrolling is locked while SOS is being slid, so a finger that drifts does not move the page. */}
+    <ScrollView scrollEnabled={!sliding} showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent} refreshControl={<RefreshControl enabled={!sliding} refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}>
       <View style={styles.header}>
         <View style={styles.headerText}>
           <Text accessibilityRole="header" style={styles.name}>Hey, {firstName}</Text>
@@ -71,8 +71,8 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.hero}>
-        <MascotRing width={312} mood={holding ? 'alert' : 'calm'} tone={holding ? 'alert' : 'dawn'} />
-        <SOSButton onArmed={() => router.push('/report/emergency')} onHoldingChange={setHolding} />
+        <MascotHero width={312} mood={sliding ? 'alert' : 'calm'} />
+        <SOSButton onArmed={() => router.push('/report/emergency')} onSlidingChange={setSliding} />
         <Text style={styles.recipient}>{loading ? 'Checking who gets your alert...' : contextError ? 'Recipient details unavailable.' : recipientsText(inOrganization, contacts ?? 0)}</Text>
         {contextError && <Pressable accessibilityRole="button" onPress={() => void load(true)} style={styles.retry}><Text style={styles.link}>Refresh safety setup</Text></Pressable>}
       </View>

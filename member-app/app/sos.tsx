@@ -3,19 +3,19 @@ import { View, Text, StyleSheet, Pressable, useWindowDimensions } from 'react-na
 import { useRouter } from 'expo-router';
 import { Screen } from '../src/components/PhoneFrame';
 import { SOSButton } from '../src/components/SOSButton';
-import { MascotRing } from '../src/components/Scenery';
+import { MascotHero } from '../src/components/Scenery';
 import { useAuth } from '../src/store/AuthContext';
 import { isOperator } from '../src/lib/roles';
 import { colors, spacing, typography } from '../src/constants/theme';
 
 /**
- * Opened by the home-screen "SOS" shortcut (studentapp://sos). Still hold-to-send,
+ * Opened by the home-screen "SOS" shortcut (studentapp://sos). Still slide-to-send,
  * so a pocket tap on the shortcut can't raise an alert on its own.
  */
 export default function SosShortcutScreen() {
   const router = useRouter();
   const { user } = useAuth();
-  const [holding, setHolding] = useState(false);
+  const [sliding, setSliding] = useState(false);
   const { height } = useWindowDimensions();
   // The character gives way on short phones so the button and the way out always fit.
   const ringWidth = Math.max(140, Math.min((height - 530) / 0.75, 320));
@@ -25,7 +25,7 @@ export default function SosShortcutScreen() {
     return (
       <Screen padded scene="dawn">
         <View style={styles.wrap}>
-          <MascotRing mood="calm" />
+          <MascotHero mood="calm" />
           <Text style={styles.title}>SOS is for members</Text>
           <Text style={styles.sub}>You are signed in as safety staff. Open the app to see the alerts your organization has received.</Text>
           <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={styles.cancel}>
@@ -39,10 +39,10 @@ export default function SosShortcutScreen() {
   return (
     <Screen padded scene="dawn">
       <View style={styles.wrap}>
-        <MascotRing width={ringWidth} mood={holding ? 'alert' : 'down'} tone={holding ? 'alert' : 'dawn'} />
+        <MascotHero width={ringWidth} mood={sliding ? 'alert' : 'down'} />
         <Text style={styles.title}>Emergency SOS</Text>
-        <Text style={styles.sub}>Hold the button for 2 seconds. We alert your safety team and trusted contacts with your location.</Text>
-        <SOSButton onArmed={() => router.replace('/report/emergency')} onHoldingChange={setHolding} />
+        <Text style={styles.sub}>Slide the bar to the right. We alert your safety team and trusted contacts with your location.</Text>
+        <SOSButton onArmed={() => router.replace('/report/emergency')} onSlidingChange={setSliding} />
         <Pressable accessibilityRole="button" onPress={() => router.replace('/')} style={styles.cancel}>
           <Text style={styles.cancelText}>Not now</Text>
         </Pressable>

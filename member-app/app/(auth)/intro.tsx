@@ -1,20 +1,21 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Easing, Pressable, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, BackHandler, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '../../src/components/PhoneFrame';
-import { CloudBackdrop, MascotRing } from '../../src/components/Scenery';
+import { CloudBackdrop, MascotHero, PawShadow } from '../../src/components/Scenery';
 import { useReduceMotion, type MascotHandle, type MascotMood } from '../../src/components/Mascot';
 import { BuildReport, Burst, Hello, PickPeople, PLAY_HEIGHT, PracticeSos, type BurstHandle, type PracticeState } from '../../src/components/IntroPlay';
 import { Button } from '../../src/components/admin-kit';
 import { lightFeedback } from '../../src/services/haptics';
 import { markIntroSeen } from '../../src/lib/intro';
+import { JUMP } from '../../src/lib/motion';
 import { colors, gradients, spacing, typography } from '../../src/constants/theme';
 
 const PAGES: { title: string; body: string; mood: MascotMood }[] = [
   { title: "Hi, I'm Sayaa", body: "I'm here for the moments that don't feel safe. Swipe and I'll show you around.", mood: 'calm' },
-  { title: 'Need help? Hold SOS', body: 'Hold for 2 seconds to alert your safety team and trusted contacts.', mood: 'alert' },
+  { title: 'Need help? Slide SOS', body: 'Slide it to the right to alert your safety team and trusted contacts.', mood: 'alert' },
   { title: 'Report what happened', body: 'Add what you can, then follow each update in My reports.', mood: 'down' },
   { title: 'Pick people you trust', body: "Add up to 5 family or friends. They're alerted only when you press SOS.", mood: 'calm' },
 ];
@@ -32,7 +33,7 @@ export default function IntroScreen() {
   const burst = useRef<BurstHandle>(null);
   const cheerTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const [area, setArea] = useState({ width: 0, height: 0, top: 0 });
+  const [area, setArea] = useState({ width: 0, height: 0 });
   const [textHeight, setTextHeight] = useState(0);
   const [page, setPage] = useState(0);
   const [cheering, setCheering] = useState(true);
@@ -41,7 +42,7 @@ export default function IntroScreen() {
   const [scrollX] = useState(() => new Animated.Value(0));
   const [entrance] = useState(() => new Animated.Value(0));
   const [jump] = useState(() => new Animated.Value(0));
-  const [spin] = useState(() => new Animated.Value(0));
+  const [big] = useState(() => new Animated.Value(0));
 
   const { width } = area;
   const ready = width > 0 && textHeight > 0;
@@ -93,27 +94,37 @@ export default function IntroScreen() {
     return () => sub.remove();
   }, [page, width]);
 
-  const leap = (big: boolean) => {
+  const leap = useCallback((high: boolean) => {
     if (reduceMotion) return;
-    const value = big ? spin : jump;
-    value.setValue(0);
-    Animated.timing(value, { toValue: 1, duration: big ? 850 : 520, easing: Easing.inOut(Easing.quad), useNativeDriver: true })
-      .start(({ finished }) => { if (finished) value.setValue(0); });
-  };
+    // The curves in JUMP hold the timing, so the values themselves run evenly.
+    const run = (value: Animated.Value) => {
+      value.setValue(0);
+      Animated.timing(value, { toValue: 1, duration: high ? JUMP.ms * 1.3 : JUMP.ms, easing: Easing.linear, useNativeDriver: true }).start();
+    };
+    run(jump);
+    if (high) run(big);
+  }, [reduceMotion, jump, big]);
+
+  // It jumps along to every new page. A whole jump each time, however fast or slow the swipe was.
+  const shownPage = useRef(0);
+  useEffect(() => {
+    if (shownPage.current === page) return;
+    shownPage.current = page;
+    leap(false);
+  }, [page, leap]);
 
   const poke = () => {
     const next = pokes + 1;
     setPokes(next);
     lightFeedback();
-    mascot.current?.poke();
+    if (next % 3 !== 0) mascot.current?.poke();
     cheer(1300);
-    // Every third tap earns a full spin.
+    // Every third tap earns a big jump.
     if (next % 3 === 0) { leap(true); if (!reduceMotion) burst.current?.fire(); }
   };
 
   const celebrate = (complete: boolean) => {
-    mascot.current?.poke();
-    if (!complete) { cheer(700); return; }
+    if (!complete) { mascot.current?.poke(); cheer(700); return; }
     cheer(2600);
     leap(false);
     if (!reduceMotion) burst.current?.fire();
@@ -129,26 +140,20 @@ export default function IntroScreen() {
   const ringWidth = Math.max(150, Math.min(w * 0.82, (stageHeight - PLAY_HEIGHT) / 0.75, 360));
   const ringHeight = ringWidth * 0.75;
   const ringTop = Math.max(0, (stageHeight - ringHeight - PLAY_HEIGHT) / 2);
-  const bodySize = ringWidth * 0.56;
+  const bodySize = ringWidth * 0.68;
 
-  // Eyes follow a finger anywhere on the stage.
-  const watch = (e: GestureResponderEvent) => {
-    const { pageX, pageY } = e.nativeEvent;
-    mascot.current?.look((pageX - width / 2) / (width * 0.32), (pageY - area.top - ringTop - ringHeight * 0.45) / (ringHeight * 0.5));
-  };
-
-  // Halfway between two pages the character is at the top of its hop.
-  const stops = Array.from({ length: LAST * 2 + 1 }, (_, i) => (i * w) / 2);
-  const hop = scrollX.interpolate({ inputRange: stops, outputRange: stops.map((_, i) => (i % 2 && !reduceMotion ? -36 : 0)), extrapolate: 'clamp' });
-  const lean = scrollX.interpolate({ inputRange: stops, outputRange: stops.map((_, i) => (i % 2 && !reduceMotion ? '-9deg' : '0deg')), extrapolate: 'clamp' });
+  // It leans into the swipe and straightens up again, following the finger in a smooth wave.
+  const stops = Array.from({ length: LAST * 12 + 1 }, (_, i) => i / 12);
+  const lean = scrollX.interpolate({ inputRange: stops.map((s) => s * w), outputRange: stops.map((s) => `${reduceMotion ? 0 : -5 * Math.sin(Math.PI * (s % 1)) ** 2}deg`), extrapolate: 'clamp' });
+  const drop = entrance.interpolate({ inputRange: [0, 1], outputRange: [-stageHeight * 0.8, 0] });
   const rose = scrollX.interpolate({ inputRange: [0, w, w * 2], outputRange: [0, 1, 0], extrapolate: 'clamp' });
   const drift = scrollX.interpolate({ inputRange: [0, LAST * w], outputRange: reduceMotion ? [0, 0] : [w * 0.05, -w * 0.05], extrapolate: 'clamp' });
 
-  const mood: MascotMood = cheering ? 'happy' : page === SOS_PAGE && practice === 'holding' ? 'down' : PAGES[page].mood;
+  const mood: MascotMood = cheering ? 'happy' : page === SOS_PAGE && practice === 'sliding' ? 'down' : PAGES[page].mood;
 
   const playFor = (index: number) => [
     <Hello key="hello" pokes={pokes} />,
-    <PracticeSos key="sos" active={page === 1} still={reduceMotion} onState={onPractice} />,
+    <PracticeSos key="sos" onState={onPractice} />,
     <BuildReport key="report" still={reduceMotion} onAdd={celebrate} />,
     <PickPeople key="people" still={reduceMotion} onAdd={celebrate} />,
   ][index];
@@ -174,26 +179,27 @@ export default function IntroScreen() {
 
       <View
         style={styles.area}
-        onLayout={(e) => { const l = e.nativeEvent.layout; setArea({ width: l.width, height: l.height, top: l.y }); }}
-        onTouchStart={watch}
-        onTouchMove={watch}
-        onTouchEnd={() => mascot.current?.release()}
-        onTouchCancel={() => mascot.current?.release()}
+        onLayout={(e) => { const l = e.nativeEvent.layout; setArea({ width: l.width, height: l.height }); }}
       >
         {ready && (
           <View pointerEvents="none" style={[styles.stage, { top: ringTop, height: ringHeight }]}>
             <Burst ref={burst} reach={ringWidth * 0.62} />
+            <Animated.View style={{ position: 'absolute', top: ringHeight * 0.03 + bodySize * 0.85, opacity: Animated.multiply(entrance.interpolate({ inputRange: [0.5, 1], outputRange: [0, 1], extrapolate: 'clamp' }), jump.interpolate(JUMP.shadowOpacity)), transform: [{ scale: jump.interpolate(JUMP.shadowScale) }] }}>
+              <PawShadow size={bodySize} />
+            </Animated.View>
             <Animated.View style={{
               opacity: entrance.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' }),
               transform: [
-                { translateY: Animated.add(hop, entrance.interpolate({ inputRange: [0, 1], outputRange: [-stageHeight * 0.8, 0] })) },
-                { translateY: jump.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -34, 0] }) },
-                { translateY: spin.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, -46, 0] }) },
-                { rotate: lean },
-                { rotate: spin.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] }) },
+                { translateY: drop },
+                { translateY: jump.interpolate(JUMP.up(ringHeight * 0.22)) },
+                { translateY: big.interpolate(JUMP.up(ringHeight * 0.16)) },
+                { rotate: big.interpolate(JUMP.sway) },
               ],
             }}>
-              <MascotRing mascot={mascot} width={ringWidth} mood={mood} tone={page === SOS_PAGE ? 'alert' : 'dawn'} />
+              {/* Squashes, stretches and leans from its feet. */}
+              <Animated.View style={{ transformOrigin: '50% 91%', transform: [{ rotate: lean }, { scaleX: jump.interpolate(JUMP.scaleX) }, { scaleY: jump.interpolate(JUMP.scaleY) }] }}>
+                <MascotHero mascot={mascot} width={ringWidth} mood={mood} shadow={false} />
+              </Animated.View>
             </Animated.View>
           </View>
         )}
@@ -204,8 +210,8 @@ export default function IntroScreen() {
             horizontal
             pagingEnabled
             bounces={false}
-            // A hold that wobbles sideways should not turn the page.
-            scrollEnabled={practice !== 'holding'}
+            // Sliding the practice SOS should not turn the page.
+            scrollEnabled={practice !== 'sliding'}
             showsHorizontalScrollIndicator={false}
             scrollEventThrottle={16}
             style={StyleSheet.absoluteFill}
@@ -216,9 +222,9 @@ export default function IntroScreen() {
                 {ready && (
                   <>
                     <Pressable
-                      accessibilityRole="button" accessibilityLabel="Sayaa, a round blue character" accessibilityHint="Tap to say hello"
+                      accessibilityRole="button" accessibilityLabel="Sayaa, a fluffy orange cat" accessibilityHint="Tap to say hello"
                       onPress={poke}
-                      style={{ position: 'absolute', top: ringTop + ringHeight * 0.18, left: (width - bodySize) / 2, width: bodySize, height: ringHeight * 0.75 }}
+                      style={{ position: 'absolute', top: ringTop + ringHeight * 0.03, left: (width - bodySize) / 2, width: bodySize, height: bodySize }}
                     />
                     <View style={[styles.play, { top: ringTop + ringHeight }]}>{playFor(i)}</View>
                   </>

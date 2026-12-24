@@ -1,16 +1,14 @@
 import React, { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
-import { Camera, Check, MapPin, PencilLine, Plus, Siren, UserRound } from 'lucide-react-native';
+import { Camera, Check, MapPin, PencilLine, Plus, UserRound } from 'lucide-react-native';
 import { colors, fonts, glassSurface, radius, spacing, typography } from '../constants/theme';
-import { SosDome } from './SosDome';
-import { lightFeedback, successFeedback, tapFeedback } from '../services/haptics';
+import { SosSlider } from './SosSlider';
+import { lightFeedback, successFeedback } from '../services/haptics';
 
 /** The hands-on part of each intro page. None of it is required, and none of it leaves the phone. */
 
 /** Room every page keeps under the character, so it does not move between pages. */
 export const PLAY_HEIGHT = 112;
-const SOS_SIZE = 84;
-const HOLD_MS = 2000;
 
 function Caption({ children, good }: { children: string; good?: boolean }) {
   return <Text accessibilityLiveRegion="polite" maxFontSizeMultiplier={1.2} style={[styles.caption, good && styles.captionGood]}>{children}</Text>;
@@ -28,23 +26,6 @@ function usePop(on: boolean, still: boolean, delay = 0) {
   return value;
 }
 
-/** A slow beckoning pulse on things that are waiting to be touched. */
-function useBeckon(on: boolean) {
-  const [value] = useState(() => new Animated.Value(0));
-  useEffect(() => {
-    value.setValue(0);
-    if (!on) return;
-    const loop = Animated.loop(Animated.sequence([
-      Animated.delay(500),
-      Animated.timing(value, { toValue: 1, duration: 1100, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      Animated.timing(value, { toValue: 0, duration: 0, useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [on, value]);
-  return value;
-}
-
 const LINES = ['Tap me!', 'Hehe, that tickles', 'One more!', 'Wheee!'];
 
 export function Hello({ pokes }: { pokes: number }) {
@@ -58,67 +39,35 @@ export function Hello({ pokes }: { pokes: number }) {
   );
 }
 
-export type PracticeState = 'idle' | 'holding' | 'short' | 'done';
+export type PracticeState = 'idle' | 'sliding' | 'short' | 'done';
 
-/** The same 2-second hold as the real SOS button. It only changes this screen; it cannot send anything. */
-export function PracticeSos({ active, still, onState }: { active: boolean; still: boolean; onState: (state: PracticeState) => void }) {
+/** The same slide as the real SOS. It only changes this screen; it cannot send anything. */
+export function PracticeSos({ onState }: { onState: (state: PracticeState) => void }) {
   const [state, setState] = useState<PracticeState>('idle');
-  const [fill] = useState(() => new Animated.Value(0));
-  const holding = useRef(false);
   const again = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const beckon = useBeckon(active && !still && (state === 'idle' || state === 'short'));
-
-  const move = (next: PracticeState) => { setState(next); onState(next); };
-  const empty = () => Animated.timing(fill, { toValue: 0, duration: 220, useNativeDriver: false }).start();
-  const finish = () => {
-    holding.current = false;
-    successFeedback();
-    move('done');
-    again.current = setTimeout(() => { empty(); move('idle'); }, 3200);
-  };
-
   useEffect(() => () => { if (again.current) clearTimeout(again.current); }, []);
 
-  const press = () => {
-    if (state === 'done') return;
-    holding.current = true;
-    tapFeedback();
-    move('holding');
-    fill.setValue(0);
-    Animated.timing(fill, { toValue: 1, duration: HOLD_MS, easing: Easing.linear, useNativeDriver: false }).start(({ finished }) => {
-      if (finished && holding.current) finish();
-    });
-  };
-  const release = () => {
-    if (!holding.current) return;
-    holding.current = false;
-    empty();
-    move('short');
+  const move = (next: PracticeState) => { setState(next); onState(next); };
+  const finish = () => {
+    successFeedback();
+    move('done');
+    again.current = setTimeout(() => move('idle'), 3200);
   };
 
   return (
     <View style={styles.play}>
-      <View style={{ width: SOS_SIZE, height: SOS_SIZE }}>
-        <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sosWave, {
-          opacity: beckon.interpolate({ inputRange: [0, 0.05, 1], outputRange: [0, 0.32, 0] }),
-          transform: [{ scale: beckon.interpolate({ inputRange: [0, 1], outputRange: [1, 1.35] }) }],
-        }]} />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Practice SOS button"
-          accessibilityHint="Try the two second hold. This is practice and sends nothing."
-          onAccessibilityTap={finish}
-          onPressIn={press}
-          onPressOut={release}
-          hitSlop={8}
-          pressRetentionOffset={40}
-        >
-          <SosDome size={SOS_SIZE} progress={fill} pressed={state === 'holding'} done={state === 'done'}>
-            {state === 'done' ? <Check size={34} color="#FFFFFF" strokeWidth={3} /> : <Siren size={32} color="#FFFFFF" strokeWidth={2.2} />}
-          </SosDome>
-        </Pressable>
+      <View style={styles.slider}>
+        <SosSlider
+          label="Slide for SOS" height={60} done={state === 'done'}
+          accessibilityLabel="Practice SOS slider"
+          accessibilityHint="Try sliding it to the right. This is practice and sends nothing."
+          onSlid={finish}
+          onSlidingChange={(sliding) => { if (sliding) move('sliding'); }}
+          onShort={() => move('short')}
+          onActivate={finish}
+        />
       </View>
-      <Caption good={state === 'done'}>{state === 'done' ? "That's it! Nothing was sent." : state === 'holding' ? 'Keep holding' : state === 'short' ? 'Almost! Hold it for 2 seconds.' : 'Hold to practice. Nothing gets sent.'}</Caption>
+      <Caption good={state === 'done'}>{state === 'done' ? "That's it! Nothing was sent." : state === 'sliding' ? 'Keep sliding' : state === 'short' ? 'Almost! Slide it all the way.' : 'Slide to practice. Nothing gets sent.'}</Caption>
     </View>
   );
 }
@@ -273,7 +222,7 @@ const styles = StyleSheet.create({
   bubbleTail: { width: 12, height: 12, backgroundColor: colors.surface, transform: [{ rotate: '45deg' }], borderTopWidth: 1.5, borderLeftWidth: 1.5, borderColor: colors.edge },
   bubbleText: { fontFamily: fonts.semibold, fontSize: 15, lineHeight: 21, color: colors.ink },
 
-  sosWave: { borderRadius: SOS_SIZE / 2, backgroundColor: colors.error },
+  slider: { width: 264 },
 
   part: { ...glassSurface, overflow: 'visible', width: 76, height: 72, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', gap: 4 },
   partOn: { backgroundColor: colors.successTint },
