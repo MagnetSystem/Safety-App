@@ -66,12 +66,16 @@ export function useReduceMotion() {
 }
 
 /** Sayaa's character: a fluffy cat that breathes, wags its tail, blinks, and turns to what it looks at. */
-export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
+export function Mascot({ ref, size, mood = 'calm', still = false, watch, onReady, style }: {
   ref?: React.Ref<MascotHandle>;
   size: number;
   mood?: MascotMood;
   /** Small, repeated uses (avatars, list pictures) keep the face but skip the movement. */
   still?: boolean;
+  /** Something moving from -1 (left) to 1 (right) that the eyes and face follow. Give the same one every time. */
+  watch?: Animated.Value | Animated.AnimatedInterpolation<number>;
+  /** Called once all of its parts are on the screen. */
+  onReady?: () => void;
   style?: StyleProp<ViewStyle>;
 }) {
   const reduceMotion = useReduceMotion();
@@ -87,8 +91,9 @@ export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
   const whole = (['head', ...(portrait ? [] : ['body', 'tail'] as const), ...(eyes ? ['whites', 'iris'] as const : [])] as const).every((part) => loaded.includes(part));
   const got = (part: keyof typeof ART) => () => setLoaded((now) => (now.includes(part) ? now : [...now, part]));
   const [appear] = useState(() => new Animated.Value(0));
+  const ready = useRef(onReady);
   useEffect(() => {
-    if (whole) Animated.timing(appear, { toValue: 1, duration: 140, useNativeDriver: true }).start();
+    if (whole) Animated.timing(appear, { toValue: 1, duration: 140, useNativeDriver: true }).start(() => ready.current?.());
   }, [whole, appear]);
 
   const [breath] = useState(() => new Animated.Value(0));
@@ -98,6 +103,7 @@ export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
   const [wide] = useState(() => new Animated.Value(1));
   const [gaze] = useState(() => new Animated.ValueXY({ x: 0, y: 0 }));
   const [squish] = useState(() => new Animated.Value(0));
+  const lookX = watch ?? gaze.x;
   const held = useRef(false);
   const frame = useRef<View>(null);
   /** Where the eyes settle for the current mood. */
@@ -174,7 +180,7 @@ export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
 
   // Eyes and face follow a finger anywhere on the screen.
   useEffect(() => {
-    if (still || !focused) return;
+    if (still || !focused || watch) return;
     let middle: { x: number; y: number } | null = null;
     let touch: { x: number; y: number } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -203,7 +209,7 @@ export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
       });
     });
     return () => { stop(); clearTimeout(timer); if (held.current) settle(); };
-  }, [still, focused, size, gaze]);
+  }, [still, focused, watch, size, gaze]);
 
   // Head-only pictures draw the same canvas larger, with the head in the middle of the box.
   const canvas = portrait ? size * PORTRAIT_ZOOM : size;
@@ -235,9 +241,9 @@ export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
         )}
 
         <Animated.View style={[StyleSheet.absoluteFill, { transformOrigin: NECK, transform: [
-          { translateX: between(gaze.x, -canvas * 0.016 * turn, 0, canvas * 0.012 * turn) },
+          { translateX: between(lookX, -canvas * 0.016 * turn, 0, canvas * 0.012 * turn) },
           { translateY: between(gaze.y, -canvas * 0.012 * turn, 0, canvas * 0.014 * turn) },
-          { rotate: gaze.x.interpolate({ inputRange: [-1, 1], outputRange: [`${-4 * turn}deg`, `${4 * turn}deg`] }) },
+          { rotate: lookX.interpolate({ inputRange: [-1, 1], outputRange: [`${-4 * turn}deg`, `${4 * turn}deg`] }) },
         ] }]}>
           {eyes && (
             <>
@@ -245,7 +251,7 @@ export function Mascot({ ref, size, mood = 'calm', still = false, style }: {
               {EYES.map((e) => (
                 <React.Fragment key={e.x}>
                   <Animated.View style={[box({ left: e.x - e.iris / 2, top: e.y - e.iris / 2, width: e.iris, height: e.iris }), { transform: [
-                    { translateX: between(gaze.x, e.left * canvas, 0, e.right * canvas) },
+                    { translateX: between(lookX, e.left * canvas, 0, e.right * canvas) },
                     { translateY: between(gaze.y, -0.009 * canvas, 0, 0.009 * canvas) },
                     { scale: wide },
                   ] }]}>

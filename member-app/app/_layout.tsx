@@ -9,6 +9,7 @@ import * as Notifications from 'expo-notifications';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PhoneFrame } from '../src/components/PhoneFrame';
 import { CloudWelcome } from '../src/components/CloudWelcome';
+import { LoadingScreen } from '../src/components/LoadingScreen';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
@@ -57,9 +58,10 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    if (loaded || error) {
-      SplashScreen.hideAsync();
-    }
+    if (!loaded && !error) return;
+    // LoadingScreen takes the start picture away once its cat is drawn. This is in case it never gets there.
+    const timer = setTimeout(() => { void SplashScreen.hideAsync(); }, 2000);
+    return () => clearTimeout(timer);
   }, [loaded, error]);
 
   if (!loaded && !error) {
@@ -92,6 +94,7 @@ export default function RootLayout() {
               <Stack.Screen name="help" />
             </Stack>
             <CloudWelcome />
+            <LoadingScreen />
           </PhoneFrame>
         </GestureHandlerRootView>
       </AuthProvider>
