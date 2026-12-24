@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, BackHandler, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
@@ -94,7 +94,7 @@ export default function IntroScreen() {
     return () => sub.remove();
   }, [page, width]);
 
-  const leap = useCallback((high: boolean) => {
+  const leap = (high: boolean) => {
     if (reduceMotion) return;
     // The curves in JUMP hold the timing, so the values themselves run evenly.
     const run = (value: Animated.Value) => {
@@ -103,15 +103,7 @@ export default function IntroScreen() {
     };
     run(jump);
     if (high) run(big);
-  }, [reduceMotion, jump, big]);
-
-  // It jumps along to every new page. A whole jump each time, however fast or slow the swipe was.
-  const shownPage = useRef(0);
-  useEffect(() => {
-    if (shownPage.current === page) return;
-    shownPage.current = page;
-    leap(false);
-  }, [page, leap]);
+  };
 
   const poke = () => {
     const next = pokes + 1;
@@ -142,9 +134,6 @@ export default function IntroScreen() {
   const ringTop = Math.max(0, (stageHeight - ringHeight - PLAY_HEIGHT) / 2);
   const bodySize = ringWidth * 0.68;
 
-  // It leans into the swipe and straightens up again, following the finger in a smooth wave.
-  const stops = Array.from({ length: LAST * 12 + 1 }, (_, i) => i / 12);
-  const lean = scrollX.interpolate({ inputRange: stops.map((s) => s * w), outputRange: stops.map((s) => `${reduceMotion ? 0 : -5 * Math.sin(Math.PI * (s % 1)) ** 2}deg`), extrapolate: 'clamp' });
   const drop = entrance.interpolate({ inputRange: [0, 1], outputRange: [-stageHeight * 0.8, 0] });
   const rose = scrollX.interpolate({ inputRange: [0, w, w * 2], outputRange: [0, 1, 0], extrapolate: 'clamp' });
   const drift = scrollX.interpolate({ inputRange: [0, LAST * w], outputRange: reduceMotion ? [0, 0] : [w * 0.05, -w * 0.05], extrapolate: 'clamp' });
@@ -196,8 +185,8 @@ export default function IntroScreen() {
                 { rotate: big.interpolate(JUMP.sway) },
               ],
             }}>
-              {/* Squashes, stretches and leans from its feet. */}
-              <Animated.View style={{ transformOrigin: '50% 91%', transform: [{ rotate: lean }, { scaleX: jump.interpolate(JUMP.scaleX) }, { scaleY: jump.interpolate(JUMP.scaleY) }] }}>
+              {/* Squashes and stretches from its feet. */}
+              <Animated.View style={{ transformOrigin: '50% 91%', transform: [{ scaleX: jump.interpolate(JUMP.scaleX) }, { scaleY: jump.interpolate(JUMP.scaleY) }] }}>
                 <MascotHero mascot={mascot} width={ringWidth} mood={mood} shadow={false} />
               </Animated.View>
             </Animated.View>
