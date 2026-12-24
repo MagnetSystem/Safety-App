@@ -13,6 +13,7 @@
     },
     "android": {
       "package": "in.sayaa.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#EBCFE0",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -23,6 +24,13 @@
       "permissions": [
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
       ]
     },
     "web": {
@@ -50,7 +58,8 @@
         "expo-image-picker",
         {
           "photosPermission": "Sayaa needs access to your photos so you can attach evidence to a report.",
-          "cameraPermission": "Sayaa needs camera access so you can attach a photo or video as evidence."
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       [
@@ -60,7 +69,8 @@
         }
       ],
       "expo-sharing",
-      "./plugins/with-sos-shortcut"
+      "./plugins/with-sos-shortcut",
+      "./plugins/with-release-signing"
     ],
     "experiments": {
       "typedRoutes": true,

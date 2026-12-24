@@ -61,11 +61,7 @@ export default function NewReportScreen() {
   };
 
   const pickMedia = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('Permission needed', 'Allow photo access to attach evidence.');
-      return;
-    }
+    // The system photo picker only hands over what the person picks, so no photo permission is needed.
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images', 'videos'],
       quality: 0.8,

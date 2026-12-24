@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Upload key passwords for release builds
+android-signing.properties

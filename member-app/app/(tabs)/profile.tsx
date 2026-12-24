@@ -9,6 +9,7 @@ import {
   Alert,
   Modal,
   KeyboardAvoidingView,
+  Linking,
   Platform,
 } from 'react-native';
 import { useRouter, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -29,6 +30,9 @@ import {
   ChevronRight,
   Users,
   HandHeart,
+  FileText,
+  Mail,
+  ShieldCheck,
 } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, GlassInput } from '../../src/components/ui-kit';
@@ -44,6 +48,8 @@ import { colors, radius, spacing, typography, fonts } from '../../src/constants/
 import { useAuth } from '../../src/store/AuthContext';
 import { tapFeedback } from '../../src/services/haptics';
 import { confirmAsync } from '../../src/utils/confirm';
+import { emailSupport } from '../../src/lib/support';
+import { PRIVACY_URL, TERMS_URL } from '../../src/constants/legal';
 import { getMyContacts, getPeopleIProtect } from '../../src/services/trustedContactsService';
 
 type ProfileSheet = 'academic' | 'medical' | 'org' | 'password' | 'privacy';
@@ -259,12 +265,12 @@ export default function ProfileScreen() {
       if (Platform.OS === 'web') {
         const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
         const link = document.createElement('a');
-        link.href = url; link.download = `safety-platform-data-${Date.now()}.json`;
+        link.href = url; link.download = `sayaa-data-${Date.now()}.json`;
         document.body.appendChild(link); link.click(); link.remove();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
         return;
       }
-      const file = new File(Paths.cache, `safety-platform-data-${Date.now()}.json`);
+      const file = new File(Paths.cache, `sayaa-data-${Date.now()}.json`);
       file.write(JSON.stringify(data, null, 2));
       if (await Sharing.isAvailableAsync()) {
         await Sharing.shareAsync(file.uri, { mimeType: 'application/json' });
@@ -530,6 +536,21 @@ export default function ProfileScreen() {
             <Text style={styles.privacyRowText}>
               {busy === 'export' ? 'Preparing…' : 'Export my data'}
             </Text>
+          </Pressable>
+          <View style={styles.divider} />
+          <Pressable accessibilityRole="link" style={styles.privacyRow} onPress={() => { Linking.openURL(PRIVACY_URL).catch(() => {}); }}>
+            <ShieldCheck size={16} color={colors.primary} />
+            <Text style={styles.privacyRowText}>Privacy policy</Text>
+          </Pressable>
+          <View style={styles.divider} />
+          <Pressable accessibilityRole="link" style={styles.privacyRow} onPress={() => { Linking.openURL(TERMS_URL).catch(() => {}); }}>
+            <FileText size={16} color={colors.primary} />
+            <Text style={styles.privacyRowText}>Terms of use</Text>
+          </Pressable>
+          <View style={styles.divider} />
+          <Pressable accessibilityRole="button" style={styles.privacyRow} onPress={() => { void emailSupport('Help with Sayaa'); }}>
+            <Mail size={16} color={colors.primary} />
+            <Text style={styles.privacyRowText}>Contact Sayaa support</Text>
           </Pressable>
           <View style={styles.divider} />
           <Pressable style={styles.privacyRow} onPress={handleDeleteAccount} disabled={busy !== null}>

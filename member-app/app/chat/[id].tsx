@@ -4,10 +4,12 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Phone, Send } from 'lucide-react-native';
+import { ArrowLeft, Flag, Phone, Send } from 'lucide-react-native';
 import { Mascot } from '../../src/components/Mascot';
 import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
+import { confirmAsync } from '../../src/utils/confirm';
+import { emailSupport } from '../../src/lib/support';
 import { caseHref, isOperator } from '../../src/lib/roles';
 import { getCase } from '../../src/services/adminService';
 import { getMessages, getReportById, postMessage, isReporterMessage, type ComplaintMessage } from '../../src/services/incidentsService';
@@ -101,6 +103,16 @@ export default function ChatScreen() {
     }
   };
 
+  /** Goes to Sayaa, not to the people in this chat, in case they are the problem. */
+  const report = async () => {
+    const ok = await confirmAsync({
+      title: 'Report this conversation?',
+      message: `Use this for abusive or harmful messages. It goes to Sayaa support, not to ${operator ? 'the reporter' : 'your safety team'}.`,
+      confirmLabel: 'Report',
+    });
+    if (ok) await emailSupport(`Report a conversation${peer.code ? ` (case ${peer.code})` : ''}`, 'Tell us what is wrong with these messages:\n\n');
+  };
+
   const isMine = (m: ComplaintMessage) => (operator ? !isReporterMessage(m.authorRole) : isReporterMessage(m.authorRole));
   const canSend = draft.trim().length > 0 && !sending;
 
@@ -126,6 +138,9 @@ export default function ChatScreen() {
             <Phone size={20} color={colors.primaryInk} />
           </Pressable>
         )}
+        <Pressable accessibilityRole="button" accessibilityLabel="Report this conversation" hitSlop={6} style={styles.iconButton} onPress={() => { void report(); }}>
+          <Flag size={20} color={colors.mutedink} />
+        </Pressable>
       </View>
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'} keyboardVerticalOffset={0}>

@@ -4,6 +4,7 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ticket } from 'lucide-react-native';
 import { Glass, GlassInput, ScreenHeader } from '../../src/components/ui-kit';
 import { Button } from '../../src/components/admin-kit';
+import { LegalNote } from '../../src/components/LegalNote';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
@@ -111,6 +112,7 @@ export default function RegisterScreen() {
               {password.length > 0 && password.length < 8 && <Text style={styles.helper}>{8 - password.length} more characters</Text>}
               {error && <Text style={styles.error}>{error}</Text>}
               <Button label="Create account" onPress={submit} loading={submitting} disabled={!detailsValid} />
+              <LegalNote action="Create account" />
             </View>
           )}
 

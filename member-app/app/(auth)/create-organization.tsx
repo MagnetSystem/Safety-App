@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { Check } from 'lucide-react-native';
 import { GlassInput, ScreenHeader } from '../../src/components/ui-kit';
 import { Button } from '../../src/components/admin-kit';
+import { LegalNote } from '../../src/components/LegalNote';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, radius, spacing, typography } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
@@ -112,6 +113,7 @@ export default function CreateOrganizationScreen() {
               <GlassInput label="Password" placeholder="At least 8 characters" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
               {error && <Text style={styles.error}>{error}</Text>}
               <Button label="Create organization" onPress={submit} loading={submitting} disabled={!ownerValid} />
+              <LegalNote action="Create organization" />
               <Text style={styles.note}>Next, you get a join code to share with members. You can manage everything here or on the web dashboard.</Text>
             </View>
           )}

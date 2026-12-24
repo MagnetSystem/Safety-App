@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { ScreenHeader, EmptyState, Glass } from '../../src/components/ui-kit';
 import { Button } from '../../src/components/admin-kit';
 import { ProfileFieldInput } from '../../src/components/ProfileFieldInput';
+import { LegalNote } from '../../src/components/LegalNote';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, spacing, typography, fonts } from '../../src/constants/theme';
 import { getMyProfile, updateMyProfile } from '../../src/services/membersService';
@@ -131,6 +132,7 @@ export default function CompleteProfileScreen() {
           {missingRequired > 0 && <Text style={styles.remaining}>{missingRequired} required {missingRequired === 1 ? 'field' : 'fields'} left (marked *)</Text>}
 
           <Button label="Complete setup" onPress={handleSubmit} loading={submitting} disabled={!canSubmit} style={styles.button} />
+          <LegalNote action="Complete setup" />
           <Pressable accessibilityRole="button" onPress={signOut} style={styles.signOut}><Text style={styles.signOutText}>Sign out</Text></Pressable>
         </View>
       </ScrollView>
