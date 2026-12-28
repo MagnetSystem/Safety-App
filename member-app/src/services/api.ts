@@ -104,7 +104,7 @@ api.interceptors.response.use(
   },
   async (error) => {
     const originalRequest = error.config;
-    if (error.response?.status === 401 && originalRequest && originalRequest.sessionEpoch === sessionEpoch && !originalRequest._retry && !/\/auth\/(login|register|refresh|forgot-password|reset-password)/.test(originalRequest.url ?? '')) {
+    if (error.response?.status === 401 && originalRequest && originalRequest.sessionEpoch === sessionEpoch && !originalRequest._retry && !/\/auth\/(login|google|register|refresh|forgot-password|reset-password)/.test(originalRequest.url ?? '')) {
       originalRequest._retry = true;
       const currentToken = await getItem('accessToken');
       if (originalRequest.sessionEpoch !== sessionEpoch) return Promise.reject(error);

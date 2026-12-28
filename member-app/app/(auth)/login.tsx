@@ -3,10 +3,11 @@ import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { useRouter } from 'expo-router';
 import { GlassInput } from '../../src/components/ui-kit';
 import { Button } from '../../src/components/admin-kit';
+import { GoogleSignIn } from '../../src/components/GoogleSignIn';
 import { MascotHero } from '../../src/components/Scenery';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, spacing, typography, fonts } from '../../src/constants/theme';
-import { useAuth } from '../../src/store/AuthContext';
+import { useAuth, type SignInResult } from '../../src/store/AuthContext';
 import { playWelcome } from '../../src/lib/welcome';
 
 export default function LoginScreen() {
@@ -20,15 +21,18 @@ export default function LoginScreen() {
 
   const canSubmit = email.trim().length > 0 && password.length > 0 && !submitting;
 
+  const enter = async ({ incomplete, operator }: SignInResult) => {
+    // Staff may be signing in to answer an alert, so they go straight in.
+    if (!incomplete && !operator) await playWelcome('Welcome back!');
+    router.replace('/');
+  };
+
   const handleSubmit = async () => {
     if (!canSubmit) return;
     setError(null);
     setSubmitting(true);
     try {
-      const { incomplete, operator } = await login(email.trim(), password);
-      // Staff may be signing in to answer an alert, so they go straight in.
-      if (!incomplete && !operator) await playWelcome('Welcome back!');
-      router.replace('/');
+      await enter(await login(email.trim(), password));
     } catch (err: any) {
       setError(err.message ?? 'Could not sign in.');
     } finally {
@@ -72,6 +76,8 @@ export default function LoginScreen() {
         {error && <Text style={styles.error}>{error}</Text>}
 
         <Button label="Sign in" onPress={handleSubmit} loading={submitting} disabled={!canSubmit} style={styles.button} />
+
+        <GoogleSignIn onDone={enter} disabled={submitting} />
 
         <Pressable accessibilityRole="button" style={styles.link} onPress={() => router.push('/(auth)/forgot-password' as any)}>
           <Text style={styles.linkText}>Forgot your password?</Text>

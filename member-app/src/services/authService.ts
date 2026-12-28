@@ -11,6 +11,19 @@ export const login = async (email: string, password: string) => {
   return data;
 };
 
+export interface GoogleLoginInput {
+  idToken: string;
+  /** Needed once, to connect Google to an account that already has a password. */
+  password?: string;
+  createAccount?: boolean;
+  joinCode?: string;
+}
+
+export const loginWithGoogle = async (input: GoogleLoginInput) => {
+  const { data } = await api.post<LoginResponse>('/auth/google', input);
+  return data;
+};
+
 export interface RegisterMemberInput {
   email: string;
   password: string;

@@ -5,7 +5,7 @@ import { clearSessionTokens, replaceSessionTokens, captureSession, isCurrentSess
 import { AppState } from 'react-native';
 import { flushSos } from '../services/pendingSos';
 import { registerForPush, unregisterPush } from '../services/push';
-import { login as loginRequest, registerStudent as registerRequest, getMe, RegisterStudentInput } from '../services/authService';
+import { login as loginRequest, loginWithGoogle as googleRequest, registerStudent as registerRequest, getMe, type GoogleLoginInput, type RegisterStudentInput } from '../services/authService';
 import { getMyProfile } from '../services/membersService';
 import { isProfileComplete } from '../lib/profileFields';
 import { isOperator } from '../lib/roles';
@@ -19,13 +19,17 @@ interface SessionUser {
   collegeId: string | null;
 }
 
+export interface SignInResult { incomplete: boolean; operator: boolean }
+
 interface AuthContextValue {
   user: SessionUser | null;
   isLoading: boolean;
   isAuthenticated: boolean;
   profileIncomplete: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<{ incomplete: boolean; operator: boolean }>;
+  login: (email: string, password: string) => Promise<SignInResult>;
+  /** Signs in, or signs up with `createAccount`. Errors keep the server's `code` and `status`. */
+  loginWithGoogle: (input: GoogleLoginInput) => Promise<SignInResult>;
   register: (input: RegisterStudentInput) => Promise<boolean>;
   /** Start a session from tokens another endpoint issued (e.g. creating an organization). */
   startSession: (data: { accessToken: string; refreshToken: string; user: SessionUser }) => Promise<void>;
@@ -210,6 +214,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [persistSession, checkProfileStatus]);
 
+  const loginWithGoogle = useCallback(async (input: GoogleLoginInput) => {
+    try {
+      const data = await googleRequest(input);
+      await persistSession(data);
+      const { incomplete } = await checkProfileStatus(data.user.role);
+      setProfileIncomplete(incomplete);
+      return { incomplete, operator: isOperator(data.user.role) };
+    } catch (err: any) {
+      const message = extractErrorMessage(err, 'Could not sign in with Google. Please try again.');
+      throw Object.assign(new Error(message), { code: err?.response?.data?.code, status: err?.response?.status });
+    }
+  }, [persistSession, checkProfileStatus]);
+
   const register = useCallback(async (input: RegisterStudentInput) => {
     setError(null);
     try {
@@ -240,7 +257,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, isLoading, isAuthenticated: !!user, profileIncomplete, error, login, register, startSession, logout, refreshProfileStatus }}
+      value={{ user, isLoading, isAuthenticated: !!user, profileIncomplete, error, login, loginWithGoogle, register, startSession, logout, refreshProfileStatus }}
     >
       {children}
     </AuthContext.Provider>
