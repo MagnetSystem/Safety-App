@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "Sayaa",
-    "slug": "student-safety",
+    "slug": "sayaa",
+    "owner": "magnetsystem",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -13,6 +14,7 @@
     },
     "android": {
       "package": "in.sayaa.app",
+      "googleServicesFile": "./google-services.json",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#EBCFE0",
@@ -78,14 +80,14 @@
     },
     "extra": {
       "eas": {
-        "projectId": "b32f0679-d79d-44e4-aa06-140b59a3506a"
+        "projectId": "3cb0798a-77d6-48a5-b2c8-4a4f1dd52301"
       }
     },
     "runtimeVersion": {
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/b32f0679-d79d-44e4-aa06-140b59a3506a"
+      "url": "https://u.expo.dev/3cb0798a-77d6-48a5-b2c8-4a4f1dd52301"
     }
   }
 }

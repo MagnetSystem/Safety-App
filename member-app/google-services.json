@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1095202774700",
+    "project_id": "sayaa-dd6ed",
+    "storage_bucket": "sayaa-dd6ed.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1095202774700:android:5e63a6e25c3192431cc909",
+        "android_client_info": {
+          "package_name": "in.sayaa.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAOdT4xYP1Bhej_YExfAVVLrU8Fulw79Cs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
