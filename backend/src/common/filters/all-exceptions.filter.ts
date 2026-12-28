@@ -29,6 +29,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
         : ((body as { message?: string | string[] })?.message ?? exception.message)
       : 'Internal server error';
 
+    // Lets a screen react to one particular error without reading its wording.
+    const code = (body as { code?: unknown } | null)?.code;
+
     if (!isHttpException) {
       this.logger.error(exception instanceof Error ? exception.stack : exception);
     }
@@ -38,6 +41,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       path: request.url,
       timestamp: new Date().toISOString(),
       message,
+      ...(typeof code === 'string' ? { code } : {}),
     });
   }
 }

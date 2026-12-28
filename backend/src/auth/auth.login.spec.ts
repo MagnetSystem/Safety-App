@@ -22,7 +22,7 @@ describe('AuthService.login', () => {
     const jwt = { signAsync: jest.fn().mockResolvedValue('token') };
     const config = { get: () => 'secret' };
     const redis = new RedisService(new ConfigService({}));
-    service = new AuthService(prisma as never, jwt as never, config as never, {} as never, {} as never, redis);
+    service = new AuthService(prisma as never, jwt as never, config as never, {} as never, {} as never, redis, {} as never);
   });
 
   it('signs in with the right password', async () => {

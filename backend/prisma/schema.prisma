@@ -13,6 +13,8 @@ model User {
   id                 String               @id @default(uuid())
   email              String               @unique
   passwordHash       String
+  /// Google's permanent id for this person, once they connect "Continue with Google".
+  googleId           String?              @unique
   role               UserRole
   isActive           Boolean              @default(true)
   createdAt          DateTime             @default(now())

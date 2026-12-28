@@ -17,6 +17,9 @@ export const envValidationSchema = Joi.object({
   JWT_ACCESS_EXPIRES_IN: Joi.string().default('15m'),
   JWT_REFRESH_EXPIRES_IN: Joi.string().default('7d'),
 
+  // Google OAuth client IDs whose sign-ins we accept, comma-separated. Empty turns Google sign-in off.
+  GOOGLE_CLIENT_IDS: Joi.string().allow('').optional(),
+
   // S3-compatible evidence storage (Cloudflare R2 in production).
   S3_ENDPOINT: Joi.string().uri().allow('').optional(),
   S3_REGION: Joi.string().default('auto'),

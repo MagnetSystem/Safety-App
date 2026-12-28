@@ -4,6 +4,7 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -14,6 +15,8 @@ import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { LoginDto } from './dto/login.dto';
+import { GoogleLoginDto } from './dto/google-login.dto';
+import { GoogleTokenService, type GoogleProfile } from './google-token.service';
 import { RegisterMemberDto } from './dto/register-member.dto';
 import { RegisterOrganizationDto } from './dto/register-organization.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -31,6 +34,7 @@ const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 /** Wrong passwords allowed per account before login is paused for that account. */
 const MAX_FAILED_LOGINS = 10;
 const FAILED_LOGIN_WINDOW_SECONDS = 15 * 60;
+type UserWithProfile = Prisma.UserGetPayload<{ include: { member: true; orgStaff: true } }>;
 /** Compared against when the email is unknown, so response time doesn't reveal which emails exist. */
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
@@ -43,20 +47,12 @@ export class AuthService {
     private readonly mail: MailService,
     private readonly orgTypes: OrganizationTypesService,
     private readonly redis: RedisService,
+    private readonly google: GoogleTokenService,
   ) {}
 
   async registerMember(dto: RegisterMemberDto) {
     return this.prisma.bypassRls(async () => {
-      let organizationId: string | null = null;
-      if (dto.joinCode) {
-        const organization = await this.prisma.organization.findUnique({
-          where: { joinCode: dto.joinCode.trim().toUpperCase() },
-        });
-        if (!organization || organization.status !== 'ACTIVE') {
-          throw new BadRequestException('Join code is invalid or the organization is not active');
-        }
-        organizationId = organization.id;
-      }
+      const organizationId = await this.organizationForJoinCode(dto.joinCode);
 
       const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
       if (existing) throw new ConflictException('An account with this email already exists');
@@ -160,8 +156,31 @@ export class AuthService {
     });
   }
 
+  private async organizationForJoinCode(joinCode?: string): Promise<string | null> {
+    if (!joinCode) return null;
+    const organization = await this.prisma.organization.findUnique({
+      where: { joinCode: joinCode.trim().toUpperCase() },
+    });
+    if (!organization || organization.status !== 'ACTIVE') {
+      throw new BadRequestException('Join code is invalid or the organization is not active');
+    }
+    return organization.id;
+  }
+
   async login(dto: LoginDto) {
-    const failedKey = `login-failed:${dto.email.trim().toLowerCase()}`;
+    const user = await this.prisma.bypassRls(() =>
+      this.prisma.user.findUnique({
+        where: { email: dto.email },
+        include: { member: true, orgStaff: true },
+      }),
+    );
+    await this.checkPassword(dto.email, dto.password, user);
+    return this.signIn(user!);
+  }
+
+  /** Throws unless the password is right. Counts wrong tries per account, for every way of signing in. */
+  private async checkPassword(email: string, password: string, user: UserWithProfile | null) {
+    const failedKey = `login-failed:${email.trim().toLowerCase()}`;
     const failures = Number((await this.redis.get(failedKey)) ?? '0');
     if (failures >= MAX_FAILED_LOGINS) {
       const minutes = Math.max(1, Math.ceil((await this.redis.ttl(failedKey)) / 60));
@@ -171,20 +190,91 @@ export class AuthService {
       );
     }
 
-    const user = await this.prisma.bypassRls(() =>
-      this.prisma.user.findUnique({
-        where: { email: dto.email },
-        include: { member: true, orgStaff: true },
-      }),
-    );
-
     // Hash outside the transaction: a pooled DB connection is not held while bcrypt runs.
-    const passwordValid = await bcrypt.compare(dto.password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
+    const passwordValid = await bcrypt.compare(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
     if (!user || !passwordValid) {
       await this.redis.incr(failedKey, FAILED_LOGIN_WINDOW_SECONDS);
       throw new UnauthorizedException('Invalid email or password');
     }
     if (failures > 0) await this.redis.del(failedKey);
+  }
+
+  /**
+   * "Continue with Google". Sign-up never checks that people own their email address, so a matching
+   * email is not proof enough: an existing account is connected only with its password.
+   */
+  async loginWithGoogle(dto: GoogleLoginDto) {
+    const profile = await this.google.verify(dto.idToken);
+    const include = { member: true, orgStaff: true } as const;
+
+    const connected = await this.prisma.bypassRls(() =>
+      this.prisma.user.findUnique({ where: { googleId: profile.googleId }, include }),
+    );
+    if (connected) {
+      this.refuseSupport(connected);
+      return this.signIn(connected);
+    }
+
+    const sameEmail = await this.prisma.bypassRls(() =>
+      this.prisma.user.findMany({ where: { email: { equals: profile.email, mode: 'insensitive' } }, include }),
+    );
+    // Case-insensitive matching treats "_" as a wildcard, so compare again here.
+    const existing = sameEmail.find((user) => user.email.toLowerCase() === profile.email);
+    if (existing) {
+      this.refuseSupport(existing);
+      if (existing.googleId) {
+        throw new ConflictException('This account is connected to a different Google account. Sign in with your password.');
+      }
+      if (!dto.password) {
+        throw new ConflictException({
+          code: 'GOOGLE_PASSWORD_NEEDED',
+          message: 'You already have a Sayaa account with this email. Enter its password once to connect Google.',
+        });
+      }
+      await this.checkPassword(existing.email, dto.password, existing);
+      // Sign in first: a deactivated or suspended account must not get connected.
+      const session = await this.signIn(existing);
+      await this.prisma.bypassRls(() =>
+        this.prisma.user.update({ where: { id: existing.id }, data: { googleId: profile.googleId } }),
+      );
+      return session;
+    }
+
+    if (!dto.createAccount) {
+      throw new NotFoundException({
+        code: 'GOOGLE_NO_ACCOUNT',
+        message: `There is no Sayaa account for ${profile.email} yet.`,
+      });
+    }
+    return this.registerWithGoogle(profile, dto.joinCode);
+  }
+
+  private async registerWithGoogle(profile: GoogleProfile, joinCode?: string) {
+    // Nobody knows this password. "Forgot password" can set a real one later.
+    const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), BCRYPT_ROUNDS);
+    return this.prisma.bypassRls(async () => {
+      const organizationId = await this.organizationForJoinCode(joinCode);
+      const user = await this.prisma.user.create({
+        data: {
+          email: profile.email,
+          googleId: profile.googleId,
+          passwordHash,
+          role: UserRole.MEMBER,
+          member: { create: { name: profile.name, organizationId } },
+        },
+      });
+      return this.issueTokens(user.id, user.email, user.role, organizationId);
+    });
+  }
+
+  /** Support can open every organization, so it always needs its own password. */
+  private refuseSupport(user: { role: UserRole }) {
+    if (user.role === UserRole.SUPPORT) {
+      throw new UnauthorizedException('Support accounts sign in with their password.');
+    }
+  }
+
+  private async signIn(user: UserWithProfile) {
     if (!user.isActive) throw new UnauthorizedException('This account has been deactivated');
 
     const organizationId = user.member?.organizationId ?? user.orgStaff?.organizationId ?? null;

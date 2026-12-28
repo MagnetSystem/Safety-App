@@ -7,6 +7,7 @@ import { Audit } from '../common/decorators/audit.decorator';
 import type { AuthenticatedUser } from './types/jwt-payload.interface';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
+import { GoogleLoginDto } from './dto/google-login.dto';
 import { RegisterMemberDto } from './dto/register-member.dto';
 import { RegisterOrganizationDto } from './dto/register-organization.dto';
 import { RegisterStudentDto } from './dto/register-student.dto';
@@ -82,6 +83,13 @@ export class AuthController {
   @Post('login')
   login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Public()
+  @HttpCode(HttpStatus.OK)
+  @Post('google')
+  loginWithGoogle(@Body() dto: GoogleLoginDto) {
+    return this.authService.loginWithGoogle(dto);
   }
 
   @Public()
