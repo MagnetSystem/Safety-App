@@ -18,6 +18,12 @@ export const loginUser = async (email: string, password: string) => {
   return data;
 };
 
+/** `password` is needed once, to connect Google to an account that already has one. */
+export const loginWithGoogle = async (idToken: string, password?: string) => {
+  const { data } = await api.post<LoginResponse>('/auth/google', { idToken, password });
+  return data;
+};
+
 export interface MeResponse {
   id: string;
   email: string;

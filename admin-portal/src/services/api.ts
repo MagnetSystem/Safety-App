@@ -39,7 +39,7 @@ function requestPath(url?: string) {
 
 function skipRefresh(url?: string) {
   const path = requestPath(url);
-  return /\/auth\/(login|refresh|register|forgot-password|reset-password)/.test(path);
+  return /\/auth\/(login|google|refresh|register|forgot-password|reset-password)/.test(path);
 }
 
 async function refreshAccessToken(generation: number): Promise<string | null> {
