@@ -59,8 +59,8 @@ function Scene({ title, still, onCovered, onDone }: { title: string; still: bool
     };
     const perform = () => play([
       [0, () => Animated.spring(rise, { toValue: 0.73, friction: 7, tension: 70, ...native }).start()],
-      [260, () => mascot.current?.look(-1, 0)],
-      [380, () => mascot.current?.look(1, 0)],
+      [260, () => mascot.current?.look(-1)],
+      [380, () => mascot.current?.look(1)],
       [380, () => {
         mascot.current?.release();
         setMood('happy');

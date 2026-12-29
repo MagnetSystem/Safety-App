@@ -31,15 +31,10 @@ export const JUMP = {
   up: (by: number) => curve((t) => -by * height(t)),
   scaleY: curve(tall),
   scaleX: curve((t) => 1 + (1 - tall(t)) * 0.75),
-  /** A happy sway in the air, for the biggest jumps. */
-  sway: (() => { const { outputRange, ...rest } = curve((t) => 7 * height(t) * Math.sin(Math.PI * 4 * (t - LEAVES) / (LANDS - LEAVES))); return { ...rest, outputRange: outputRange.map((turn) => `${turn}deg`) }; })(),
   /** The shadow on the ground shrinks and fades as the body leaves it. */
   shadowScale: curve((t) => 1 - 0.3 * height(t)),
   shadowOpacity: curve((t) => 1 - 0.55 * height(t)),
 };
-
-/** Rolling from side to side for ever, from -1 to 1, as a value runs evenly from 0 to 1. Slows at each end. */
-export const ROLL = { ms: 2600, across: curve((t) => Math.sin(Math.PI * 2 * t), 60) };
 
 /** A press that sinks in quickly and wobbles back, as a value runs evenly from 0 to 1. */
 export const SQUISH = {

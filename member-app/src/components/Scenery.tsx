@@ -77,10 +77,12 @@ export function PawShadow({ size }: { size: number }) {
 }
 
 /** The character on its own, large: the picture at the heart of Home, SOS and sign-in. */
-export function MascotHero({ mascot, width = 320, mood = 'calm', shadow = true, style }: {
+export function MascotHero({ mascot, width = 320, mood = 'calm', shadow = true, playful = false, style }: {
   mascot?: React.Ref<MascotHandle>; width?: number; mood?: MascotMood; style?: StyleProp<ViewStyle>;
   /** Turn off where it jumps, and leave a `PawShadow` on the ground instead. */
   shadow?: boolean;
+  /** Reacts to being tapped or stroked. Never for the SOS screens. */
+  playful?: boolean;
 }) {
   const height = width * 0.75;
   const body = width * 0.68;
@@ -89,7 +91,7 @@ export function MascotHero({ mascot, width = 320, mood = 'calm', shadow = true, 
   return (
     <View pointerEvents="none" style={[{ width, height, alignSelf: 'center' }, style]}>
       {shadow && <View style={{ position: 'absolute', left, top: top + body * 0.85 }}><PawShadow size={body} /></View>}
-      <Mascot ref={mascot} size={body} mood={mood} style={{ position: 'absolute', left, top }} />
+      <Mascot ref={mascot} size={body} mood={mood} playful={playful} style={{ position: 'absolute', left, top }} />
     </View>
   );
 }

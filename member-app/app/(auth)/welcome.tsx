@@ -43,7 +43,7 @@ export default function WelcomeScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <Text style={styles.brandText}>Sayaa</Text>
-          <MascotHero width={300} mood="calm" />
+          <MascotHero width={300} mood="calm" playful />
           <Text accessibilityRole="header" style={styles.title}>Safety that stays close</Text>
           <Text style={styles.subtitle}>Speak up, get help fast, and know someone is looking out for you.</Text>
         </View>
