@@ -62,6 +62,9 @@ export class PushService {
       body: payload.body,
       data: payload.data ?? {},
       priority: 'high',
+      // The channel the app creates before it registers. Without it, a closed app
+      // shows the alert on Android's quieter fallback channel.
+      channelId: 'default',
     }));
 
     try {

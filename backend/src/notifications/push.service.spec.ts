@@ -44,6 +44,14 @@ describe('PushService.sendToTokens', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  it('uses the channel the app sets up, so a closed app still pops up', async () => {
+    await service.sendToTokens([token(1)], payload);
+    const [[, init]] = fetchMock.mock.calls as [[string, { body: string }]];
+    expect(JSON.parse(init.body)).toEqual([
+      expect.objectContaining({ channelId: 'default', priority: 'high' }),
+    ]);
+  });
+
   it('sends at most 100 per request and reaches everyone', async () => {
     const tokens = Array.from({ length: 250 }, (_, i) => token(i));
     await service.sendToTokens(tokens, payload);
