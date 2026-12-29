@@ -48,7 +48,6 @@ import { colors, radius, spacing, typography, fonts } from '../../src/constants/
 import { useAuth } from '../../src/store/AuthContext';
 import { tapFeedback } from '../../src/services/haptics';
 import { confirmAsync } from '../../src/utils/confirm';
-import { emailSupport } from '../../src/lib/support';
 import { PRIVACY_URL, TERMS_URL } from '../../src/constants/legal';
 import { getMyContacts, getPeopleIProtect } from '../../src/services/trustedContactsService';
 
@@ -548,7 +547,7 @@ export default function ProfileScreen() {
             <Text style={styles.privacyRowText}>Terms of use</Text>
           </Pressable>
           <View style={styles.divider} />
-          <Pressable accessibilityRole="button" style={styles.privacyRow} onPress={() => { void emailSupport('Help with Sayaa'); }}>
+          <Pressable accessibilityRole="button" style={styles.privacyRow} onPress={() => router.push('/support' as any)}>
             <Mail size={16} color={colors.primary} />
             <Text style={styles.privacyRowText}>Contact Sayaa support</Text>
           </Pressable>
