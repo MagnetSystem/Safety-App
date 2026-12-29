@@ -59,7 +59,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!loaded && !error) return;
-    // LoadingScreen takes the start picture away once its cat is drawn. This is in case it never gets there.
+    // LoadingScreen takes the start picture away once its logo is drawn. This is in case it never gets there.
     const timer = setTimeout(() => { void SplashScreen.hideAsync(); }, 2000);
     return () => clearTimeout(timer);
   }, [loaded, error]);

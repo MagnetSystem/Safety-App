@@ -169,7 +169,7 @@ export default function IntroScreen() {
             }}>
               {/* Squashes and stretches from its feet. */}
               <Animated.View style={{ transformOrigin: '50% 91%', transform: [{ scaleX: jump.interpolate(JUMP.scaleX) }, { scaleY: jump.interpolate(JUMP.scaleY) }] }}>
-                <MascotHero mascot={mascot} width={ringWidth} mood={mood} shadow={false} playful />
+                <MascotHero mascot={mascot} width={ringWidth} mood={mood} shadow={false} playful soon={['happy']} />
               </Animated.View>
             </Animated.View>
           </View>

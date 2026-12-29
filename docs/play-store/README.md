@@ -19,7 +19,6 @@ npm run store:check
 | **Company details** | The policy pages say "Magnet Systems", as on magnetsys.com. They should carry the registered name and a named grievance officer. | Step 4 |
 | **Final addresses** | The API address is built into the app. If the test address stops working, every installed app stops working. | Step 4 |
 | **Right to use the cat picture** | Google removes apps that use art without permission. | Keep proof of the licence or purchase. |
-| **Final logo** | The icon is a placeholder letter S. | Replace the files in `member-app/assets/images/`, and `graphics/icon-512.png`. |
 | **A lawyer's look at the terms and privacy policy** | They are a careful draft, not legal advice. India's data protection law (DPDP Act) has extra rules for people under 18. | |
 
 ## 2. Push alerts (Firebase)
