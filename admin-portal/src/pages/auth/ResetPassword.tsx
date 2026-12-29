@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, EyeOff, Lock } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
+import { Check, Eye, EyeOff, Lock } from "lucide-react";
 import { resetPassword } from "../../services/authService";
 
 export default function ResetPassword() {
-  const navigate = useNavigate();
   const [params] = useSearchParams();
   const token = params.get("token") ?? "";
+  // Members use the phone app, so there is no web page for them to sign in to.
+  const fromApp = params.get("from") === "app";
+  const [done, setDone] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -27,7 +29,7 @@ export default function ResetPassword() {
     setLoading(true);
     try {
       await resetPassword(token, form.password);
-      navigate("/login");
+      setDone(true);
     } catch (err) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data?.message ??
@@ -37,6 +39,25 @@ export default function ResetPassword() {
       setLoading(false);
     }
   };
+
+  if (done) {
+    return (
+      <div className="rounded-2xl border border-border bg-white p-6 sm:p-8 text-center shadow-[0_1px_3px_rgb(15_23_42_/_0.04)]">
+        <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-success/15 text-success mb-4">
+          <Check size={22} />
+        </div>
+        <h1 className="text-xl font-semibold">Password updated</h1>
+        <p className="text-sm text-muted-foreground mt-2">
+          {fromApp ? "Open the Sayaa app on your phone and sign in with your new password." : "You can now sign in with your new password."}
+        </p>
+        {fromApp ? (
+          <a href="studentapp://login" className="mt-6 block py-3 rounded-lg bg-primary text-primary-foreground font-medium text-sm">Open the Sayaa app</a>
+        ) : (
+          <Link to="/login" className="mt-6 block py-3 rounded-lg bg-primary text-primary-foreground font-medium text-sm">Sign in</Link>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="rounded-2xl border border-border bg-white p-6 sm:p-8 shadow-[0_1px_3px_rgb(15_23_42_/_0.04)]">
@@ -113,8 +134,8 @@ export default function ResetPassword() {
       </form>
 
       <p className="text-center text-sm text-muted-foreground mt-6">
-        <Link to="/login" className="text-primary hover:underline">
-          Back to login
+        <Link to="/forgot-password" className="text-primary hover:underline">
+          Send me a new link
         </Link>
       </p>
     </div>

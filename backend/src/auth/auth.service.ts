@@ -4,6 +4,7 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -22,7 +23,7 @@ import { RegisterOrganizationDto } from './dto/register-organization.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
-import { MailService } from './mail.service';
+import { MailService } from '../mail/mail.service';
 import { effectiveOrgUserRole } from '../common/org-roles';
 import type { JwtPayload } from './types/jwt-payload.interface';
 import { generateJoinCode, slugCodeFromName } from '../common/codes';
@@ -34,12 +35,17 @@ const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 /** Wrong passwords allowed per account before login is paused for that account. */
 const MAX_FAILED_LOGINS = 10;
 const FAILED_LOGIN_WINDOW_SECONDS = 15 * 60;
+const failedLoginKey = (email: string) => `login-failed:${email.trim().toLowerCase()}`;
+/** Reset emails one account can be sent per hour, so nobody can flood an inbox. */
+const MAX_RESET_EMAILS = 5;
 type UserWithProfile = Prisma.UserGetPayload<{ include: { member: true; orgStaff: true } }>;
 /** Compared against when the email is unknown, so response time doesn't reveal which emails exist. */
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
@@ -180,7 +186,7 @@ export class AuthService {
 
   /** Throws unless the password is right. Counts wrong tries per account, for every way of signing in. */
   private async checkPassword(email: string, password: string, user: UserWithProfile | null) {
-    const failedKey = `login-failed:${email.trim().toLowerCase()}`;
+    const failedKey = failedLoginKey(email);
     const failures = Number((await this.redis.get(failedKey)) ?? '0');
     if (failures >= MAX_FAILED_LOGINS) {
       const minutes = Math.max(1, Math.ceil((await this.redis.ttl(failedKey)) / 60));
@@ -324,34 +330,52 @@ export class AuthService {
   async forgotPassword(dto: ForgotPasswordDto) {
     const user = await this.prisma.bypassRls(() => this.prisma.user.findUnique({ where: { email: dto.email } }));
     if (user && user.isActive) {
-      const rawToken = randomBytes(32).toString('hex');
-      const tokenHash = createHash('sha256').update(rawToken).digest('hex');
-
-      await this.prisma.passwordResetToken.create({
-        data: {
-          userId: user.id,
-          tokenHash,
-          expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
-        },
-      });
-
-      const link = this.buildResetLink(user.role, rawToken);
-      await this.mail.send(
-        user.email,
-        'Reset your Safety Platform password',
-        `We received a request to reset your password.\n\nOpen this link to choose a new one (valid for 1 hour):\n${link}\n\nIf you didn't ask for this, you can ignore this email.`,
-      );
+      // Not awaited: a slower answer would tell a stranger that this email has an account.
+      this.sendResetLink(user).catch((err: Error) => this.logger.error(`Password reset failed: ${err.message}`));
     }
     return { message: 'If that email has an account, a reset link is on its way.' };
   }
 
+  private async sendResetLink(user: { id: string; email: string; role: UserRole }) {
+    const sent = await this.redis.incr(`reset-email:${user.id}`, RESET_TOKEN_TTL_MS / 1000);
+    if (sent > MAX_RESET_EMAILS) return;
+
+    const rawToken = randomBytes(32).toString('hex');
+    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+    await this.prisma.passwordResetToken.create({
+      data: { userId: user.id, tokenHash, expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS) },
+    });
+    await this.mail.send({
+      to: user.email,
+      subject: 'Reset your Sayaa password',
+      content: {
+        heading: 'Reset your password',
+        paragraphs: ['We got a request to reset the password of your Sayaa account.'],
+        button: { label: 'Choose a new password', url: this.buildResetLink(user.role, rawToken) },
+        note: "This link works once, for 1 hour. If you didn't ask for it, you can ignore this email.",
+      },
+    });
+  }
+
+  /** Tells the owner of the account, in case somebody else changed it. */
+  private sendPasswordChanged(email: string) {
+    void this.mail.send({
+      to: email,
+      subject: 'Your Sayaa password was changed',
+      content: {
+        heading: 'Your password was changed',
+        paragraphs: [
+          'The password of your Sayaa account was just changed.',
+          `If this was not you, reset your password now and write to ${this.configService.get<string>('SUPPORT_EMAIL')}.`,
+        ],
+      },
+    });
+  }
+
   private buildResetLink(role: JwtPayload['role'], token: string): string {
-    if (role === UserRole.MEMBER) {
-      const scheme = this.configService.get<string>('STUDENT_APP_SCHEME') ?? 'studentapp';
-      return `${scheme}://reset-password?token=${token}`;
-    }
-    const base = this.configService.get<string>('ADMIN_PORTAL_URL') ?? '';
-    return `${base}/reset-password?token=${token}`;
+    // Members get the web page too: mail apps such as Gmail don't open links that start with an app's own scheme.
+    const base = (this.configService.get<string>('ADMIN_PORTAL_URL') ?? '').replace(/\/$/, '');
+    return `${base}/reset-password?token=${token}${role === UserRole.MEMBER ? '&from=app' : ''}`;
   }
 
   async resetPassword(dto: ResetPasswordDto) {
@@ -365,17 +389,21 @@ export class AuthService {
     }
 
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
-    await this.prisma.$transaction(async (tx) => {
+    const user = await this.prisma.$transaction(async (tx) => {
       const consumed = await tx.passwordResetToken.updateMany({
         where: { id: record.id, usedAt: null, expiresAt: { gt: new Date() } },
         data: { usedAt: new Date() },
       });
       if (consumed.count !== 1) throw new BadRequestException('This reset link is invalid or has expired.');
-      await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      const updated = await tx.user.update({ where: { id: record.userId }, data: { passwordHash }, select: { email: true } });
       await tx.passwordResetToken.deleteMany({
         where: { userId: record.userId, usedAt: null, id: { not: record.id } },
       });
+      return updated;
     });
+    // Too many wrong guesses may be why they came here, so let them sign in straight away.
+    await this.redis.del(failedLoginKey(user.email));
+    this.sendPasswordChanged(user.email);
 
     return { message: 'Your password has been updated. You can now sign in.' };
   }
@@ -387,6 +415,7 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
+    this.sendPasswordChanged(user.email);
     return { success: true };
   }
 

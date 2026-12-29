@@ -14,6 +14,7 @@ import {
   updateMyOrgSettings,
   updateMyOrganization,
 } from "../../services/organizationsService";
+import SupportPanel from './SupportPanel';
 import { queryKeys } from "../../lib/queryKeys";
 import {
   resolveOrgMemberFields,
@@ -24,7 +25,7 @@ import {
   slugifyFieldKey,
 } from "../../lib/profileFields";
 
-type Tab = "account" | "organization" | "features" | "memberFields" | "access";
+type Tab = "account" | "organization" | "features" | "memberFields" | "access" | "support";
 
 export default function Settings() {
   const { user, role, updateLocalUser } = useAuth();
@@ -38,6 +39,7 @@ export default function Settings() {
     { id: "features", label: "Safety features", show: canFeatures },
     { id: "memberFields", label: "Member fields", show: canFeatures },
     { id: "access", label: "Join & access", show: canOrg },
+    { id: "support", label: "Contact support", show: true },
   ];
 
   return (
@@ -71,6 +73,7 @@ export default function Settings() {
       {tab === "features" && canFeatures && <FeaturesPanel />}
       {tab === "memberFields" && canFeatures && <MemberFieldsPanel />}
       {tab === "access" && canOrg && <AccessPanel />}
+      {tab === "support" && <SupportPanel />}
     </div>
   );
 }

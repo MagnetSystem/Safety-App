@@ -26,6 +26,7 @@ import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { SearchModule } from './search/search.module';
 import { GuardiansModule } from './guardians/guardians.module';
+import { SupportModule } from './support/support.module';
 import { HealthController } from './health.controller';
 
 @Module({
@@ -53,6 +54,7 @@ import { HealthController } from './health.controller';
     GuardiansModule,
     DepartmentsModule,
     OrganizationTypesModule,
+    SupportModule,
   ],
   controllers: [HealthController],
   providers: [
