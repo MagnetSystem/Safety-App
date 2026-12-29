@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { UserRole } from '@prisma/client';
 import { createHash } from 'crypto';
 import type { Mail } from '../mail/mail.service';
+import { EmailsService } from '../mail/emails.service';
 import { RedisService } from '../redis/redis.service';
 import { AuthService } from './auth.service';
 
@@ -61,7 +62,7 @@ describe('AuthService password reset', () => {
       prisma as never,
       {} as never,
       config,
-      { send } as never,
+      new EmailsService({ send } as never, prisma as never, config),
       {} as never,
       redis,
       {} as never,

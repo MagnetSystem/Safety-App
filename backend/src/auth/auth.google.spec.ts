@@ -16,6 +16,7 @@ const profile = { googleId: 'g1', email: 'jo_e@b.co', name: 'Jo' };
 const idToken = 'a-token-from-google-000';
 
 describe('AuthService.loginWithGoogle', () => {
+  const welcomeMember = jest.fn();
   const passwordHash = bcrypt.hashSync('correct-password', 4);
   const account = (over = {}) => ({
     id: 'u1',
@@ -56,11 +57,12 @@ describe('AuthService.loginWithGoogle', () => {
     const jwt = { signAsync: jest.fn().mockResolvedValue('token') };
     const redis = new RedisService(new ConfigService({}));
     const google = { verify: jest.fn().mockResolvedValue(profile) };
+    welcomeMember.mockClear();
     service = new AuthService(
       prisma as never,
       jwt as never,
       { get: () => 'secret' } as never,
-      {} as never,
+      { welcomeMember } as never,
       {} as never,
       redis,
       google as never,
@@ -165,6 +167,7 @@ describe('AuthService.loginWithGoogle', () => {
       role: UserRole.MEMBER,
       member: { create: { name: 'Jo', organizationId: 'o1' } },
     });
+    expect(welcomeMember).toHaveBeenCalledTimes(1);
   });
 });
 

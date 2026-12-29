@@ -15,8 +15,10 @@ describe('SupportService.contact', () => {
   };
   let send: jest.Mock<Promise<boolean>, [Mail]>;
   let service: SupportService;
+  const supportReceived = jest.fn();
 
   beforeEach(() => {
+    supportReceived.mockClear();
     send = jest.fn<Promise<boolean>, [Mail]>().mockResolvedValue(true);
     const prisma = {
       organization: {
@@ -26,6 +28,7 @@ describe('SupportService.contact', () => {
     service = new SupportService(
       prisma as never,
       { send } as never,
+      { supportReceived } as never,
       new RedisService(new ConfigService({})),
       new ConfigService({ SUPPORT_EMAIL: 'help@b.co' }),
     );
@@ -33,6 +36,7 @@ describe('SupportService.contact', () => {
 
   it('emails support, with replies going to the person who wrote', async () => {
     await service.contact(user, { message: 'I need help', caseCode: 'INC-7' });
+    expect(supportReceived).toHaveBeenCalledWith('a@b.co');
     const mail = send.mock.calls[0][0];
     expect(mail).toMatchObject({
       to: 'help@b.co',
@@ -49,6 +53,7 @@ describe('SupportService.contact', () => {
     await expect(
       service.contact(user, { message: 'I need help' }),
     ).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(supportReceived).not.toHaveBeenCalled();
   });
 
   it('allows 5 messages an hour', async () => {

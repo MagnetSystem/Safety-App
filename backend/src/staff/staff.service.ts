@@ -4,6 +4,7 @@ import { OrgRole, Prisma, UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
+import { EmailsService } from '../mail/emails.service';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { QueryStaffDto } from './dto/query-staff.dto';
 import { Paginated } from '../common/dto/pagination.dto';
@@ -25,7 +26,10 @@ const SAFE_SELECT = {
 
 @Injectable()
 export class StaffService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emails: EmailsService,
+  ) {}
 
   async create(requester: AuthenticatedUser, dto: CreateStaffDto) {
     const organizationId =
@@ -82,6 +86,7 @@ export class StaffService {
       });
     }
 
+    this.emails.addedToTeam(user, dto.name, organization.name);
     return this.findOne(requester, user.orgStaff!.id);
   }
 
@@ -172,7 +177,8 @@ export class StaffService {
     this.assertTenant(requester, staff.organizationId);
     this.assertCanManageTarget(requester, staff.orgRole);
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
-    await this.prisma.user.update({ where: { id: staff.userId }, data: { passwordHash } });
+    const user = await this.prisma.user.update({ where: { id: staff.userId }, data: { passwordHash }, select: { email: true } });
+    this.emails.passwordSetByAdmin(user.email);
     return { success: true };
   }
 }

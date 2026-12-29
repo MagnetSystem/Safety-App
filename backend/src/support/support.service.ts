@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { AuthenticatedUser } from '../auth/types/jwt-payload.interface';
+import { EmailsService } from '../mail/emails.service';
 import { MailService } from '../mail/mail.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { RedisService } from '../redis/redis.service';
@@ -19,6 +20,7 @@ export class SupportService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
+    private readonly emails: EmailsService,
     private readonly redis: RedisService,
     private readonly config: ConfigService,
   ) {}
@@ -66,6 +68,7 @@ export class SupportService {
       throw new ServiceUnavailableException(
         'Your message could not be sent. Please try again, or email us instead.',
       );
+    this.emails.supportReceived(user.email);
     return { message: 'Your message was sent. We will reply by email.' };
   }
 }

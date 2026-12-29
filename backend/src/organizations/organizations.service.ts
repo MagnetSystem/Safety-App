@@ -10,6 +10,7 @@ import { QueryOrganizationsDto } from './dto/query-organizations.dto';
 import { Paginated } from '../common/dto/pagination.dto';
 import { generateJoinCode, slugCodeFromName } from '../common/codes';
 import { parseSettings } from '../common/industry';
+import { EmailsService } from '../mail/emails.service';
 import { CacheService } from '../redis/cache.service';
 import { OrganizationTypesService } from '../organization-types/organization-types.service';
 
@@ -19,6 +20,7 @@ export class OrganizationsService {
     private readonly prisma: PrismaService,
     private readonly cache: CacheService,
     private readonly orgTypes: OrganizationTypesService,
+    private readonly emails: EmailsService,
   ) {}
 
   async create(dto: CreateOrganizationDto) {
@@ -82,7 +84,7 @@ export class OrganizationsService {
     });
 
     const passwordHash = await bcrypt.hash(dto.ownerPassword, 10);
-    await this.prisma.user.create({
+    const owner = await this.prisma.user.create({
       data: {
         email: dto.ownerEmail,
         passwordHash,
@@ -98,6 +100,7 @@ export class OrganizationsService {
       },
     });
 
+    this.emails.addedToTeam(owner, dto.ownerName, organization.name);
     return {
       organization: {
         id: organization.id,
@@ -249,7 +252,12 @@ export class OrganizationsService {
     });
     if (!owner) throw new NotFoundException('Owner account not found');
     const passwordHash = await bcrypt.hash(newPassword, 10);
-    await this.prisma.user.update({ where: { id: owner.userId }, data: { passwordHash } });
-    return { success: true, ownerEmail: (await this.prisma.user.findUnique({ where: { id: owner.userId }, select: { email: true } }))?.email };
+    const { email } = await this.prisma.user.update({
+      where: { id: owner.userId },
+      data: { passwordHash },
+      select: { email: true },
+    });
+    this.emails.passwordSetByAdmin(email);
+    return { success: true, ownerEmail: email };
   }
 }

@@ -10,7 +10,7 @@ export interface Mail {
   to: string;
   subject: string;
   content: MailContent;
-  /** Where "Reply" goes, when it should not go to MAIL_FROM. */
+  /** Where "Reply" goes. Sayaa support when left out, because nobody reads MAIL_FROM. */
   replyTo?: string;
 }
 
@@ -28,21 +28,27 @@ export class MailService {
   /** Never throws. False means the email did not go out. */
   async send(mail: Mail): Promise<boolean> {
     const from = this.config.get<string>('MAIL_FROM')!;
+    const supportEmail = this.config.get<string>('SUPPORT_EMAIL')!;
+    const replyTo = mail.replyTo ?? supportEmail;
+    const site = this.config
+      .get<string>('ADMIN_PORTAL_URL')!
+      .replace(/\/$/, '');
+    const brand = { site, supportEmail };
     const message = {
       from,
       to: mail.to,
       subject: mail.subject.replace(/[\r\n]+/g, ' '),
-      text: mailText(mail.content),
-      html: mailHtml(mail.content),
+      text: mailText(mail.content, brand),
+      html: mailHtml(mail.content, brand),
     };
 
     try {
       const key = this.config.get<string>('RESEND_API_KEY');
       const smtp = key ? null : this.getTransport();
       if (key) {
-        await this.sendWithResend(key, { ...message, reply_to: mail.replyTo });
+        await this.sendWithResend(key, { ...message, reply_to: replyTo });
       } else if (smtp) {
-        await smtp.sendMail({ ...message, replyTo: mail.replyTo });
+        await smtp.sendMail({ ...message, replyTo });
       } else {
         this.logger.warn(
           `Email is not set up (RESEND_API_KEY), "${message.subject}" was not sent`,

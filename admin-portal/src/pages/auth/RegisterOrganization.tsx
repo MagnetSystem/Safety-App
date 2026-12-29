@@ -6,7 +6,7 @@ import {
   Building2, User, ChevronRight, ChevronLeft,
   Check, Loader2, Eye, EyeOff, Shield,
 } from "lucide-react";
-import { registerOrganization } from "../../services/authService";
+import { recordConsent, registerOrganization } from "../../services/authService";
 import { builtInIndustryCatalog, getIndustryCatalog } from "../../services/departmentsService";
 import QueryError from "../../components/QueryError";
 import { useAuth } from "../../context/auth";
@@ -104,6 +104,7 @@ export default function RegisterOrganization() {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [agreed, setAgreed] = useState(false);
 
   const { data: types = builtInIndustryCatalog, isError: typesError, refetch: refetchTypes } = useQuery({
     queryKey: queryKeys.industryCatalog,
@@ -131,7 +132,8 @@ export default function RegisterOrganization() {
   const step2Valid =
     owner.name.trim().length > 1 &&
     owner.email.includes("@") &&
-    owner.password.length >= 8;
+    owner.password.length >= 8 &&
+    agreed;
 
   const handleSubmit = async () => {
     setError("");
@@ -158,6 +160,7 @@ export default function RegisterOrganization() {
         organizationName: org.name,
         organizationId: result.user.organizationId,
       });
+      void recordConsent().catch(() => {}); // the account exists; a failed record must not look like a failed sign-up
       setStep(3);
       setTimeout(() => navigate("/onboarding"), 1600);
     } catch (error) {
@@ -286,6 +289,13 @@ export default function RegisterOrganization() {
             placeholder="+91 98000 00000"
             type="tel"
           />
+          <label className="flex items-start gap-3 text-sm text-muted-foreground">
+            <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-primary" />
+            <span>
+              I have read and agree to the <a href="/privacy" target="_blank" rel="noreferrer" className="text-primary underline">privacy policy</a> and{" "}
+              <a href="/terms" target="_blank" rel="noreferrer" className="text-primary underline">terms of use</a>, including how data is shared.
+            </span>
+          </label>
           <div className="flex gap-3">
             <button onClick={() => setStep(1)}
               className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg border border-border

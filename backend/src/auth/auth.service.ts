@@ -4,7 +4,6 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
-  Logger,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -23,7 +22,7 @@ import { RegisterOrganizationDto } from './dto/register-organization.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
-import { MailService } from '../mail/mail.service';
+import { EmailsService } from '../mail/emails.service';
 import { effectiveOrgUserRole } from '../common/org-roles';
 import type { JwtPayload } from './types/jwt-payload.interface';
 import { generateJoinCode, slugCodeFromName } from '../common/codes';
@@ -31,34 +30,32 @@ import { OrganizationTypesService } from '../organization-types/organization-typ
 import { RedisService } from '../redis/redis.service';
 
 const BCRYPT_ROUNDS = 10;
-const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 /** Wrong passwords allowed per account before login is paused for that account. */
 const MAX_FAILED_LOGINS = 10;
 const FAILED_LOGIN_WINDOW_SECONDS = 15 * 60;
 const failedLoginKey = (email: string) => `login-failed:${email.trim().toLowerCase()}`;
 /** Reset emails one account can be sent per hour, so nobody can flood an inbox. */
 const MAX_RESET_EMAILS = 5;
+const RESET_EMAILS_WINDOW_SECONDS = 60 * 60;
 type UserWithProfile = Prisma.UserGetPayload<{ include: { member: true; orgStaff: true } }>;
 /** Compared against when the email is unknown, so response time doesn't reveal which emails exist. */
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('not-a-real-password', BCRYPT_ROUNDS);
 
 @Injectable()
 export class AuthService {
-  private readonly logger = new Logger(AuthService.name);
-
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly configService: ConfigService,
-    private readonly mail: MailService,
+    private readonly emails: EmailsService,
     private readonly orgTypes: OrganizationTypesService,
     private readonly redis: RedisService,
     private readonly google: GoogleTokenService,
   ) {}
 
   async registerMember(dto: RegisterMemberDto) {
-    return this.prisma.bypassRls(async () => {
-      const organizationId = await this.organizationForJoinCode(dto.joinCode);
+    const { session, organization } = await this.prisma.bypassRls(async () => {
+      const organization = await this.organizationForJoinCode(dto.joinCode);
 
       const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
       if (existing) throw new ConflictException('An account with this email already exists');
@@ -72,19 +69,21 @@ export class AuthService {
           member: {
             create: {
               name: dto.name,
-              organizationId,
+              organizationId: organization?.id,
               mobile: dto.mobile,
             },
           },
         },
       });
 
-      return this.issueTokens(user.id, user.email, user.role, organizationId);
+      return { organization, session: await this.issueTokens(user.id, user.email, user.role, organization?.id ?? null) };
     });
+    this.emails.welcomeMember(dto.email, dto.name, organization?.name ?? null);
+    return session;
   }
 
   async registerOrganization(dto: RegisterOrganizationDto) {
-    return this.prisma.bypassRls(async () => {
+    const { session, organization } = await this.prisma.bypassRls(async () => {
       const industry = (dto.industry ?? 'EDUCATION').toUpperCase();
       const catalog = await this.orgTypes.resolve(industry);
       const typeRow = await this.orgTypes.findTypeRow(industry);
@@ -153,16 +152,19 @@ export class AuthService {
         });
       }
 
-      return this.issueTokens(
+      const session = await this.issueTokens(
         result.user.id,
         result.user.email,
         result.user.role,
         result.organization.id,
       );
+      return { session, organization: result.organization };
     });
+    this.emails.welcomeOwner(dto.ownerEmail, dto.ownerName, organization.name, organization.joinCode);
+    return session;
   }
 
-  private async organizationForJoinCode(joinCode?: string): Promise<string | null> {
+  private async organizationForJoinCode(joinCode?: string): Promise<{ id: string; name: string } | null> {
     if (!joinCode) return null;
     const organization = await this.prisma.organization.findUnique({
       where: { joinCode: joinCode.trim().toUpperCase() },
@@ -170,7 +172,7 @@ export class AuthService {
     if (!organization || organization.status !== 'ACTIVE') {
       throw new BadRequestException('Join code is invalid or the organization is not active');
     }
-    return organization.id;
+    return organization;
   }
 
   async login(dto: LoginDto) {
@@ -258,19 +260,21 @@ export class AuthService {
   private async registerWithGoogle(profile: GoogleProfile, joinCode?: string) {
     // Nobody knows this password. "Forgot password" can set a real one later.
     const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), BCRYPT_ROUNDS);
-    return this.prisma.bypassRls(async () => {
-      const organizationId = await this.organizationForJoinCode(joinCode);
+    const { session, organization } = await this.prisma.bypassRls(async () => {
+      const organization = await this.organizationForJoinCode(joinCode);
       const user = await this.prisma.user.create({
         data: {
           email: profile.email,
           googleId: profile.googleId,
           passwordHash,
           role: UserRole.MEMBER,
-          member: { create: { name: profile.name, organizationId } },
+          member: { create: { name: profile.name, organizationId: organization?.id } },
         },
       });
-      return this.issueTokens(user.id, user.email, user.role, organizationId);
+      return { organization, session: await this.issueTokens(user.id, user.email, user.role, organization?.id ?? null) };
     });
+    this.emails.welcomeMember(profile.email, profile.name, organization?.name ?? null);
+    return session;
   }
 
   /** Support can open every organization, so it always needs its own password. */
@@ -330,52 +334,11 @@ export class AuthService {
   async forgotPassword(dto: ForgotPasswordDto) {
     const user = await this.prisma.bypassRls(() => this.prisma.user.findUnique({ where: { email: dto.email } }));
     if (user && user.isActive) {
-      // Not awaited: a slower answer would tell a stranger that this email has an account.
-      this.sendResetLink(user).catch((err: Error) => this.logger.error(`Password reset failed: ${err.message}`));
+      const sent = await this.redis.incr(`reset-email:${user.id}`, RESET_EMAILS_WINDOW_SECONDS);
+      // Not waited for: a slower answer would tell a stranger that this email has an account.
+      if (sent <= MAX_RESET_EMAILS) this.emails.resetPassword(user);
     }
     return { message: 'If that email has an account, a reset link is on its way.' };
-  }
-
-  private async sendResetLink(user: { id: string; email: string; role: UserRole }) {
-    const sent = await this.redis.incr(`reset-email:${user.id}`, RESET_TOKEN_TTL_MS / 1000);
-    if (sent > MAX_RESET_EMAILS) return;
-
-    const rawToken = randomBytes(32).toString('hex');
-    const tokenHash = createHash('sha256').update(rawToken).digest('hex');
-    await this.prisma.passwordResetToken.create({
-      data: { userId: user.id, tokenHash, expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS) },
-    });
-    await this.mail.send({
-      to: user.email,
-      subject: 'Reset your Sayaa password',
-      content: {
-        heading: 'Reset your password',
-        paragraphs: ['We got a request to reset the password of your Sayaa account.'],
-        button: { label: 'Choose a new password', url: this.buildResetLink(user.role, rawToken) },
-        note: "This link works once, for 1 hour. If you didn't ask for it, you can ignore this email.",
-      },
-    });
-  }
-
-  /** Tells the owner of the account, in case somebody else changed it. */
-  private sendPasswordChanged(email: string) {
-    void this.mail.send({
-      to: email,
-      subject: 'Your Sayaa password was changed',
-      content: {
-        heading: 'Your password was changed',
-        paragraphs: [
-          'The password of your Sayaa account was just changed.',
-          `If this was not you, reset your password now and write to ${this.configService.get<string>('SUPPORT_EMAIL')}.`,
-        ],
-      },
-    });
-  }
-
-  private buildResetLink(role: JwtPayload['role'], token: string): string {
-    // Members get the web page too: mail apps such as Gmail don't open links that start with an app's own scheme.
-    const base = (this.configService.get<string>('ADMIN_PORTAL_URL') ?? '').replace(/\/$/, '');
-    return `${base}/reset-password?token=${token}${role === UserRole.MEMBER ? '&from=app' : ''}`;
   }
 
   async resetPassword(dto: ResetPasswordDto) {
@@ -403,7 +366,7 @@ export class AuthService {
     });
     // Too many wrong guesses may be why they came here, so let them sign in straight away.
     await this.redis.del(failedLoginKey(user.email));
-    this.sendPasswordChanged(user.email);
+    this.emails.passwordChanged(user.email);
 
     return { message: 'Your password has been updated. You can now sign in.' };
   }
@@ -415,7 +378,16 @@ export class AuthService {
 
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
     await this.prisma.user.update({ where: { id: userId }, data: { passwordHash } });
-    this.sendPasswordChanged(user.email);
+    this.emails.passwordChanged(user.email);
+    return { success: true };
+  }
+
+  /** The time is the server's own, and the first agreement to a version is the one that counts. */
+  async recordConsent(userId: string, version: string) {
+    await this.prisma.user.updateMany({
+      where: { id: userId, OR: [{ privacyVersion: null }, { privacyVersion: { lt: version } }] },
+      data: { privacyVersion: version, privacyAcceptedAt: new Date() },
+    });
     return { success: true };
   }
 

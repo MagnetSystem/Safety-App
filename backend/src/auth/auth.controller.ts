@@ -13,6 +13,7 @@ import { RegisterOrganizationDto } from './dto/register-organization.dto';
 import { RegisterStudentDto } from './dto/register-student.dto';
 import { RegisterCollegeDto } from './dto/register-college.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { ConsentDto } from './dto/consent.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
@@ -111,6 +112,13 @@ export class AuthController {
   @Post('reset-password')
   resetPassword(@Body() dto: ResetPasswordDto) {
     return this.authService.resetPassword(dto);
+  }
+
+  /** Keeps proof that this person agreed to the privacy policy and terms. */
+  @HttpCode(HttpStatus.OK)
+  @Post('consent')
+  consent(@CurrentUser() user: AuthenticatedUser, @Body() dto: ConsentDto) {
+    return this.authService.recordConsent(user.id, dto.version);
   }
 
   @Get('me')
