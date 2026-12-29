@@ -65,8 +65,8 @@ export default function Members() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="section-intro border-0 p-0">
           <p className="page-overline">Organization</p>
-          <h1>People in your care.</h1>
-          <p>View member profiles in your organization.</p>
+          <h1>The people you protect.</h1>
+          <p>The members of your organization.</p>
         </div>
         <div className="relative w-full sm:w-72">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />

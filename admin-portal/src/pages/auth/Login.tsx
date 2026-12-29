@@ -117,7 +117,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-lg font-medium text-sm bg-primary text-primary-foreground hover:opacity-90
+            className="w-full py-2.5 rounded-lg font-medium text-sm bg-action text-white hover:opacity-90
                        disabled:opacity-60 disabled:cursor-not-allowed flex items-center justify-center gap-2"
           >
             {loading && <Loader2 size={16} className="animate-spin" />}
@@ -225,7 +225,7 @@ export default function Login() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2.5 rounded-lg font-medium text-sm bg-primary text-primary-foreground hover:opacity-90
+          className="w-full py-2.5 rounded-lg font-medium text-sm bg-action text-white hover:opacity-90
                      transition-all duration-300 disabled:opacity-60 disabled:cursor-not-allowed
                      flex items-center justify-center gap-2"
         >
@@ -257,7 +257,7 @@ export default function Login() {
         </Link>
       </p>
       <p className="text-center text-xs text-muted-foreground mt-2">
-        Sayaa — for authorized staff only
+        For safety teams. Members use the Sayaa app.
       </p>
     </div>
   );

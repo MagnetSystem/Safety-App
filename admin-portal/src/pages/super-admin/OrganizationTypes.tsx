@@ -129,13 +129,12 @@ export default function OrganizationTypes() {
           <p className="page-overline">Platform</p>
           <h1>Organization types</h1>
           <p>
-            When a client is not Education, Corporate or Care, sit with them, capture the fields they actually need, and publish a type.
-            It appears on signup immediately so they can onboard without a rebuild.
+            For a client that is not Education, Corporate or Care, make a type with the fields they need. It shows on the sign-up page straight away.
           </p>
         </div>
         <button
           onClick={() => { setDraft(emptyDraft()); setStep(0); setWizard(true); }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-medium"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-action text-white text-sm font-medium"
         >
           <Plus size={16} /> New type
         </button>
@@ -145,7 +144,7 @@ export default function OrganizationTypes() {
 
       <div className="surface-card overflow-hidden">
         {isError ? null : loading ? (
-          <div className="py-16 flex justify-center"><Loader2 className="animate-spin text-teal-700" /></div>
+          <div className="py-16 flex justify-center"><Loader2 className="animate-spin text-primary" /></div>
         ) : (
           <table className="w-full text-sm">
             <thead>
@@ -167,7 +166,7 @@ export default function OrganizationTypes() {
                   <td className="px-5 py-4 hidden md:table-cell font-mono text-xs">{row.id}</td>
                   <td className="px-5 py-4 hidden sm:table-cell tabular-nums">{row.orgCount}</td>
                   <td className="px-5 py-4">
-                    <span className={`text-xs font-medium ${row.isActive ? "text-teal-700" : "text-slate-400"}`}>
+                    <span className={`text-xs font-medium ${row.isActive ? "text-primary" : "text-slate-400"}`}>
                       {row.isSystem ? "Built-in" : row.isActive ? "Live" : "Hidden"}
                     </span>
                   </td>
@@ -178,7 +177,7 @@ export default function OrganizationTypes() {
                         if (!label) return;
                         await runAction(() => duplicateOrganizationType(row.dbId, label));
                       }}
-                      className="text-xs text-slate-500 hover:text-teal-700 inline-flex items-center gap-1"
+                      className="text-xs text-slate-500 hover:text-primary inline-flex items-center gap-1"
                     >
                       <Copy size={12} /> Duplicate
                     </button>
@@ -187,7 +186,7 @@ export default function OrganizationTypes() {
                         onClick={async () => {
                           await runAction(() => setOrganizationTypeActive(row.dbId, !row.isActive));
                         }}
-                        className="text-xs text-slate-500 hover:text-teal-700 inline-flex items-center gap-1"
+                        className="text-xs text-slate-500 hover:text-primary inline-flex items-center gap-1"
                       >
                         {row.isActive ? <ToggleRight size={14} /> : <ToggleLeft size={14} />}
                         {row.isActive ? "Hide" : "Show"}
@@ -206,14 +205,14 @@ export default function OrganizationTypes() {
           <div className="p-6">
             <div className="flex justify-between items-start mb-4">
               <div>
-                <p className="text-xs uppercase tracking-wide text-teal-700 font-semibold">Create type</p>
+                <p className="text-xs uppercase tracking-wide text-primary font-semibold">Create type</p>
                 <h2 className="text-lg font-semibold">Ask the client, then save once</h2>
               </div>
               <button onClick={() => setWizard(false)} className="text-slate-400 text-sm">Close</button>
             </div>
             <div className="flex gap-2 mb-5">
               {["Basics", "Fields", "Queues"].map((label, i) => (
-                <button key={label} onClick={() => setStep(i)} className={`text-xs px-3 py-1 rounded-full ${step === i ? "bg-teal-600 text-white" : "bg-slate-100 text-slate-500"}`}>
+                <button key={label} onClick={() => setStep(i)} className={`text-xs px-3 py-1 rounded-full ${step === i ? "bg-action text-white" : "bg-slate-100 text-slate-500"}`}>
                   {i + 1}. {label}
                 </button>
               ))}
@@ -296,7 +295,7 @@ export default function OrganizationTypes() {
                   <p className="text-sm font-medium">Default departments</p>
                   <div className="flex flex-wrap gap-2 mt-2">
                     {draft.defaultDepartments.map((d) => (
-                      <span key={d.slug} className="text-xs bg-teal-50 text-teal-800 rounded-full px-3 py-1">{d.name}</span>
+                      <span key={d.slug} className="text-xs bg-primary/10 text-primary rounded-full px-3 py-1">{d.name}</span>
                     ))}
                   </div>
                   <div className="flex gap-2 mt-2">
@@ -312,7 +311,7 @@ export default function OrganizationTypes() {
               {step < 2 ? (
                 <button onClick={() => setStep(step + 1)} className="px-4 py-2 rounded-xl bg-slate-900 text-white text-sm">Next</button>
               ) : (
-                <button onClick={submit} disabled={!canCreate || saving} className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm disabled:opacity-50">
+                <button onClick={submit} disabled={!canCreate || saving} className="px-4 py-2 rounded-xl bg-action text-white text-sm disabled:opacity-50">
                   {saving ? "Saving…" : "Publish type"}
                 </button>
               )}

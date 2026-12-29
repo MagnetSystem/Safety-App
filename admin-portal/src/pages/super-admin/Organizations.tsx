@@ -187,14 +187,14 @@ export default function Organizations() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="section-intro border-0 p-0">
           <p className="page-overline">Platform</p>
-          <h1>Every organization, one workspace.</h1>
-          <p>Onboard a client: pick or create a type, then create the organization and owner in one step.</p>
+          <h1>Organizations</h1>
+          <p>Add an organization and its owner in one step.</p>
         </div>
         <button
           onClick={() => { setJoinResult(null); setShowForm(true); }}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 text-white text-sm font-medium hover:bg-teal-700"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-action text-white text-sm font-medium hover:bg-action-hover"
         >
-          <Plus size={16} /> Onboard client
+          <Plus size={16} /> Add organization
         </button>
       </div>
 
@@ -220,7 +220,7 @@ export default function Organizations() {
               key={s}
               onClick={() => setFilter(s)}
               className={`px-3 py-1.5 rounded-full text-sm font-medium transition ${
-                filter === s ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
+                filter === s ? "bg-action text-white" : "bg-muted text-muted-foreground"
               }`}
             >
               {s}
@@ -260,7 +260,7 @@ export default function Organizations() {
                   <tr
                     key={c.id}
                     className={`border-b border-border last:border-0 hover:bg-muted/30 ${
-                      selectedId === c.id ? "bg-teal-50" : ""
+                      selectedId === c.id ? "bg-primary/10" : ""
                     }`}
                   >
                     <td className="px-4 py-3">
@@ -268,7 +268,7 @@ export default function Organizations() {
                         <div className="h-8 w-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                           <Building2 size={16} />
                         </div>
-                        <span className="font-medium hover:text-teal-700">{c.name}</span>
+                        <span className="font-medium hover:text-primary">{c.name}</span>
                       </button>
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell text-xs">{c.organizationType?.label ?? c.industry ?? "—"}</td>
@@ -316,7 +316,7 @@ export default function Organizations() {
         <aside className="rounded-xl border border-border bg-card shadow-sm p-6 space-y-5 xl:sticky xl:top-4">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-teal-700">Organization</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">Organization</p>
               <h2 className="text-lg font-semibold mt-1">{detail.name}</h2>
               <p className="text-sm text-muted-foreground">
                 {detail.organizationType?.label ?? detail.industry ?? "Type not set"} · {detail.code}
@@ -378,7 +378,7 @@ export default function Organizations() {
             <p className="text-xs text-muted-foreground">
               Sets a temporary password for the owner login. Share it out of band. This action is written to the audit log.
             </p>
-            {resetMessage && <div className="px-3 py-2 rounded-lg bg-teal-50 text-teal-800 text-xs">{resetMessage}</div>}
+            {resetMessage && <div className="px-3 py-2 rounded-lg bg-success/10 text-success text-xs">{resetMessage}</div>}
             {resetError && <div className="px-3 py-2 rounded-lg bg-red-50 text-red-700 text-xs">{resetError}</div>}
             {showResetPassword ? (
               <>
@@ -426,13 +426,13 @@ export default function Organizations() {
       />
 
       {showForm && (
-        <Modal label="Onboard client" onClose={() => { if (!submitting) setShowForm(false); }} busy={submitting} size="sm">
+        <Modal label="Add organization" onClose={() => { if (!submitting) setShowForm(false); }} busy={submitting} size="sm">
           <form
             onSubmit={handleCreate}
             className="p-6 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">Onboard client</h2>
+              <h2 className="text-lg font-semibold">Add organization</h2>
               <button type="button" onClick={() => setShowForm(false)} className="p-1 rounded-lg hover:bg-muted">
                 <X size={18} />
               </button>
@@ -482,7 +482,7 @@ export default function Organizations() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 rounded-lg bg-teal-600 text-white font-medium text-sm hover:bg-teal-700 disabled:opacity-60"
+              className="w-full py-2.5 rounded-lg bg-action text-white font-medium text-sm hover:bg-action-hover disabled:opacity-60"
             >
               {submitting ? "Creating…" : "Create organization + owner"}
             </button>

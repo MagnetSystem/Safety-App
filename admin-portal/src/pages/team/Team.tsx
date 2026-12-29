@@ -180,10 +180,10 @@ export default function Team() {
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
         <div className="section-intro border-0 p-0">
           <p className="page-overline">Organization</p>
-          <h1>The people who respond.</h1>
+          <h1>Your safety team.</h1>
           <p>
-            Add admins and staff for {user?.organizationName || "your organization"}. Admins can manage cases and staff;
-            staff handle assigned cases.
+            Add admins and staff for {user?.organizationName || "your organization"}. Admins manage cases and staff.
+            Staff handle the cases given to them.
           </p>
         </div>
         <button
@@ -192,7 +192,7 @@ export default function Team() {
             setForm(EMPTY_FORM);
             setShowForm(true);
           }}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-medium hover:bg-teal-700"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-action text-white text-sm font-medium hover:bg-action-hover"
         >
           <Plus size={16} />
           Add {canAddAdmin ? "admin or staff" : "staff"}
@@ -205,7 +205,7 @@ export default function Team() {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Filter this page by name, email or role"
-          className="w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-border text-sm focus:outline-none focus:ring-2 focus:ring-teal-600/20"
+          className="w-full pl-9 pr-4 py-2 rounded-xl bg-white border border-border text-sm focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
@@ -252,7 +252,7 @@ export default function Team() {
                   <tr key={m.id} className="border-b border-border last:border-0">
                     <td className="px-5 py-4">
                       <Link to={teamMemberPath(m.id)} className="flex items-center gap-3">
-                        <div className="h-9 w-9 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center shrink-0">
+                        <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
                           <UserCog size={16} />
                         </div>
                         <span className="font-medium text-slate-900 hover:underline">{m.name}</span>
@@ -443,7 +443,7 @@ export default function Team() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full py-2.5 rounded-xl bg-teal-600 text-white font-medium text-sm hover:bg-teal-700 disabled:opacity-60 inline-flex items-center justify-center gap-2"
+              className="w-full py-2.5 rounded-xl bg-action text-white font-medium text-sm hover:bg-action-hover disabled:opacity-60 inline-flex items-center justify-center gap-2"
             >
               {submitting && <Loader2 size={16} className="animate-spin" />}
               {submitting ? "Creating…" : `Create ${form.orgRole === "ADMIN" ? "admin" : "staff"}`}

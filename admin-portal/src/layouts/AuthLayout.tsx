@@ -2,24 +2,19 @@ import { Outlet } from "react-router-dom";
 
 export default function AuthLayout() {
   return (
-    <div className="min-h-dvh grid lg:grid-cols-2 bg-[#f7f8f4]">
-      <div className="relative hidden flex-col justify-between overflow-hidden bg-[#173e35] p-10 text-white lg:flex">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(220,233,202,0.16),transparent_55%)]" />
-        <div className="relative">
-          <div className="inline-flex items-center gap-2 text-sm font-medium tracking-wide text-[#dce9ca]">
-            <img src="/logo.png" alt="" width={32} height={32} className="h-8 w-8" />
-            Sayaa
-          </div>
-          <h1 className="mt-16 max-w-md text-4xl font-semibold leading-tight tracking-tight">
-            A clear path from concern to care.
+    <div className="auth-sky relative isolate grid min-h-dvh lg:grid-cols-2">
+      <div className="hidden flex-col p-12 lg:flex xl:p-16">
+        <p className="font-display text-6xl font-semibold tracking-[-0.05em] text-ink xl:text-7xl">Sayaa</p>
+        <div className="my-auto pb-24">
+          <h1 className="text-4xl leading-[1.1] text-ink xl:text-5xl 2xl:text-6xl">
+            <span className="block">Every report heard.</span> <span className="block">Every SOS answered.</span>
           </h1>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-emerald-100/70">
-            Review concerns, coordinate your team and follow every case through to resolution. A focused workspace for the people responsible for safety.
+          <p className="mt-6 max-w-md text-lg leading-relaxed text-slate-700">
+            See alerts, reply to reports and work with your safety team in one place.
           </p>
         </div>
-        <div className="relative border-t border-white/10 pt-6 text-sm text-emerald-100/70">Listen carefully. Act confidently. Follow through.</div>
       </div>
-      <div className="flex items-center justify-center p-6 sm:p-10">
+      <div className="flex items-center justify-center p-4 sm:p-10">
         <div className="w-full max-w-md">
           <Outlet />
         </div>

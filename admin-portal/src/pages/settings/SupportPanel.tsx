@@ -29,13 +29,13 @@ export default function SupportPanel() {
           className="mt-1 w-full rounded-xl border px-3 py-2"
         />
       </label>
-      {send.isSuccess && <p role="status" className="rounded-xl bg-teal-50 px-3 py-2 text-sm text-teal-800">Message sent. We'll reply by email.</p>}
+      {send.isSuccess && <p role="status" className="rounded-xl bg-success/10 px-3 py-2 text-sm text-success">Message sent. We'll reply by email.</p>}
       {send.isError && (
         <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
           Your message was not sent. Try again, or email <a className="underline" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.
         </p>
       )}
-      <button type="submit" disabled={send.isPending || message.trim().length < 5} className="min-h-11 rounded-xl bg-teal-600 px-4 text-sm text-white disabled:opacity-60">
+      <button type="submit" disabled={send.isPending || message.trim().length < 5} className="min-h-11 rounded-xl bg-action px-4 text-sm text-white disabled:opacity-60">
         {send.isPending ? "Sending…" : "Send message"}
       </button>
     </form>

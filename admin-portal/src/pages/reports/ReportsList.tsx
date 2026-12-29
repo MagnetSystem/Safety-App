@@ -92,9 +92,9 @@ export default function ReportsList() {
     <div className="page-shell">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="section-intro border-0 p-0">
-          <p className="page-overline">Case management</p>
-          <h1>Every case deserves care.</h1>
-          <p>Review reports, coordinate your team, and help people move forward.</p>
+          <p className="page-overline">Cases</p>
+          <h1>Every report, heard.</h1>
+          <p>Read each report, assign it and reply.</p>
         </div>
         <button
           onClick={() => downloadCsv(reports)}

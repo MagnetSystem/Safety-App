@@ -71,7 +71,7 @@ export default function PasswordDialog({
           <button
             type="submit"
             disabled={submitting || password.length < 8}
-            className="px-4 py-2 text-sm rounded-lg bg-teal-600 text-white hover:bg-teal-700 disabled:opacity-50 inline-flex items-center gap-2"
+            className="px-4 py-2 text-sm rounded-lg bg-action text-white hover:bg-action-hover disabled:opacity-50 inline-flex items-center gap-2"
           >
             {submitting && <Loader2 size={14} className="animate-spin" />}
             Save password
