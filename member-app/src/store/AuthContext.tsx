@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useRouter, useSegments } from 'expo-router';
 import { getItem, setItem } from '../services/storage';
-import { clearSessionTokens, replaceSessionTokens, captureSession, isCurrentSession, isTransientError, setActiveSession, setAuthFailureHandler } from '../services/api';
+import { clearSessionTokens, replaceSessionTokens, captureSession, isCurrentSession, isTransientError, markSessionRestored, setActiveSession, setAuthFailureHandler } from '../services/api';
 import { AppState } from 'react-native';
 import { flushSos } from '../services/pendingSos';
 import { registerForPush, unregisterPush } from '../services/push';
@@ -186,6 +186,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
           }
         }
+        markSessionRestored();
         const me = await getMe();
         if (replaced()) return;
         const organizationId = me.member?.organizationId ?? me.student?.collegeId ?? me.orgStaff?.organizationId ?? me.collegeAdmin?.collegeId ?? null;
@@ -204,7 +205,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setUser(null);
           await clearSessionTokens();
         }
-      } finally { setIsLoading(false); }
+      } finally { markSessionRestored(); setIsLoading(false); }
     })();
   }, [checkProfileStatus]);
 
