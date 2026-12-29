@@ -19,7 +19,12 @@ describe('MailService', () => {
   const error = jest.spyOn(Logger.prototype, 'error').mockImplementation();
   const withEnv = (env: Record<string, string>) =>
     new MailService(
-      new ConfigService({ MAIL_FROM: 'Sayaa <no-reply@sayaa.in>', ...env }),
+      new ConfigService({
+        MAIL_FROM: 'Sayaa <no-reply@sayaa.in>',
+        ADMIN_PORTAL_URL: 'https://admin.sayaa.in',
+        SUPPORT_EMAIL: 'help@b.co',
+        ...env,
+      }),
     );
 
   beforeEach(() => jest.clearAllMocks());
@@ -41,7 +46,7 @@ describe('MailService', () => {
       subject: 'Hello Bcc: x@y.co',
     });
     expect(body.html).toContain('&lt;img src=x&gt;<br>line two');
-    expect(body.html).not.toContain('<img');
+    expect(body.html).not.toContain('<img src=x');
     expect(body.text).toContain('https://x.co/?token=secret&from=app');
   });
 

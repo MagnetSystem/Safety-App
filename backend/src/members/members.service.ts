@@ -5,6 +5,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AuthenticatedUser } from '../auth/types/jwt-payload.interface';
 import { QueryMembersDto } from './dto/query-members.dto';
 import { UpdateMemberProfileDto } from './dto/update-member-profile.dto';
+import { EmailsService } from '../mail/emails.service';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { Paginated } from '../common/dto/pagination.dto';
 import { isOrgOperator } from '../common/org-roles';
@@ -37,7 +38,10 @@ const PROFILE_INCLUDE = {
 
 @Injectable()
 export class MembersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly emails: EmailsService,
+  ) {}
 
   async findAll(requester: AuthenticatedUser, query: QueryMembersDto): Promise<Paginated<unknown>> {
     const page = query.page ?? 1;
@@ -163,7 +167,7 @@ export class MembersService {
     const member = await this.prisma.member.findUnique({
       where: { userId },
       include: {
-        user: { select: { email: true, role: true, createdAt: true } },
+        user: { select: { email: true, role: true, createdAt: true, privacyVersion: true, privacyAcceptedAt: true } },
         organization: { select: { name: true, code: true } },
         incidents: {
           orderBy: { createdAt: 'asc' },
@@ -196,13 +200,14 @@ export class MembersService {
     const member = await this.prisma.member.findUnique({ where: { userId } });
     if (!member) throw new NotFoundException('Member profile not found');
 
-    await this.prisma.$transaction(async (tx) => {
+    const { email } = await this.prisma.$transaction(async (tx) => {
       await tx.incident.updateMany({
         where: { memberId: member.id },
         data: { memberId: null },
       });
-      await tx.user.delete({ where: { id: userId } });
+      return tx.user.delete({ where: { id: userId }, select: { email: true } });
     });
+    this.emails.accountDeleted(email);
 
     return { success: true };
   }
@@ -212,7 +217,8 @@ export class MembersService {
     if (!member) throw new NotFoundException('Member profile not found');
 
     const passwordHash = await bcrypt.hash(dto.newPassword, BCRYPT_ROUNDS);
-    await this.prisma.user.update({ where: { id: member.userId }, data: { passwordHash } });
+    const user = await this.prisma.user.update({ where: { id: member.userId }, data: { passwordHash }, select: { email: true } });
+    this.emails.passwordSetByAdmin(user.email);
     return { success: true };
   }
 
