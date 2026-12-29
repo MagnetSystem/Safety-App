@@ -57,6 +57,10 @@ export const getMe = async () => {
   return data;
 };
 
+export const recordConsent = async (version: string) => {
+  await api.post('/auth/consent', { version });
+};
+
 export const forgotPassword = async (email: string) => {
   const { data } = await api.post<{ message: string }>('/auth/forgot-password', { email });
   return data;
