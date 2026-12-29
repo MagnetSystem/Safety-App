@@ -1,5 +1,4 @@
 import { Outlet } from "react-router-dom";
-import { Shield } from "lucide-react";
 
 export default function AuthLayout() {
   return (
@@ -8,7 +7,7 @@ export default function AuthLayout() {
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(220,233,202,0.16),transparent_55%)]" />
         <div className="relative">
           <div className="inline-flex items-center gap-2 text-sm font-medium tracking-wide text-[#dce9ca]">
-            <Shield size={18} />
+            <img src="/logo.png" alt="" width={32} height={32} className="h-8 w-8" />
             Sayaa
           </div>
           <h1 className="mt-16 max-w-md text-4xl font-semibold leading-tight tracking-tight">
