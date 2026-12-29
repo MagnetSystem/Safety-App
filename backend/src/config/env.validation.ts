@@ -30,18 +30,21 @@ export const envValidationSchema = Joi.object({
   SEED_SUPER_ADMIN_EMAIL: Joi.string().email().optional(),
   SEED_SUPER_ADMIN_PASSWORD: Joi.string().min(8).optional(),
 
-  // Email (password reset). If SMTP is not configured the reset link is
-  // logged to the server console instead of sent — fine for testing.
+  // Email (password reset, contact support). Set the Resend key, or SMTP_* for another
+  // provider. With neither nothing is sent; outside production the email is logged.
+  RESEND_API_KEY: Joi.string().allow('').optional(),
   SMTP_URL: Joi.string().allow('').optional(),
   SMTP_HOST: Joi.string().allow('').optional(),
   SMTP_PORT: Joi.number().optional(),
   SMTP_USER: Joi.string().allow('').optional(),
   SMTP_PASS: Joi.string().allow('').optional(),
-  MAIL_FROM: Joi.string().default(
-    'Safety Platform <no-reply@safety-platform.app>',
-  ),
+  MAIL_FROM: Joi.string().default('Sayaa <no-reply@sayaa.in>'),
+  // Where "Contact support" messages go.
+  SUPPORT_EMAIL: Joi.string().email().default('support@magnetsys.com'),
 
   // Where password-reset links point.
-  ADMIN_PORTAL_URL: Joi.string().uri().allow('').optional(),
-  STUDENT_APP_SCHEME: Joi.string().default('studentapp'),
+  ADMIN_PORTAL_URL: Joi.string()
+    .uri()
+    .empty('')
+    .default('https://admin.sayaa.in'),
 });

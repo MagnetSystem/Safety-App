@@ -88,7 +88,9 @@ Coolify keeps the old version running.
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | R2 token from step 2 |
 | `S3_EVIDENCE_BUCKET` | `sayaa-evidence` |
 | `ADMIN_PORTAL_URL` | `https://admin.sayaa.in` |
-| `SMTP_*`, `MAIL_FROM` | optional — without them reset links are only logged |
+| `RESEND_API_KEY` | Resend → API Keys → "Sending access" key for `sayaa.in`. Without it no password-reset or support email is sent |
+| `MAIL_FROM` | `Sayaa <no-reply@sayaa.in>` (the domain must be verified in Resend) |
+| `SUPPORT_EMAIL` | optional, default `support@magnetsys.com`; where "Contact support" messages go |
 | `SEED_SUPER_ADMIN_EMAIL` / `SEED_SUPER_ADMIN_PASSWORD` | for the one-time seed below |
 
 ### First deploy
