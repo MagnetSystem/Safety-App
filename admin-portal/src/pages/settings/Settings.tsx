@@ -55,7 +55,7 @@ export default function Settings() {
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`min-h-11 rounded-full px-4 text-sm font-medium ${tab === t.id ? "bg-teal-600 text-white" : "bg-white border border-border text-slate-600"}`}
+            className={`min-h-11 rounded-full px-4 text-sm font-medium ${tab === t.id ? "bg-action text-white" : "bg-white border border-border text-slate-600"}`}
           >
             {t.label}
           </button>
@@ -137,7 +137,7 @@ export function AccountPanel({
 
   return (
     <div className="space-y-5 max-w-xl">
-      {message && <div className="px-3 py-2 rounded-xl bg-teal-50 text-teal-800 text-sm">{message}</div>}
+      {message && <div className="px-3 py-2 rounded-xl bg-success/10 text-success text-sm">{message}</div>}
       {error && <div className="px-3 py-2 rounded-xl bg-red-50 text-red-700 text-sm">{error}</div>}
 
       <div className="surface-card p-5 space-y-3">
@@ -152,7 +152,7 @@ export function AccountPanel({
               Display name
               <input value={displayName} onChange={(e) => setDisplayName(e.target.value)} className="mt-1 w-full border rounded-xl px-3 py-2" />
             </label>
-            <button onClick={saveName} disabled={saving} className="rounded-xl bg-teal-600 px-4 py-2 text-sm text-white">
+            <button onClick={saveName} disabled={saving} className="rounded-xl bg-action px-4 py-2 text-sm text-white">
               Save name
             </button>
           </>
@@ -163,7 +163,7 @@ export function AccountPanel({
         <h2 className="font-medium">Change password</h2>
         <input type="password" placeholder="Current password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-sm" />
         <input type="password" placeholder="New password (min 8)" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className="w-full border rounded-xl px-3 py-2 text-sm" />
-        <button onClick={savePassword} disabled={saving} className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm inline-flex items-center gap-2">
+        <button onClick={savePassword} disabled={saving} className="px-4 py-2 rounded-xl bg-action text-white text-sm inline-flex items-center gap-2">
           {saving && <Loader2 size={14} className="animate-spin" />}
           Update password
         </button>
@@ -230,7 +230,7 @@ function OrganizationPanel() {
           />
         </label>
       ))}
-      <button onClick={save} disabled={saving} className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm">
+      <button onClick={save} disabled={saving} className="px-4 py-2 rounded-xl bg-action text-white text-sm">
         Save organization
       </button>
     </div>
@@ -286,7 +286,7 @@ function FeaturesPanel() {
           {label}
         </label>
       ))}
-      <button onClick={save} disabled={saving} className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm">
+      <button onClick={save} disabled={saving} className="px-4 py-2 rounded-xl bg-action text-white text-sm">
         Save features
       </button>
     </div>
@@ -363,7 +363,7 @@ function MemberFieldsPanel() {
 
   return (
     <div className="space-y-4 max-w-2xl">
-      {message && <div className="px-3 py-2 rounded-xl bg-teal-50 text-teal-800 text-sm">{message}</div>}
+      {message && <div className="px-3 py-2 rounded-xl bg-success/10 text-success text-sm">{message}</div>}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
 
       <div className="surface-card p-5">
@@ -377,7 +377,7 @@ function MemberFieldsPanel() {
           <button
             type="button"
             onClick={() => setConfirmResetFields(true)}
-            className="shrink-0 inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-teal-700"
+            className="shrink-0 inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-primary"
           >
             <RotateCcw size={12} /> Reset to {org.organizationType?.label ?? "default"}
           </button>
@@ -459,7 +459,7 @@ function MemberFieldsPanel() {
         </label>
       </div>
 
-      <button onClick={save} disabled={saving || fields.length === 0} className="px-4 py-2 rounded-xl bg-teal-600 text-white text-sm inline-flex items-center gap-2">
+      <button onClick={save} disabled={saving || fields.length === 0} className="px-4 py-2 rounded-xl bg-action text-white text-sm inline-flex items-center gap-2">
         {saving && <Loader2 size={14} className="animate-spin" />}
         Save member fields
       </button>
@@ -554,7 +554,7 @@ function AccessPanel() {
         )}
         <button
           type="button"
-          className="text-xs tracking-normal font-sans text-teal-300 disabled:opacity-40"
+          className="text-xs tracking-normal font-sans text-lilac disabled:opacity-40"
           onClick={copy}
           disabled={!joinCode}
         >
@@ -566,7 +566,7 @@ function AccessPanel() {
         type="button"
         onClick={copyInvite}
         disabled={!joinCode}
-        className="px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm disabled:opacity-60"
+        className="px-4 py-2 rounded-xl bg-action text-white text-sm disabled:opacity-60"
       >
         {copiedInvite ? "Invite message copied" : "Copy invite message"}
       </button>

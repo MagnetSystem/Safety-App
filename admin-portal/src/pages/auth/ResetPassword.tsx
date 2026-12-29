@@ -51,9 +51,9 @@ export default function ResetPassword() {
           {fromApp ? "Open the Sayaa app on your phone and sign in with your new password." : "You can now sign in with your new password."}
         </p>
         {fromApp ? (
-          <a href="studentapp://login" className="mt-6 block py-3 rounded-lg bg-primary text-primary-foreground font-medium text-sm">Open the Sayaa app</a>
+          <a href="studentapp://login" className="mt-6 block py-3 rounded-lg bg-action text-white font-medium text-sm">Open the Sayaa app</a>
         ) : (
-          <Link to="/login" className="mt-6 block py-3 rounded-lg bg-primary text-primary-foreground font-medium text-sm">Sign in</Link>
+          <Link to="/login" className="mt-6 block py-3 rounded-lg bg-action text-white font-medium text-sm">Sign in</Link>
         )}
       </div>
     );
@@ -126,7 +126,7 @@ export default function ResetPassword() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2.5 rounded-lg bg-primary text-primary-foreground font-medium text-sm
+          className="w-full py-2.5 rounded-lg bg-action text-white font-medium text-sm
                      hover:opacity-90 transition disabled:opacity-60"
         >
           {loading ? "Updating..." : "Reset password"}

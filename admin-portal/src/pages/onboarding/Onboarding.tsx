@@ -37,23 +37,23 @@ export default function Onboarding() {
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="animate-spin text-teal-600" />
+        <Loader2 className="animate-spin text-primary" />
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#f7f8f4] p-4">
+    <div className="flex min-h-dvh items-center justify-center auth-sky p-4">
       <div className="w-full max-w-xl surface-card p-8 animate-fade-in">
         <div className="flex gap-2 mb-8">
           {[0, 1, 2].map((i) => (
-            <div key={i} className={`h-1.5 rounded-full transition-all ${i === step ? "w-10 bg-teal-600" : i < step ? "w-6 bg-teal-300" : "w-6 bg-slate-200"}`} />
+            <div key={i} className={`h-1.5 rounded-full transition-all ${i === step ? "w-10 bg-primary" : i < step ? "w-6 bg-primary/40" : "w-6 bg-slate-200"}`} />
           ))}
         </div>
 
         {step === 0 && (
           <div className="space-y-5">
-            <div className="h-12 w-12 rounded-2xl bg-teal-50 text-teal-700 flex items-center justify-center">
+            <div className="h-12 w-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
               <Shield size={22} />
             </div>
             <div>
@@ -61,10 +61,10 @@ export default function Onboarding() {
               <p className="text-sm text-slate-500 mt-2 leading-relaxed">
                 {orgName ? <><strong className="text-slate-700">{orgName}</strong> is live.</> : "Your organization is live."}
                 {typeLabel ? <> Type: {typeLabel}.</> : null}
-                {" "}We collect only the fields that matter for safety work — identity, role, location, and emergency contacts — and keep medical data for SOS only.
+                {" "}Next, see what your members fill in and get your join code.
               </p>
             </div>
-            <button onClick={() => setStep(1)} className="w-full py-3 rounded-xl bg-teal-600 text-white font-medium flex items-center justify-center gap-2">
+            <button onClick={() => setStep(1)} className="w-full py-3 rounded-xl bg-action text-white font-medium flex items-center justify-center gap-2">
               Continue setup <ChevronRight size={16} />
             </button>
             <button onClick={handleFinish} className="w-full text-xs text-slate-400">Skip to dashboard</button>
@@ -87,14 +87,14 @@ export default function Onboarding() {
             </div>
             <div className="flex gap-3">
               <button onClick={() => setStep(0)} className="flex-1 py-2.5 rounded-xl border text-sm">Back</button>
-              <button onClick={() => setStep(2)} className="flex-1 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-medium">Next</button>
+              <button onClick={() => setStep(2)} className="flex-1 py-2.5 rounded-xl bg-action text-white text-sm font-medium">Next</button>
             </div>
           </div>
         )}
 
         {step === 2 && (
           <div className="space-y-5">
-            <div className="h-12 w-12 rounded-full bg-teal-50 text-teal-700 flex items-center justify-center mx-auto">
+            <div className="h-12 w-12 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto">
               <Check size={22} />
             </div>
             <div className="text-center">
@@ -105,17 +105,17 @@ export default function Onboarding() {
               {joinCode || "--------"}
               <button
                 onClick={() => joinCode && navigator.clipboard.writeText(joinCode)}
-                className="text-teal-300"
+                className="text-lilac"
               >
                 <Copy size={16} />
               </button>
             </div>
             <ul className="text-sm text-slate-600 space-y-2">
-              <li className="flex gap-2"><Check size={14} className="mt-0.5 text-teal-600" /> Add departments if your team is large enough to split the queue</li>
-              <li className="flex gap-2"><Check size={14} className="mt-0.5 text-teal-600" /> Invite admins, then staff — you can handle cases yourself until then</li>
-              <li className="flex gap-2"><Check size={14} className="mt-0.5 text-teal-600" /> Emergencies alert organization security</li>
+              <li className="flex gap-2"><Check size={14} className="mt-0.5 text-primary" /> Add departments if your team is large enough to split the queue</li>
+              <li className="flex gap-2"><Check size={14} className="mt-0.5 text-primary" /> Invite admins, then staff — you can handle cases yourself until then</li>
+              <li className="flex gap-2"><Check size={14} className="mt-0.5 text-primary" /> SOS alerts go straight to your safety team</li>
             </ul>
-            <button onClick={handleFinish} className="w-full py-3 rounded-xl bg-teal-600 text-white font-medium">
+            <button onClick={handleFinish} className="w-full py-3 rounded-xl bg-action text-white font-medium">
               Go to dashboard
             </button>
           </div>

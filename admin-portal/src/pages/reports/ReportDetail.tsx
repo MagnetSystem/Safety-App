@@ -231,7 +231,7 @@ export default function ReportDetail() {
           {/* Summary card */}
           <div className="surface-card p-5 space-y-4">
             <div className="flex flex-wrap gap-2">
-              <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-destructive/15 text-destructive">
+              <span className={`px-2.5 py-1 rounded-full text-xs font-medium ${report.type === "EMERGENCY" ? "bg-destructive/15 text-destructive" : "bg-muted text-muted-foreground"}`}>
                 {formatEnum(report.type)}
               </span>
               <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-info/15 text-info">
@@ -406,7 +406,7 @@ export default function ReportDetail() {
                 <button
                   onClick={handleSendMessage}
                   disabled={sendingMsg || messagesQuery.isError || !draft.trim()}
-                  className="px-4 rounded-lg bg-primary text-primary-foreground text-sm hover:bg-primary/90 disabled:opacity-50 transition"
+                  className="px-4 rounded-lg bg-action text-white text-sm hover:bg-action-hover disabled:opacity-50 transition"
                 >
                   {sendingMsg ? "…" : "Send"}
                 </button>
@@ -565,7 +565,7 @@ export default function ReportDetail() {
               <button
                 onClick={handleConfirmResolution}
                 disabled={resolutionReport.trim().length < 10 || updating}
-                className="px-6 py-2.5 text-sm font-medium bg-primary text-primary-foreground rounded-xl hover:bg-primary/90 disabled:opacity-50 transition shadow-sm"
+                className="px-6 py-2.5 text-sm font-medium bg-action text-white rounded-xl hover:bg-action-hover disabled:opacity-50 transition shadow-sm"
               >
                 {updating ? "Saving..." : "Confirm Closure"}
               </button>

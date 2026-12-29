@@ -92,8 +92,8 @@ export default function Notifications() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="section-intro border-0 p-0">
           <p className="page-overline">Inbox</p>
-          <h1>Stay close to what matters.</h1>
-          <p>New reports and case activity, without the noise.</p>
+          <h1>What's new.</h1>
+          <p>New reports, SOS alerts and replies.</p>
         </div>
         <button disabled={busy || loading || isError || !notifications.length} onClick={handleMarkAll} className="text-sm font-medium text-primary hover:underline">
           Mark all as read
@@ -123,7 +123,7 @@ export default function Notifications() {
                 onClick={() => handleClick(n)}
                 className={`notification-item flex cursor-pointer gap-3 group ${!n.isRead ? "notification-unread" : ""}`}
               >
-                <div className={`mt-0.5 p-2 rounded-lg shrink-0 ${cls}`}>{icon}</div>
+                <div className={`mt-0.5 self-start p-2 rounded-lg shrink-0 ${cls}`}>{icon}</div>
                 <div className="flex-1 min-w-0">
                   <div className="flex justify-between gap-2">
                     <p className="font-medium text-sm text-foreground">{n.title}</p>

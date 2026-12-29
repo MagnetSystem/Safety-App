@@ -33,8 +33,8 @@ export default function Dashboard() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div className="section-intro border-0 p-0">
           <p className="page-overline">Overview</p>
-          <h1>Care in motion.</h1>
-          <p>A calm snapshot of cases in your organization, so the next action is obvious.</p>
+          <h1>What needs you today.</h1>
+          <p>Every case in your organization, at a glance.</p>
         </div>
         <form onSubmit={handleSearch} className="relative w-full sm:w-64">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />

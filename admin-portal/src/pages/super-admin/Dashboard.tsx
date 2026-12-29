@@ -27,7 +27,7 @@ export default function SuperAdminDashboard() {
       <div className="section-intro">
         <p className="page-overline">Platform</p>
         <h1>Every organization, one view.</h1>
-        <p>A calm snapshot across all organizations so support can see volume, emergencies, and resolution rate.</p>
+        <p>Cases, emergencies and how many are resolved, across Sayaa.</p>
       </div>
 
       {error && <QueryError message={error} retry={refetch} />}
@@ -39,7 +39,7 @@ export default function SuperAdminDashboard() {
       ) : (
         <>
           {/* Key Cards */}
-          <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
             <StatCard title="Organizations" value={data?.totalOrganizations ?? data?.totalColleges ?? 0} icon={<Building2 className="h-5 w-5" />} />
             <StatCard title="Members" value={data?.totalMembers ?? data?.totalStudents ?? 0} icon={<Users className="h-5 w-5" />} />
             <StatCard title="Staff" value={data?.totalStaff ?? data?.totalCollegeAdmins ?? 0} icon={<UserCog className="h-5 w-5" />} />

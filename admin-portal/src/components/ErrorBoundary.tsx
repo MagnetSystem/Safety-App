@@ -34,7 +34,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="px-4 py-2 rounded-lg bg-teal-600 text-white text-sm"
+              className="px-4 py-2 rounded-lg bg-action text-white text-sm"
             >
               Reload
             </button>

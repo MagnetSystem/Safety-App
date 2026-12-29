@@ -53,10 +53,10 @@ export default function Departments() {
     <div className="page-shell">
       <div className="section-intro">
         <p className="page-overline">Organization</p>
-        <h1>Where cases land.</h1>
+        <h1>Departments</h1>
         <p>
-          Optional routing tags. A member belongs to one department; staff can cover several.
-          Emergencies skip this queue and go to organization security.
+          Optional groups that decide who sees a case. A member is in one; staff can cover several.
+          SOS alerts skip departments and go straight to your safety team.
         </p>
       </div>
 
@@ -84,7 +84,7 @@ export default function Departments() {
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-medium hover:bg-teal-700 disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-action text-white text-sm font-medium hover:bg-action-hover disabled:opacity-60"
         >
           {saving ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
           Add
@@ -116,12 +116,12 @@ export default function Departments() {
                 <tr key={d.id} className="border-b border-border last:border-0">
                   <td className="px-5 py-4">
                     <div className="flex items-start gap-3">
-                      <div className="h-9 w-9 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center">
+                      <div className="h-9 w-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                         <Building2 size={16} />
                       </div>
                       <div>
                         <p className="font-medium text-slate-900">
-                          {d.name} {d.isDefault && <span className="ml-2 text-[10px] uppercase tracking-wide text-teal-700">Default</span>}
+                          {d.name} {d.isDefault && <span className="ml-2 text-[10px] uppercase tracking-wide text-primary">Default</span>}
                         </p>
                         <p className="text-xs text-slate-500 mt-0.5">{d.description || "No description"}</p>
                       </div>
@@ -135,7 +135,7 @@ export default function Departments() {
                       <button
                         disabled={actionMutation.isPending}
                         onClick={() => actionMutation.mutate({ id: d.id, remove: false })}
-                        className="text-xs text-slate-500 hover:text-teal-700"
+                        className="text-xs text-slate-500 hover:text-primary"
                       >
                         Make default
                       </button>

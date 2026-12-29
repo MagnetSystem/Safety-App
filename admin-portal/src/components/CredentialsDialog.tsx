@@ -50,7 +50,7 @@ export default function CredentialsDialog({
           {copied ? <Check size={14} /> : <Copy size={14} />}
           {copied ? "Copied" : "Copy details"}
         </button>
-        <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded-lg bg-teal-600 text-white hover:bg-teal-700">
+        <button type="button" onClick={onClose} className="px-4 py-2 text-sm rounded-lg bg-action text-white hover:bg-action-hover">
           Done
         </button>
       </div>

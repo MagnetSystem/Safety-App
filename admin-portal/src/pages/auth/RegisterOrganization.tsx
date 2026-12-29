@@ -32,7 +32,7 @@ function StepIndicator({ current }: { current: number }) {
               <div
                 className={`h-9 w-9 rounded-full flex items-center justify-center transition-all duration-300 ${
                   done
-                    ? "bg-primary text-primary-foreground"
+                    ? "bg-action text-white"
                     : active
                     ? "bg-primary/15 text-primary ring-2 ring-primary/30"
                     : "bg-muted text-muted-foreground"
@@ -182,7 +182,7 @@ export default function RegisterOrganization() {
         </div>
         <h1 className="text-xl font-semibold text-foreground">Create your organization</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Pick a type — campus, workplace, care home, or a custom vertical — and the forms follow
+          Pick the type that fits you. We set up the right forms.
         </p>
       </div>
 
@@ -250,7 +250,7 @@ export default function RegisterOrganization() {
             </div>
           </div>
           <button onClick={() => setStep(2)} disabled={!step1Valid}
-            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-primary text-primary-foreground
+            className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-action text-white
                        font-medium text-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
             Next: Owner account <ChevronRight size={16} />
           </button>
@@ -303,7 +303,7 @@ export default function RegisterOrganization() {
               <ChevronLeft size={16} /> Back
             </button>
             <button onClick={handleSubmit} disabled={!step2Valid || loading}
-              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-primary text-primary-foreground
+              className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg bg-action text-white
                          font-medium text-sm hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
               {loading ? <><Loader2 size={16} className="animate-spin" /> Creating…</> : <>Create organization <Check size={16} /></>}
             </button>

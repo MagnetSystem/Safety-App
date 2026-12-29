@@ -38,7 +38,7 @@ export default function PortalShell({ support = false }: { support?: boolean }) 
     : <Sidebar onNavigate={mobile ? () => setMobileOpen(false) : undefined} collapsed={mobile ? false : collapsed} onToggleCollapse={mobile ? undefined : toggleCollapsed} />;
   return <div className="portal-shell flex h-dvh overflow-hidden">
     <a href="#main-content" className="skip-link">Skip to content</a>
-    <aside className={"hidden shrink-0 bg-[#173e35] py-6 transition-[width] duration-200 lg:block " + (collapsed ? "w-[76px] px-2" : "w-[248px] px-4")}>{navigation(false)}</aside>
+    <aside className={"hidden shrink-0 bg-ink py-6 transition-[width] duration-200 lg:block " + (collapsed ? "w-[76px] px-2" : "w-[248px] px-4")}>{navigation(false)}</aside>
     <div className="flex min-w-0 flex-1 flex-col">
       <header className="portal-header flex h-[72px] shrink-0 items-center justify-between gap-3 border-b border-border px-4 sm:px-7 lg:px-9">
         <div className="flex min-w-0 items-center gap-3">
@@ -47,18 +47,18 @@ export default function PortalShell({ support = false }: { support?: boolean }) 
             <span className="hidden max-w-48 truncate text-muted-foreground sm:block">{support ? "Platform" : user?.organizationName || "Workspace"}</span>
             <ChevronRight size={13} className="hidden shrink-0 text-slate-400 sm:block" aria-hidden="true" />
             <span className="truncate font-semibold text-foreground">{title}</span>
-            {parts.length > 1 && <span className="hidden text-muted-foreground sm:block">/ Case details</span>}
+            {parts.length > 1 && <span className="hidden text-muted-foreground sm:block">/ {parts[0] === "reports" ? "Case details" : "Details"}</span>}
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-2 sm:gap-4">
           <Link to={base + "/notifications"} aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"} className="icon-button relative"><Bell size={19} />{unread > 0 && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-destructive" />}</Link>
-          <Link to={base + "/settings"} aria-label="Your account" className="flex h-9 w-9 items-center justify-center rounded-full border border-[#d4dfce] bg-[#e7eedf] text-xs font-semibold text-[#284a38]">{user?.name?.split(" ").filter(Boolean).map(word => word[0]).slice(0,2).join("") || "SP"}</Link>
+          <Link to={base + "/settings"} aria-label="Your account" className="flex h-9 w-9 items-center justify-center rounded-full border border-primary/15 bg-primary/10 text-xs font-semibold text-primary">{user?.name?.split(" ").filter(Boolean).map(word => word[0]).slice(0,2).join("") || "SP"}</Link>
         </div>
       </header>
       <main ref={contentRef} id="main-content" tabIndex={-1} className="portal-main min-w-0 flex-1 overflow-y-auto"><Outlet /></main>
     </div>
     <dialog ref={dialogRef} onCancel={event => { event.preventDefault(); setMobileOpen(false); }} onClick={event => { if (event.target === event.currentTarget) setMobileOpen(false); }} aria-label="Navigation menu" className="navigation-dialog">
-      <div className="flex h-full flex-col bg-[#173e35] p-4">
+      <div className="flex h-full flex-col bg-ink p-4">
         <button type="button" aria-label="Close menu" onClick={() => setMobileOpen(false)} className="mb-2 flex h-10 w-10 shrink-0 items-center justify-center self-end rounded-lg text-white hover:bg-white/10"><X size={20} /></button>
         {mobileOpen && navigation(true)}
       </div>

@@ -57,8 +57,8 @@ export default function AuditLogs() {
     <div className="page-shell">
       <div className="section-intro">
         <p className="page-overline">Platform</p>
-        <h1>A record of care and action.</h1>
-        <p>Immutable history of sensitive actions across the platform.</p>
+        <h1>Who did what.</h1>
+        <p>A permanent record of important actions across Sayaa.</p>
       </div>
 
       <div className="filter-strip">
