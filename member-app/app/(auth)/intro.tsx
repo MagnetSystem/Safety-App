@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,6 @@ import { useReduceMotion, type MascotHandle, type MascotMood } from '../../src/c
 import { BuildReport, Burst, Hello, PickPeople, PLAY_HEIGHT, PracticeSos, type BurstHandle, type PracticeState } from '../../src/components/IntroPlay';
 import { Button } from '../../src/components/admin-kit';
 import { markIntroSeen } from '../../src/lib/intro';
-import { JUMP } from '../../src/lib/motion';
 import { colors, gradients, spacing, typography } from '../../src/constants/theme';
 
 const PAGES: { title: string; body: string }[] = [
@@ -39,7 +38,6 @@ export default function IntroScreen() {
   const [practice, setPractice] = useState<PracticeState>('idle');
   const [scrollX] = useState(() => new Animated.Value(0));
   const [entrance] = useState(() => new Animated.Value(0));
-  const [jump] = useState(() => new Animated.Value(0));
 
   const { width } = area;
   const ready = width > 0 && textHeight > 0;
@@ -84,13 +82,6 @@ export default function IntroScreen() {
     return () => sub.remove();
   }, [page, width]);
 
-  const leap = () => {
-    if (reduceMotion) return;
-    // The curves in JUMP hold the timing, so the value itself runs evenly.
-    jump.setValue(0);
-    Animated.timing(jump, { toValue: 1, duration: JUMP.ms, easing: Easing.linear, useNativeDriver: true }).start();
-  };
-
   const poke = () => {
     const next = pokes + 1;
     setPokes(next);
@@ -101,7 +92,6 @@ export default function IntroScreen() {
   const celebrate = (complete: boolean) => {
     if (!complete) { mascot.current?.poke(); cheer(1400); return; }
     cheer(2600);
-    leap();
     if (!reduceMotion) burst.current?.fire();
   };
 
@@ -157,20 +147,14 @@ export default function IntroScreen() {
         {ready && (
           <View pointerEvents="none" style={[styles.stage, { top: ringTop, height: ringHeight }]}>
             <Burst ref={burst} reach={ringWidth * 0.62} />
-            <Animated.View style={{ position: 'absolute', top: ringHeight * 0.03 + bodySize * 0.85, opacity: Animated.multiply(entrance.interpolate({ inputRange: [0.5, 1], outputRange: [0, 1], extrapolate: 'clamp' }), jump.interpolate(JUMP.shadowOpacity)), transform: [{ scale: jump.interpolate(JUMP.shadowScale) }] }}>
+            <Animated.View style={{ position: 'absolute', top: ringHeight * 0.03 + bodySize * 0.85, opacity: entrance.interpolate({ inputRange: [0.5, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
               <PawShadow size={bodySize} />
             </Animated.View>
             <Animated.View style={{
               opacity: entrance.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' }),
-              transform: [
-                { translateY: drop },
-                { translateY: jump.interpolate(JUMP.up(ringHeight * 0.22)) },
-              ],
+              transform: [{ translateY: drop }],
             }}>
-              {/* Squashes and stretches from its feet. */}
-              <Animated.View style={{ transformOrigin: '50% 91%', transform: [{ scaleX: jump.interpolate(JUMP.scaleX) }, { scaleY: jump.interpolate(JUMP.scaleY) }] }}>
-                <MascotHero mascot={mascot} width={ringWidth} mood={mood} shadow={false} playful soon={['happy']} />
-              </Animated.View>
+              <MascotHero mascot={mascot} width={ringWidth} mood={mood} shadow={false} playful soon={['happy']} />
             </Animated.View>
           </View>
         )}
