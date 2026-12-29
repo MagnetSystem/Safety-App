@@ -284,7 +284,7 @@ export default function EmergencyScreen() {
           contentContainerStyle={styles.scroll}
         >
           <View style={styles.hero}>
-            <MascotHero width={272} mood={safeSent ? 'rest' : !finished || error ? 'alert' : 'calm'} />
+            <MascotHero width={272} mood={safeSent ? 'rest' : !finished || error ? 'alert' : 'calm'} soon={['alert', 'rest']} />
             <Text style={styles.title}>{title}</Text>
             <Text style={styles.subtitle}>{subtitle}</Text>
           </View>

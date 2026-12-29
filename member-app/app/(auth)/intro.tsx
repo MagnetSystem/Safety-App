@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, BackHandler, Easing, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,22 +8,19 @@ import { CloudBackdrop, MascotHero, PawShadow } from '../../src/components/Scene
 import { useReduceMotion, type MascotHandle, type MascotMood } from '../../src/components/Mascot';
 import { BuildReport, Burst, Hello, PickPeople, PLAY_HEIGHT, PracticeSos, type BurstHandle, type PracticeState } from '../../src/components/IntroPlay';
 import { Button } from '../../src/components/admin-kit';
-import { lightFeedback } from '../../src/services/haptics';
 import { markIntroSeen } from '../../src/lib/intro';
-import { JUMP } from '../../src/lib/motion';
 import { colors, gradients, spacing, typography } from '../../src/constants/theme';
 
-const PAGES: { title: string; body: string; mood: MascotMood }[] = [
-  { title: "Hi, I'm Sayaa", body: "I'm here for the moments that don't feel safe. Swipe and I'll show you around.", mood: 'calm' },
-  { title: 'Need help? Slide SOS', body: 'Slide it to the right to alert your safety team and trusted contacts.', mood: 'alert' },
-  { title: 'Report what happened', body: 'Add what you can, then follow each update in My reports.', mood: 'down' },
-  { title: 'Pick people you trust', body: "Add up to 5 family or friends. They're alerted only when you press SOS.", mood: 'calm' },
+const PAGES: { title: string; body: string }[] = [
+  { title: "Hi, I'm Sayaa", body: "I'm here for the moments that don't feel safe. Swipe and I'll show you around." },
+  { title: 'Need help? Slide SOS', body: 'Slide it to the right to alert your safety team and trusted contacts.' },
+  { title: 'Report what happened', body: 'Add what you can, then follow each update in My reports.' },
+  { title: 'Pick people you trust', body: "Add up to 5 family or friends. They're alerted only when you press SOS." },
 ];
 const LAST = PAGES.length - 1;
-const SOS_PAGE = 1;
 const DOT_STEP = 20;
 
-/** Shown once, before the first sign-in. One character travels through every page and reacts to what you do. */
+/** Shown once, before the first sign-in. One character stays with you through every page and reacts to what you do. */
 export default function IntroScreen() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -41,8 +38,6 @@ export default function IntroScreen() {
   const [practice, setPractice] = useState<PracticeState>('idle');
   const [scrollX] = useState(() => new Animated.Value(0));
   const [entrance] = useState(() => new Animated.Value(0));
-  const [jump] = useState(() => new Animated.Value(0));
-  const [big] = useState(() => new Animated.Value(0));
 
   const { width } = area;
   const ready = width > 0 && textHeight > 0;
@@ -64,17 +59,10 @@ export default function IntroScreen() {
 
   useEffect(() => {
     if (!width) return;
-    let last = 0;
-    let settle: ReturnType<typeof setTimeout>;
     const id = scrollX.addListener(({ value }) => {
-      // While pages move, it looks where you are heading.
-      if (Math.abs(value - last) > 1) mascot.current?.look(value > last ? 0.9 : -0.9, 0);
-      last = value;
-      clearTimeout(settle);
-      settle = setTimeout(() => mascot.current?.release(), 160);
       setPage(Math.max(0, Math.min(LAST, Math.round(value / width))));
     });
-    return () => { clearTimeout(settle); scrollX.removeListener(id); };
+    return () => scrollX.removeListener(id);
   }, [scrollX, width]);
 
   const goTo = (index: number) => scroller.current?.scrollTo({ x: index * width, animated: !reduceMotion });
@@ -94,31 +82,16 @@ export default function IntroScreen() {
     return () => sub.remove();
   }, [page, width]);
 
-  const leap = (high: boolean) => {
-    if (reduceMotion) return;
-    // The curves in JUMP hold the timing, so the values themselves run evenly.
-    const run = (value: Animated.Value) => {
-      value.setValue(0);
-      Animated.timing(value, { toValue: 1, duration: high ? JUMP.ms * 1.3 : JUMP.ms, easing: Easing.linear, useNativeDriver: true }).start();
-    };
-    run(jump);
-    if (high) run(big);
-  };
-
   const poke = () => {
     const next = pokes + 1;
     setPokes(next);
-    lightFeedback();
-    if (next % 3 !== 0) mascot.current?.poke();
-    cheer(1300);
-    // Every third tap earns a big jump.
-    if (next % 3 === 0) { leap(true); if (!reduceMotion) burst.current?.fire(); }
+    // The kitten reacts to the touch itself. Every third one earns some sparkle too.
+    if (next % 3 === 0 && !reduceMotion) burst.current?.fire();
   };
 
   const celebrate = (complete: boolean) => {
-    if (!complete) { mascot.current?.poke(); cheer(700); return; }
+    if (!complete) { mascot.current?.poke(); cheer(1400); return; }
     cheer(2600);
-    leap(false);
     if (!reduceMotion) burst.current?.fire();
   };
 
@@ -138,7 +111,8 @@ export default function IntroScreen() {
   const rose = scrollX.interpolate({ inputRange: [0, w, w * 2], outputRange: [0, 1, 0], extrapolate: 'clamp' });
   const drift = scrollX.interpolate({ inputRange: [0, LAST * w], outputRange: reduceMotion ? [0, 0] : [w * 0.05, -w * 0.05], extrapolate: 'clamp' });
 
-  const mood: MascotMood = cheering ? 'happy' : page === SOS_PAGE && practice === 'sliding' ? 'down' : PAGES[page].mood;
+  // The same on every page, so it stays put while the pages move past it.
+  const mood: MascotMood = cheering ? 'happy' : 'calm';
 
   const playFor = (index: number) => [
     <Hello key="hello" pokes={pokes} />,
@@ -173,22 +147,14 @@ export default function IntroScreen() {
         {ready && (
           <View pointerEvents="none" style={[styles.stage, { top: ringTop, height: ringHeight }]}>
             <Burst ref={burst} reach={ringWidth * 0.62} />
-            <Animated.View style={{ position: 'absolute', top: ringHeight * 0.03 + bodySize * 0.85, opacity: Animated.multiply(entrance.interpolate({ inputRange: [0.5, 1], outputRange: [0, 1], extrapolate: 'clamp' }), jump.interpolate(JUMP.shadowOpacity)), transform: [{ scale: jump.interpolate(JUMP.shadowScale) }] }}>
+            <Animated.View style={{ position: 'absolute', top: ringHeight * 0.03 + bodySize * 0.85, opacity: entrance.interpolate({ inputRange: [0.5, 1], outputRange: [0, 1], extrapolate: 'clamp' }) }}>
               <PawShadow size={bodySize} />
             </Animated.View>
             <Animated.View style={{
               opacity: entrance.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' }),
-              transform: [
-                { translateY: drop },
-                { translateY: jump.interpolate(JUMP.up(ringHeight * 0.22)) },
-                { translateY: big.interpolate(JUMP.up(ringHeight * 0.16)) },
-                { rotate: big.interpolate(JUMP.sway) },
-              ],
+              transform: [{ translateY: drop }],
             }}>
-              {/* Squashes and stretches from its feet. */}
-              <Animated.View style={{ transformOrigin: '50% 91%', transform: [{ scaleX: jump.interpolate(JUMP.scaleX) }, { scaleY: jump.interpolate(JUMP.scaleY) }] }}>
-                <MascotHero mascot={mascot} width={ringWidth} mood={mood} shadow={false} />
-              </Animated.View>
+              <MascotHero mascot={mascot} width={ringWidth} mood={mood} shadow={false} playful soon={['happy']} />
             </Animated.View>
           </View>
         )}
@@ -211,7 +177,7 @@ export default function IntroScreen() {
                 {ready && (
                   <>
                     <Pressable
-                      accessibilityRole="button" accessibilityLabel="Sayaa, a fluffy orange cat" accessibilityHint="Tap to say hello"
+                      accessibilityRole="button" accessibilityLabel="Sayaa, a fluffy orange kitten" accessibilityHint="Tap to say hello"
                       onPress={poke}
                       style={{ position: 'absolute', top: ringTop + ringHeight * 0.03, left: (width - bodySize) / 2, width: bodySize, height: bodySize }}
                     />

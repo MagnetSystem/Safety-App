@@ -5,6 +5,7 @@ import { Screen } from '../../src/components/PhoneFrame';
 import { GlassInput, ScreenHeader } from '../../src/components/ui-kit';
 import { Button } from '../../src/components/admin-kit';
 import { Mascot } from '../../src/components/Mascot';
+import { emailSupport } from '../../src/lib/support';
 import { forgotPassword } from '../../src/services/authService';
 import { colors, spacing, typography } from '../../src/constants/theme';
 
@@ -43,9 +44,10 @@ export default function ForgotPasswordScreen() {
             <Mascot size={150} mood="happy" />
             <Text style={styles.doneText}>{message}</Text>
             <Text style={styles.doneHint}>
-              Open the link on this device — it will bring you back into the app to choose a new password.
+              The link works for 1 hour. If you don&apos;t see the email, look in your spam folder.
             </Text>
             <Button label="Back to sign in" onPress={() => router.replace('/(auth)/login')} style={styles.button} />
+            <Button tone="ghost" label="I need help" onPress={() => { void emailSupport('I cannot sign in to Sayaa'); }} style={{ alignSelf: 'stretch' }} />
           </View>
         ) : (
           <View style={styles.form}>

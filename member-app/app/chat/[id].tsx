@@ -9,7 +9,6 @@ import { Mascot } from '../../src/components/Mascot';
 import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { confirmAsync } from '../../src/utils/confirm';
-import { emailSupport } from '../../src/lib/support';
 import { caseHref, isOperator } from '../../src/lib/roles';
 import { getCase } from '../../src/services/adminService';
 import { getMessages, getReportById, postMessage, isReporterMessage, type ComplaintMessage } from '../../src/services/incidentsService';
@@ -110,7 +109,7 @@ export default function ChatScreen() {
       message: `Use this for abusive or harmful messages. It goes to Sayaa support, not to ${operator ? 'the reporter' : 'your safety team'}.`,
       confirmLabel: 'Report',
     });
-    if (ok) await emailSupport(`Report a conversation${peer.code ? ` (case ${peer.code})` : ''}`, 'Tell us what is wrong with these messages:\n\n');
+    if (ok) router.push({ pathname: '/support', params: { report: '1', caseCode: peer.code ?? '' } } as any);
   };
 
   const isMine = (m: ComplaintMessage) => (operator ? !isReporterMessage(m.authorRole) : isReporterMessage(m.authorRole));

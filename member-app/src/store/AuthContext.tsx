@@ -1,7 +1,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { useRouter, useSegments } from 'expo-router';
 import { getItem, setItem } from '../services/storage';
-import { clearSessionTokens, replaceSessionTokens, captureSession, isCurrentSession, isTransientError, setActiveSession, setAuthFailureHandler } from '../services/api';
+import { clearSessionTokens, replaceSessionTokens, captureSession, isCurrentSession, isTransientError, markSessionRestored, setActiveSession, setAuthFailureHandler } from '../services/api';
 import { AppState } from 'react-native';
 import { flushSos } from '../services/pendingSos';
 import { registerForPush, unregisterPush } from '../services/push';
@@ -38,6 +38,11 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+/** Someone sending or answering an SOS is never moved to the profile form; it waits until they leave these pages. */
+function inEmergency([first, second]: string[]) {
+  return first === 'sos' || first === 'protecting' || first === 'guardian' || (first === 'report' && second === 'emergency');
+}
 
 function extractErrorMessage(err: any, fallback: string) {
   return err?.response?.data?.message ?? fallback;
@@ -112,7 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       router.replace('/(admin)/home' as any);
     } else if (!operator && inAdminArea) {
       router.replace('/(tabs)/home');
-    } else if (!operator && profileIncomplete && !inAuthGroup) {
+    } else if (!operator && profileIncomplete && !inAuthGroup && !inEmergency(segments)) {
       router.replace('/(auth)/complete-profile');
     }
   }, [user, profileIncomplete, segments, isLoading, router]);
@@ -159,6 +164,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
+      // Set once the app has opened from what the phone remembers. The person can then sign out or switch account
+      // while the server is still answering, and that late answer must not touch their new session.
+      let opened: Awaited<ReturnType<typeof captureSession>> | null = null;
+      const replaced = () => !!opened && !isCurrentSession(opened);
       try {
         const token = await getItem('accessToken');
         if (!token) return;
@@ -168,25 +177,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (session.user?.id) {
             setActiveSession(session.user.id);
             setUser(session.user);
-            setProfileIncomplete(session.profileIncomplete !== false);
+            const incomplete = !isOperator(session.user.role) && session.profileIncomplete !== false;
+            setProfileIncomplete(incomplete);
+            if (!incomplete) {
+              // Never keep someone who needs help waiting for the internet: open now, check the account behind it.
+              opened = await captureSession();
+              setIsLoading(false);
+            }
           }
         }
+        markSessionRestored();
         const me = await getMe();
+        if (replaced()) return;
         const organizationId = me.member?.organizationId ?? me.student?.collegeId ?? me.orgStaff?.organizationId ?? me.collegeAdmin?.collegeId ?? null;
         const restored = { id: me.id, email: me.email, role: me.role, organizationId, collegeId: organizationId };
         setActiveSession(me.id);
-        setUser(restored);
+        // The same person as remembered: keep the object, so open pages do not start over.
+        setUser((was) => was && (Object.keys(restored) as (keyof SessionUser)[]).every((key) => was[key] === restored[key]) ? was : restored);
         const previous = cached ? JSON.parse(cached) : null;
         await setItem('cachedSession', JSON.stringify({ user: restored, profileIncomplete: previous?.user?.id === me.id ? previous.profileIncomplete : true }));
         const { incomplete } = await checkProfileStatus(me.role);
-        setProfileIncomplete(incomplete);
+        if (!replaced()) setProfileIncomplete(incomplete);
       } catch (failure) {
+        if (replaced()) return;
         // Offline state grants no server authorization: all submissions still need a valid JWT.
         if (!isTransientError(failure)) {
           setUser(null);
           await clearSessionTokens();
         }
-      } finally { setIsLoading(false); }
+      } finally { markSessionRestored(); setIsLoading(false); }
     })();
   }, [checkProfileStatus]);
 

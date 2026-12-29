@@ -10,7 +10,6 @@ import { colors, radius, spacing, typography, fonts } from '../../src/constants/
 import { useAuth } from '../../src/store/AuthContext';
 import { canManage, roleLabel } from '../../src/lib/roles';
 import { confirmAsync } from '../../src/utils/confirm';
-import { emailSupport } from '../../src/lib/support';
 import { DELETE_ACCOUNT_URL, PRIVACY_URL, TERMS_URL } from '../../src/constants/legal';
 import { changePassword } from '../../src/services/authService';
 import { errorMessage, getJoinCode, getMeDetails, getMyOrganization, inviteMessage, rotateJoinCode, updateMyStaffProfile, type MeResponse, type MyOrganization } from '../../src/services/adminService';
@@ -117,7 +116,7 @@ export default function MoreScreen() {
           <Row icon={<LifeBuoy size={20} color={colors.primaryInk} />} label="Helplines" onPress={() => router.push('/help')} />
           <Row icon={<ShieldCheck size={20} color={colors.primaryInk} />} label="Privacy policy" onPress={() => { Linking.openURL(PRIVACY_URL).catch(() => {}); }} />
           <Row icon={<FileText size={20} color={colors.primaryInk} />} label="Terms of use" onPress={() => { Linking.openURL(TERMS_URL).catch(() => {}); }} />
-          <Row icon={<Mail size={20} color={colors.primaryInk} />} label="Contact Sayaa support" onPress={() => { void emailSupport('Help with Sayaa'); }} />
+          <Row icon={<Mail size={20} color={colors.primaryInk} />} label="Contact Sayaa support" onPress={() => router.push('/support' as any)} />
           <Row icon={<Trash2 size={20} color={colors.error} />} label="Delete my account" hint="Or close your whole organization" onPress={() => { Linking.openURL(`${DELETE_ACCOUNT_URL}#staff`).catch(() => {}); }} />
         </View>
 

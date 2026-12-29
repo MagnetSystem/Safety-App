@@ -9,6 +9,10 @@ let activeUserId: string | null = null;
 export function setActiveSession(userId: string | null) {
   if (activeUserId !== userId) { sessionEpoch += 1; activeUserId = userId; }
 }
+let sessionRestored = () => {};
+const restoring = new Promise<void>((resolve) => { sessionRestored = resolve; });
+/** The app calls this at start, once it knows who was signed in. Pages that open before that wait for it. */
+export function markSessionRestored() { sessionRestored(); }
 let tokenMutation: Promise<unknown> = Promise.resolve();
 function mutateTokens<T>(work: () => Promise<T>): Promise<T> {
   const result = tokenMutation.then(work);
@@ -64,6 +68,8 @@ export function setAuthFailureHandler(handler: (() => void) | null) {
 }
 
 api.interceptors.request.use(async (config) => {
+  // Sent any earlier, the answer would be thrown away as belonging to another session.
+  if (config.sessionEpoch === undefined) await restoring;
   const epoch = config.sessionEpoch ?? sessionEpoch;
   config.sessionEpoch = epoch;
   if (epoch !== sessionEpoch) throw new CanceledError('Session changed');

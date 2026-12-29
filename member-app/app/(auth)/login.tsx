@@ -44,7 +44,7 @@ export default function LoginScreen() {
     <Screen padded scene="dawn">
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* It watches you type your email and politely closes its eyes for the password. */}
-        <MascotHero width={260} mood={field === 'password' ? 'rest' : field === 'email' ? 'down' : 'calm'} />
+        <MascotHero width={260} mood={field === 'password' ? 'rest' : field === 'email' ? 'down' : 'calm'} soon={['down', 'rest']} />
         <Text accessibilityRole="header" style={styles.welcome}>Welcome back</Text>
         <Text style={styles.subtitle}>Members, staff and owners all sign in here.</Text>
 

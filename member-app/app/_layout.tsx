@@ -9,6 +9,7 @@ import * as Notifications from 'expo-notifications';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { PhoneFrame } from '../src/components/PhoneFrame';
 import { CloudWelcome } from '../src/components/CloudWelcome';
+import { ConsentGate } from '../src/components/ConsentGate';
 import { LoadingScreen } from '../src/components/LoadingScreen';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
@@ -59,7 +60,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!loaded && !error) return;
-    // LoadingScreen takes the start picture away once its cat is drawn. This is in case it never gets there.
+    // LoadingScreen takes the start picture away once its logo is drawn. This is in case it never gets there.
     const timer = setTimeout(() => { void SplashScreen.hideAsync(); }, 2000);
     return () => clearTimeout(timer);
   }, [loaded, error]);
@@ -75,6 +76,7 @@ export default function RootLayout() {
         {/* Lets the SOS slider claim a finger before the page under it can scroll. */}
         <GestureHandlerRootView style={{ flex: 1 }}>
           <PhoneFrame>
+            <ConsentGate>
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
               <Stack.Screen name="index" />
               <Stack.Screen name="(auth)/intro" options={{ animation: 'fade' }} />
@@ -93,6 +95,7 @@ export default function RootLayout() {
               <Stack.Screen name="chat/[id]" />
               <Stack.Screen name="help" />
             </Stack>
+            </ConsentGate>
             <CloudWelcome />
             <LoadingScreen />
           </PhoneFrame>

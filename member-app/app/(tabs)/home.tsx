@@ -71,7 +71,7 @@ export default function HomeScreen() {
       </View>
 
       <View style={styles.hero}>
-        <MascotHero width={312} mood={sliding ? 'alert' : 'calm'} />
+        <MascotHero width={312} mood={sliding ? 'alert' : 'calm'} playful soon={['alert']} />
         <SOSButton onArmed={() => router.push('/report/emergency')} onSlidingChange={setSliding} />
         <Text style={styles.recipient}>{loading ? 'Checking who gets your alert...' : contextError ? 'Recipient details unavailable.' : recipientsText(inOrganization, contacts ?? 0)}</Text>
         {contextError && <Pressable accessibilityRole="button" onPress={() => void load(true)} style={styles.retry}><Text style={styles.link}>Refresh safety setup</Text></Pressable>}

@@ -39,7 +39,7 @@ export default function SosShortcutScreen() {
   return (
     <Screen padded scene="dawn">
       <View style={styles.wrap}>
-        <MascotHero width={ringWidth} mood={sliding ? 'alert' : 'down'} />
+        <MascotHero width={ringWidth} mood={sliding ? 'alert' : 'down'} soon={['alert', 'down']} />
         <Text style={styles.title}>Emergency SOS</Text>
         <Text style={styles.sub}>Slide the bar to the right. We alert your safety team and trusted contacts with your location.</Text>
         <SOSButton onArmed={() => router.replace('/report/emergency')} onSlidingChange={setSliding} />
