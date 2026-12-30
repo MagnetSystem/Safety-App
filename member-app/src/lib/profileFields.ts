@@ -1,4 +1,8 @@
 import type { ProfileFieldDef, StudentProfile } from '../types';
+import { waitsForParent } from './age';
+
+/** Everyone gives this, whatever their organization asks for: people under 18 need a parent's permission. */
+const BIRTH_DATE_FIELD: ProfileFieldDef = { key: 'dateOfBirth', label: 'Date of birth', type: 'date', group: 'identity', required: true };
 
 /** Used when a member has no organization (or its field defs haven't loaded) — the bare minimum for Emergency SOS. */
 export const FALLBACK_PROFILE_FIELDS: ProfileFieldDef[] = [
@@ -20,13 +24,18 @@ export function resolveMemberFields(
     profile.organization?.settings?.profileFieldDefs ??
     profile.organization?.organizationType?.memberFields ??
     FALLBACK_PROFILE_FIELDS;
-  const usable = defs.filter((f) => f.key !== 'name');
-  return usable.length ? usable : FALLBACK_PROFILE_FIELDS;
+  const usable = defs.filter((f) => f.key !== 'name' && f.key !== 'dateOfBirth');
+  return [BIRTH_DATE_FIELD, ...(usable.length ? usable : FALLBACK_PROFILE_FIELDS)];
+}
+
+/** Medical details of someone under 18 are asked for only after a parent has agreed. */
+export function withoutMedical(fields: ProfileFieldDef[], waiting: boolean): ProfileFieldDef[] {
+  return waiting ? fields.filter((f) => f.group !== 'medical') : fields;
 }
 
 /** True once every required field for this member's organization has a value (column or profile blob). */
 export function isProfileComplete(profile: StudentProfile): boolean {
-  const fields = resolveMemberFields(profile);
+  const fields = withoutMedical(resolveMemberFields(profile), waitsForParent(profile));
   const values = valuesFromProfile(fields, profile as unknown as Record<string, unknown>);
   return fields.every((f) => !f.required || values[f.key].trim().length > 0);
 }

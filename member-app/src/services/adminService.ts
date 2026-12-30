@@ -1,5 +1,5 @@
 import api from './api';
-import type { ComplaintStatus, EvidenceItem, IncidentCategoryEnum, ReportType, TimelineStep } from '../types';
+import type { ComplaintStatus, EvidenceItem, IncidentCategoryEnum, ParentPermission, ReportType, TimelineStep } from '../types';
 
 /** API calls used by the organization (Owner / Admin / Staff) side of the app. */
 
@@ -69,8 +69,23 @@ export interface OrgMember {
   allergies?: string | null;
   emergencyContactName?: string | null;
   emergencyContactPhone?: string | null;
+  dateOfBirth?: string | null;
+  parentPermission?: ParentPermission;
+  guardianName?: string | null;
+  guardianPhone?: string | null;
+  parentPermissionAt?: string | null;
+  parentPermissionMethod?: string | null;
+  parentPermissionByName?: string | null;
   user?: { id: string; email: string; isActive: boolean; createdAt: string };
 }
+
+export type PermissionMethod = 'SIGNED_FORM' | 'IN_PERSON' | 'PHONE' | 'EMAIL_OR_MESSAGE';
+export const PERMISSION_METHODS: { value: PermissionMethod; label: string }[] = [
+  { value: 'SIGNED_FORM', label: 'Signed form' },
+  { value: 'IN_PERSON', label: 'In person' },
+  { value: 'PHONE', label: 'Phone call' },
+  { value: 'EMAIL_OR_MESSAGE', label: 'Email or message' },
+];
 
 export interface TeamMember {
   id: string;
@@ -103,9 +118,13 @@ export const getMyOrganization = async () => (await api.get<MyOrganization>('/or
 export const getJoinCode = async () => (await api.get<{ id: string; joinCode: string }>('/organizations/me/join-code')).data;
 export const rotateJoinCode = async () => (await api.post<{ id: string; joinCode: string }>('/organizations/me/join-code')).data;
 
-export const getOrgMembers = async (params: { page?: number; pageSize?: number; search?: string } = {}) =>
+export const getOrgMembers = async (params: { page?: number; pageSize?: number; search?: string; parentPermission?: 'NEEDED' } = {}) =>
   (await api.get<Paginated<OrgMember>>('/members', { params })).data;
 export const getOrgMember = async (id: string) => (await api.get<OrgMember>(`/members/${id}`)).data;
+export const giveParentPermission = async (id: string, input: { parentName: string; parentPhone?: string; method: PermissionMethod; confirmed: true }) =>
+  (await api.post<OrgMember>(`/members/${id}/parent-permission`, input)).data;
+export const withdrawParentPermission = async (id: string) =>
+  (await api.delete<OrgMember>(`/members/${id}/parent-permission`)).data;
 
 export const getTeam = async (params: { page?: number; pageSize?: number } = {}) =>
   (await api.get<Paginated<TeamMember>>('/staff', { params })).data;

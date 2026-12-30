@@ -1,48 +1,74 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, StyleSheet, Pressable, ScrollView, Linking } from 'react-native';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { Ticket } from 'lucide-react-native';
+import { Phone, Ticket } from 'lucide-react-native';
 import { Glass, GlassInput, ScreenHeader } from '../../src/components/ui-kit';
 import { Button } from '../../src/components/admin-kit';
+import { ProfileFieldInput } from '../../src/components/ProfileFieldInput';
 import { GoogleSignIn } from '../../src/components/GoogleSignIn';
 import { LegalNote } from '../../src/components/LegalNote';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
+import { dayFirstDateToIso } from '../../src/lib/profileFields';
+import { isMinor, isSignUpPaused, isTooYoung, pauseSignUp } from '../../src/lib/age';
 import { googleSignInAvailable } from '../../src/services/googleSignIn';
 
 type Mode = 'join' | 'personal';
 
+const BIRTH_DATE = { key: 'dateOfBirth', label: 'Date of birth', type: 'date', group: 'identity' };
+
 /**
  * Member sign-up. `mode=join` asks for the organization's code first (prefilled from an invite link);
  * `mode=personal` skips it entirely, so nobody is blocked by a code they don't have.
+ * The birthday comes before any other detail. The page never says which ages are let in, so nobody is nudged to lie.
  */
 export default function RegisterScreen() {
   const router = useRouter();
   const { register } = useAuth();
   const params = useLocalSearchParams<{ mode?: string; code?: string }>();
   const mode: Mode = params.mode === 'personal' ? 'personal' : 'join';
-  const steps = mode === 'join' ? ['code', 'details'] as const : ['details'] as const;
+  const steps = mode === 'join' ? ['code', 'birthday', 'details'] as const : ['birthday', 'details'] as const;
 
   const [stepIndex, setStepIndex] = useState(0);
   const [joinCode, setJoinCode] = useState((params.code ?? '').toUpperCase());
+  const [birthday, setBirthday] = useState('');
+  const [paused, setPaused] = useState(false);
+  const [codeNeeded, setCodeNeeded] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
-  const step = steps[stepIndex];
+  useEffect(() => { void isSignUpPaused().then(setPaused); }, []);
+
+  const step = steps[Math.min(stepIndex, steps.length - 1)];
+  const dateOfBirth = dayFirstDateToIso(birthday);
   const codeValid = joinCode.trim().length >= 4;
   const detailsValid = name.trim().length > 1 && /\S+@\S+\.\S+/.test(email.trim()) && password.length >= 8;
 
   const back = () => {
-    if (stepIndex > 0) { setStepIndex(stepIndex - 1); setError(null); return; }
+    if (stepIndex > 0 && !paused) { setStepIndex(stepIndex - 1); setError(null); return; }
     if (router.canGoBack()) router.back(); else router.replace('/(auth)/welcome' as any);
   };
 
+  const checkBirthday = () => {
+    if (!dateOfBirth) return;
+    setError(null);
+    if (isTooYoung(dateOfBirth)) { setPaused(true); void pauseSignUp(); return; }
+    if (mode === 'personal' && isMinor(dateOfBirth)) { setCodeNeeded(true); return; }
+    setStepIndex(stepIndex + 1);
+  };
+
+  const enterCode = () => {
+    setCodeNeeded(false);
+    setStepIndex(0);
+    router.setParams({ mode: 'join' });
+  };
+
   const submit = async () => {
-    if (!detailsValid || submitting) return;
+    if (!detailsValid || !dateOfBirth || submitting) return;
     setError(null);
     setSubmitting(true);
     try {
@@ -50,6 +76,7 @@ export default function RegisterScreen() {
         name: name.trim(),
         email: email.trim().toLowerCase(),
         password,
+        dateOfBirth,
         joinCode: mode === 'join' ? joinCode.trim() : undefined,
       });
       router.replace('/(auth)/complete-profile' as any); // complete-profile routes onward via '/' once done
@@ -66,7 +93,23 @@ export default function RegisterScreen() {
   const title = mode === 'join' ? 'Join your organization' : 'Create your account';
   const subtitle = step === 'code'
     ? 'Enter the code your organization gave you.'
+    : step === 'birthday' ? 'When were you born? We use this to set up your account.'
     : mode === 'join' ? 'Now a few details to set up your account.' : 'Get Emergency SOS and helplines. No code needed.';
+
+  if (paused) {
+    return (
+      <Screen padded>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+          <ScreenHeader title="Sorry, not right now" subtitle="We can't create an account for you." onBack={back} />
+          <Glass style={styles.helpCard}>
+            <Text style={styles.hintText}>If you need help, talk to a parent, a teacher or another adult you trust. You can also call these numbers for free.</Text>
+            <Button tone="danger" label="Emergency: call 112" icon={<Phone size={18} color={colors.error} />} onPress={() => { Linking.openURL('tel:112').catch(() => {}); }} />
+            <Button tone="secondary" label="Childline: call 1098" icon={<Phone size={18} color={colors.primaryInk} />} onPress={() => { Linking.openURL('tel:1098').catch(() => {}); }} />
+          </Glass>
+        </ScrollView>
+      </Screen>
+    );
+  }
 
   return (
     <Screen padded>
@@ -100,6 +143,18 @@ export default function RegisterScreen() {
             </View>
           )}
 
+          {step === 'birthday' && (
+            <View style={styles.form}>
+              <ProfileFieldInput field={BIRTH_DATE} value={birthday} onChange={(value) => { setBirthday(value); setCodeNeeded(false); setError(null); }} />
+              {codeNeeded ? (
+                <Glass style={styles.helpCard}>
+                  <Text style={styles.hintText}>To create your account, you need a join code from your school, college or organization. Ask a teacher or your safety team for it.</Text>
+                  <Button label="Enter a join code" onPress={enterCode} />
+                </Glass>
+              ) : <Button label="Continue" onPress={checkBirthday} disabled={!dateOfBirth} style={styles.next} />}
+            </View>
+          )}
+
           {step === 'details' && (
             <View style={styles.form}>
               {mode === 'join' && (
@@ -117,6 +172,7 @@ export default function RegisterScreen() {
               <GoogleSignIn
                 createAccount
                 joinCode={mode === 'join' ? joinCode.trim() : undefined}
+                dateOfBirth={dateOfBirth ?? undefined}
                 disabled={submitting}
                 // They may turn out to have a finished account already, so let "/" decide where to go.
                 onDone={({ incomplete }) => router.replace((incomplete ? '/(auth)/complete-profile' : '/') as any)}
@@ -146,6 +202,8 @@ const styles = StyleSheet.create({
   codeChip: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: colors.primaryTint, borderRadius: radius.input, paddingHorizontal: spacing.lg, minHeight: 48, marginBottom: spacing.lg },
   codeChipText: { ...typography.label, color: colors.primaryInk, letterSpacing: 1 },
   codeChipEdit: { ...typography.caption, color: colors.primary },
+  helpCard: { gap: spacing.md, marginTop: spacing.lg },
+  next: { marginTop: spacing.lg },
   helper: { ...typography.caption, color: colors.subink, marginTop: -spacing.sm, marginBottom: spacing.sm },
   error: { ...typography.caption, color: colors.error, marginBottom: spacing.md },
   login: { minHeight: 56, justifyContent: 'center', marginTop: spacing.lg },

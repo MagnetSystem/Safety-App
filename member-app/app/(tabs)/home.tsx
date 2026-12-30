@@ -9,6 +9,7 @@ import { MascotPicture, MascotHero } from '../../src/components/Scenery';
 import { StatTile } from '../../src/components/admin-kit';
 import { colors, typography, glassSurface, radius, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
+import { waitsForParent } from '../../src/lib/age';
 import { getReports } from '../../src/services/incidentsService';
 import { getMyProfile } from '../../src/services/membersService';
 import { getMyContacts } from '../../src/services/trustedContactsService';
@@ -85,7 +86,7 @@ export default function HomeScreen() {
       <Text style={styles.sectionTitle}>How can we help?</Text>
       <View style={{ gap: 12 }}>
         {inOrganization ? (
-          <PictureCard tone="lavender" mood="calm" title="Report an issue" body="Share with your organization" onPress={() => router.push('/report/new')} />
+          <PictureCard tone="lavender" mood="calm" title="Report an issue" body={waitsForParent(profile) ? "Waiting for your parent's permission" : 'Share with your organization'} onPress={() => router.push('/report/new')} />
         ) : (
           <PictureCard tone="lavender" mood="calm" title="Join your organization" body="So you can send and track reports" onPress={() => router.push({ pathname: '/(tabs)/profile', params: { section: 'org' } })} />
         )}

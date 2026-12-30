@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Animated, BackHandler, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, useSegments } from 'expo-router';
-import { Building2, Check, HeartHandshake, Server, ShieldCheck } from 'lucide-react-native';
+import { Building2, Check, HeartHandshake, Scale, Server } from 'lucide-react-native';
 import { PRIVACY_URL, TERMS_URL } from '../constants/legal';
 import { colors, fonts, glassSurface, radius, spacing, typography } from '../constants/theme';
 import { agreeToPolicy, sendConsent, usePolicyAgreed } from '../lib/consent';
@@ -20,7 +20,7 @@ const SHARED = [
   { icon: Building2, tint: colors.primaryTint, ink: colors.primaryInk, title: 'Your safety team', body: "In an organization, they see your reports, SOS alerts with your location, profile and medical details." },
   { icon: HeartHandshake, tint: colors.warningTint, ink: colors.warning, title: 'People you choose', body: 'In an SOS, your trusted contacts see your name, phone number and live location.' },
   { icon: Server, tint: colors.neutralTint, ink: colors.neutralInk, title: 'Companies that run Sayaa for us', body: 'Hosting, file storage, email and notifications. They get only what they need. Some may be outside India.' },
-  { icon: ShieldCheck, tint: colors.successTint, ink: colors.success, title: 'Nobody else', body: 'We never sell your data or share it with advertisers.' },
+  { icon: Scale, tint: colors.successTint, ink: colors.success, title: 'If the law requires it', body: 'We may share data with the police, a court or another authority.' },
 ];
 
 const open = (url: string) => () => { Linking.openURL(url).catch(() => {}); };
@@ -70,7 +70,7 @@ function ConsentPage({ canSendSos, onAgree }: { canSendSos: boolean; onAgree: ()
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <Image source={LOGO} cachePolicy="memory" style={styles.logo} contentFit="contain" accessible={false} />
         <Text accessibilityRole="header" style={styles.title}>Your privacy matters</Text>
-        <Text style={styles.lead}>To keep you safe, Sayaa shares some of your data. Here is who sees it.</Text>
+        <Text style={styles.lead}>To keep you safe, we may share your data. Here is who sees it.</Text>
 
         <View style={styles.card}>
           {SHARED.map(({ icon: Icon, tint, ink, title, body }) => (

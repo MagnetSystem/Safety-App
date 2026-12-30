@@ -4,8 +4,10 @@ import { useLocalSearchParams, useFocusEffect } from 'expo-router';
 import { Phone } from 'lucide-react-native';
 import { Screen } from '../../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, LoadingCards, EmptyState } from '../../../src/components/ui-kit';
+import { ParentPermissionCard } from '../../../src/components/ParentPermissionCard';
 import { Button, InfoRow, adminStyles } from '../../../src/components/admin-kit';
 import { colors, spacing } from '../../../src/constants/theme';
+import { formatDayFirstDate } from '../../../src/lib/profileFields';
 import { getOrgMember, type OrgMember } from '../../../src/services/adminService';
 
 export default function MemberDetail() {
@@ -30,11 +32,13 @@ export default function MemberDetail() {
         ) : (
           <>
             {member.mobile && <Button label={`Call ${member.mobile}`} icon={<Phone size={18} color="#FFFFFF" />} onPress={() => Linking.openURL(`tel:${member.mobile}`)} />}
+            <ParentPermissionCard member={member} onChange={setMember} />
             <Glass>
               <Text style={[adminStyles.cardTitle, { marginBottom: spacing.sm }]}>Details</Text>
               <InfoRow label="ID number" value={member.memberNumber} />
               <InfoRow label="Department" value={member.department} />
               <InfoRow label="Mobile" value={member.mobile} />
+              <InfoRow label="Date of birth" value={member.dateOfBirth ? formatDayFirstDate(member.dateOfBirth) : 'Not given yet'} />
               <InfoRow label="Joined" value={member.user?.createdAt ? new Date(member.user.createdAt).toLocaleDateString() : null} />
               <InfoRow label="Account" value={member.user?.isActive === false ? 'Deactivated' : 'Active'} />
             </Glass>

@@ -4,7 +4,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { ChevronRight, UserPlus, Share2, KeyRound, Power } from 'lucide-react-native';
 import { Screen } from '../../src/components/PhoneFrame';
 import { Glass, ScreenHeader, LoadingCards, EmptyState, GlassInput } from '../../src/components/ui-kit';
-import { Button, Segmented, adminStyles } from '../../src/components/admin-kit';
+import { Button, Chips, Segmented, adminStyles } from '../../src/components/admin-kit';
 import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { isOwner } from '../../src/lib/roles';
@@ -44,6 +44,7 @@ function MembersList({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   const router = useRouter();
   const [search, setSearch] = useState('');
   const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<'ALL' | 'NEEDED'>('ALL');
   const [items, setItems] = useState<OrgMember[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -57,12 +58,12 @@ function MembersList({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
     const current = ++request.current;
     if (refresh) setRefreshing(true);
     try {
-      const data = await getOrgMembers({ pageSize: 50, search: query || undefined });
+      const data = await getOrgMembers({ pageSize: 50, search: query || undefined, parentPermission: filter === 'NEEDED' ? 'NEEDED' : undefined });
       if (current !== request.current) return;
       setItems(data.items); setTotal(data.total); setError(false);
     } catch { if (current === request.current) setError(true); }
     finally { if (current === request.current) { setLoading(false); setRefreshing(false); } }
-  }, [query]);
+  }, [query, filter]);
 
   useFocusEffect(useCallback(() => { void load(); }, [load]));
 
@@ -76,18 +77,22 @@ function MembersList({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
       ItemSeparatorComponent={() => <View style={{ height: spacing.sm }} />}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />}
       ListHeaderComponent={<>
-        <Header tab={tab} setTab={setTab} subtitle={loading ? 'People protected by your organization' : `${total} ${total === 1 ? 'member' : 'members'} joined`} />
+        <Header tab={tab} setTab={setTab} subtitle={loading ? 'People protected by your organization' : filter === 'NEEDED' ? `${total} waiting for permission` : `${total} ${total === 1 ? 'member' : 'members'} joined`} />
         <GlassInput label="Search members" placeholder="Name, ID or phone" value={search} onChangeText={setSearch} autoCapitalize="none" />
+        <View style={{ marginBottom: spacing.lg }}>
+          <Chips options={[{ label: 'Everyone', value: 'ALL' }, { label: "Needs parent's permission", value: 'NEEDED' }]} value={filter} onChange={setFilter} />
+        </View>
       </>}
       ListEmptyComponent={loading ? <LoadingCards /> : error
         ? <EmptyState title="Members could not load" message="Check your connection and try again." onRetry={() => void load(true)} />
-        : <EmptyState title={query ? 'No one matches' : 'No members yet'} message={query ? 'Try a different name or number.' : 'Share your join code from Home. Members appear here as soon as they sign up.'} />}
+        : <EmptyState title={query ? 'No one matches' : filter === 'NEEDED' ? 'Nobody is waiting' : 'No members yet'} message={query ? 'Try a different name or number.' : filter === 'NEEDED' ? 'Members under 18 appear here until you confirm a parent\'s permission.' : 'Share your join code from Home. Members appear here as soon as they sign up.'} />}
       renderItem={({ item }) => (
         <Pressable accessibilityRole="button" onPress={() => router.push(`/admin/member/${item.id}` as any)} style={({ pressed }) => [styles.card, styles.row, pressed && { opacity: 0.75 }]}>
           <View style={styles.avatar}><Text style={styles.avatarText}>{item.name.slice(0, 1).toUpperCase()}</Text></View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
             <Text style={adminStyles.caption} numberOfLines={1}>{[item.memberNumber, item.department, item.user?.email].filter(Boolean).join(' · ')}</Text>
+            {item.parentPermission === 'NEEDED' && <Text style={styles.waiting}>Needs parent&apos;s permission</Text>}
           </View>
           <ChevronRight size={18} color={colors.mutedink} />
         </Pressable>
@@ -283,6 +288,7 @@ const styles = StyleSheet.create({
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryTint, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontFamily: fonts.semibold, fontSize: 16, color: colors.primaryInk },
   name: { ...typography.label, fontSize: 16, color: colors.ink },
+  waiting: { ...typography.caption, fontFamily: fonts.medium, color: colors.warning },
   creds: { backgroundColor: colors.neutralTint, borderRadius: radius.md, padding: spacing.md },
   credValue: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
 });

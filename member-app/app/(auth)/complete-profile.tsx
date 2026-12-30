@@ -8,7 +8,8 @@ import { LegalNote } from '../../src/components/LegalNote';
 import { Screen } from '../../src/components/PhoneFrame';
 import { colors, spacing, typography, fonts } from '../../src/constants/theme';
 import { getMyProfile, updateMyProfile } from '../../src/services/membersService';
-import { dayFirstDateToIso, valuesFromProfile, buildProfilePatch, resolveMemberFields, FALLBACK_PROFILE_FIELDS } from '../../src/lib/profileFields';
+import { dayFirstDateToIso, valuesFromProfile, buildProfilePatch, resolveMemberFields, withoutMedical, FALLBACK_PROFILE_FIELDS } from '../../src/lib/profileFields';
+import { isMinor } from '../../src/lib/age';
 import { useAuth } from '../../src/store/AuthContext';
 import { playWelcome } from '../../src/lib/welcome';
 import { Building2 } from 'lucide-react-native';
@@ -18,7 +19,8 @@ import type { ProfileFieldDef } from '../../src/types';
 export default function CompleteProfileScreen() {
   const router = useRouter();
   const { refreshProfileStatus, logout } = useAuth();
-  const [fields, setFields] = useState<ProfileFieldDef[]>(FALLBACK_PROFILE_FIELDS);
+  const [allFields, setFields] = useState<ProfileFieldDef[]>(FALLBACK_PROFILE_FIELDS);
+  const [parentAgreed, setParentAgreed] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
   const [orgName, setOrgName] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,6 +34,7 @@ export default function CompleteProfileScreen() {
         const usable = resolveMemberFields(p);
         setFields(usable);
         setOrgName(p.organization?.name ?? null);
+        setParentAgreed(p.parentPermission === 'GIVEN');
         setValues(valuesFromProfile(usable, p as unknown as Record<string, unknown>));
       })
       // Without the profile we don't know which fields this organization needs, so don't guess.
@@ -49,6 +52,9 @@ export default function CompleteProfileScreen() {
 
   const setValue = (key: string, value: string) => setValues((prev) => ({ ...prev, [key]: value }));
 
+  const birthDate = dayFirstDateToIso(values.dateOfBirth ?? '');
+  const waiting = !!birthDate && isMinor(birthDate) && !parentAgreed;
+  const fields = useMemo(() => withoutMedical(allFields, waiting), [allFields, waiting]);
   const missingRequired = fields.filter((f) => f.required && !(values[f.key] ?? '').toString().trim()).length;
   const canSubmit = useMemo(() => {
     return fields.every((f) => {
@@ -128,6 +134,13 @@ export default function CompleteProfileScreen() {
             </View>
           ))}
 
+          {waiting && (
+            <Text style={styles.remaining}>
+              {orgName
+                ? `Because you are under 18, ${orgName} will confirm your parent's permission. SOS works right away. Reports open after that.`
+                : "Because you are under 18, join your school, college or organization from Profile. SOS works right away."}
+            </Text>
+          )}
           {error && <Text style={styles.error}>{error}</Text>}
           {missingRequired > 0 && <Text style={styles.remaining}>{missingRequired} required {missingRequired === 1 ? 'field' : 'fields'} left (marked *)</Text>}
 
