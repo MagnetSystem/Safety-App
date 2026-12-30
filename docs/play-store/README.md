@@ -19,7 +19,7 @@ npm run store:check
 | **Company details** | The policy pages say "Magnet Systems", as on magnetsys.com. They should carry the registered name and a named grievance officer. | Step 4 |
 | **Final addresses** | The API address is built into the app. If the test address stops working, every installed app stops working. | Step 4 |
 | **Right to use the cat picture** | Google removes apps that use art without permission. | Keep proof of the licence or purchase. |
-| **A lawyer's look at the terms and privacy policy** | They are a careful draft, not legal advice. India's data protection law (DPDP Act) has extra rules for people under 18. | |
+| **A lawyer's look at the terms and privacy policy** | They are a careful draft, not legal advice. Ask about people under 18 in particular: from 13 May 2027, India's data protection law (DPDP Act) also wants the parent's identity and age checked, which Sayaa does not do yet. | |
 
 ## 2. Push alerts (Firebase)
 
@@ -57,6 +57,8 @@ cd android
 
 Upload `member-app/android/app/build/outputs/bundle/release/app-release.aab`. For every later upload, raise `android.versionCode` in `app.json` by 1.
 
+**Put the server live first.** Sign-up in this version sends a date of birth, which an older server refuses.
+
 Start with **Testing → Internal testing**, install it from Play on a real phone, and only then send it to production.
 
 ## 6. Store listing
@@ -87,21 +89,37 @@ Text is in this folder, within Google's limits.
 | Ads | No ads |
 | App access | Some features are restricted. Add the logins from step 8. |
 | Content rating | See below |
-| Target audience | **18 and over** only. Add younger groups only after reading Google's Families policy and getting legal advice. |
+| Target audience | **13–15, 16–17 and 18 and over**. Not the groups under 13. See *People under 18* below. |
 | Data safety | See below |
 | Government apps | No |
 | Financial features | None |
 | Health apps | **Every app must complete this.** Choose *Emergency and first aid*, because the app stores optional blood group and medical notes for emergencies. It is not a medical device. |
-| Advertising ID | The app does not use it |
+| Advertising ID | The app does not use it. For children's data, Google does not allow it. |
 | News | No |
 
 **Content rating questionnaire:** category *All other app types*. No violence, sexual content, gambling or drugs. Users can communicate (**yes**): privately, between a member and their organization's safety team. Users can share their location with others (**yes**): with their safety team and trusted contacts during an SOS. No digital purchases.
+
+### People under 18
+
+Google says the 13–15 and 16–17 groups "may be considered to include children in some locales", and in India a child is anyone
+under 18. So plan for the [Families policy](https://support.google.com/googleplay/android-developer/answer/9893335) to apply.
+What the app does for it:
+
+- It asks for the full date of birth before anything else, and never says which ages are let in (a *neutral age screen*).
+- Under 13: no account. The page shows 112 and Childline 1098, and sign-up stays closed on that phone for a day.
+- 13 to 17: only with an organization's join code. SOS works straight away. Reports and medical details open after an owner or
+  administrator records a parent's permission.
+- No ads, no analytics, no advertising ID, and no location in the background.
+
+**If Google asks whether the store listing could appeal to children under 13:** answer honestly. The listing shows a cartoon
+kitten, and Google can reject an app for "youthful animation or young characters" in its pictures when children under 13 are not
+in its audience. If that happens, replace the kitten in the banner and screenshots, not the target audience.
 
 ### Data safety
 
 - Collects or shares required data types: **Yes**
 - Encrypted in transit: **Yes**
-- Account creation: **Username and password**
+- Account creation: **Username and password**, and **OAuth** (Continue with Google)
 - Delete account URL: `<policy site>/delete-account`
 - Data can be deleted on request: **Yes**
 
@@ -114,8 +132,8 @@ For each type below choose *Collected*, not *Shared*, and *not* processed epheme
 | Personal info → Email address | Required | App functionality, Account management |
 | Personal info → User IDs (member number) | Optional | App functionality, Account management |
 | Personal info → Address (home, hostel, room) | Optional | App functionality |
-| Personal info → Phone number (own and emergency contact's) | Required | App functionality |
-| Personal info → Other info (emergency contact's name, department, course, job title) | Required | App functionality |
+| Personal info → Phone number (own, emergency contact's, and a parent's for under 18s) | Required | App functionality |
+| Personal info → Other info (date of birth, emergency contact's name, department, course, job title; for under 18s, the parent's name) | Required | App functionality |
 | Health and fitness → Health info | Optional | App functionality |
 | Messages → Other in-app messages | Optional | App functionality |
 | Photos and videos → Photos, Videos | Optional | App functionality |
@@ -133,7 +151,7 @@ The app asks only for location while in use, and notifications. It has no backgr
 
 ## 8. Logins for Google's reviewers
 
-Reviewers reject apps they cannot get into. On the **live** server, create an organization named `Play Review Demo` with one administrator and one member. Use made-up details, and strong passwords used nowhere else. Do not put them in git. Then paste this in *App access* and fill in the logins:
+Reviewers reject apps they cannot get into. On the **live** server, create an organization named `Play Review Demo` with one administrator and one member. Use made-up details, a date of birth over 18 for the member, and strong passwords used nowhere else. Do not put them in git. Then paste this in *App access* and fill in the logins:
 
 > Member login: [email] / [password]
 > Safety team login: [email] / [password]
@@ -142,7 +160,8 @@ Reviewers reject apps they cannot get into. On the **live** server, create an or
 > 2. On Home, slide the red bar to the right to send a test SOS. It only reaches this demo organization. No emergency service is contacted.
 > 3. Press "Report an issue" to file a report. Follow it, and message the safety team, in My reports.
 > 4. Sign in as the safety team to see the SOS and the report, and to reply.
-> 5. Delete account: Profile → Privacy & data → Delete my account.
+> 5. New accounts ask for a date of birth. People aged 13 to 17 need an organization's join code and a parent's permission, which the safety team confirms under Members. SOS is never held back.
+> 6. Delete account: Profile → Privacy & data → Delete my account.
 
 ## 9. After launch
 
@@ -152,10 +171,11 @@ Reviewers reject apps they cannot get into. On the **live** server, create an or
 
 ## Where the rules come from
 
-Checked on 24 December 2026. Google changes these, so check again before submitting.
+Checked on 24 December 2026, and the rules on age on 30 December 2026. Google changes these, so check again before submitting.
 
 - [Account types](https://support.google.com/googleplay/android-developer/answer/13634885) and [testing for new personal accounts](https://support.google.com/googleplay/android-developer/answer/14151465)
 - [Target Android version](https://support.google.com/googleplay/android-developer/answer/11926878): Android 16 (API 36). Sayaa already targets it.
+- [Target audience](https://support.google.com/googleplay/android-developer/answer/9867159) and the [Families policy](https://support.google.com/googleplay/android-developer/answer/9893335)
 - [App content forms](https://support.google.com/googleplay/android-developer/answer/9859455) and [Health apps form](https://support.google.com/googleplay/android-developer/answer/14738291)
 - [Account deletion](https://support.google.com/googleplay/android-developer/answer/13327111) and [user-generated content](https://support.google.com/googleplay/android-developer/answer/9876937)
 - [Graphics](https://support.google.com/googleplay/android-developer/answer/9866151)
