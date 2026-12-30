@@ -78,14 +78,15 @@ export default function ProtectingScreen() {
         ))}
 
         <Glass style={{ gap: spacing.xs }}>
-          <Text style={[adminStyles.cardTitle, { marginBottom: spacing.sm }]}>Got a code?</Text>
+          <Text style={adminStyles.cardTitle}>Got a code?</Text>
+          <Text style={[adminStyles.caption, { marginBottom: spacing.sm }]}>To protect someone, ask them to open Profile → Trusted contacts and send you their code.</Text>
           <GlassInput label="Invite code" placeholder="8 letters and numbers" value={code} onChangeText={(t) => setCode(t.toUpperCase())} autoCapitalize="characters" autoCorrect={false} />
           {message && <Text style={[message.ok ? styles.ok : adminStyles.error, { marginBottom: spacing.sm }]}>{message.text}</Text>}
           <Button label="Become their trusted contact" onPress={join} loading={joining} disabled={code.replace(/\W/g, '').length < 6} />
         </Glass>
 
         {loading ? <LoadingCards /> : people.length === 0 ? !loadError && (
-          <EmptyState title="Nobody yet" message="When someone sends you their Sayaa invite code, enter it above." />
+          <EmptyState title="Nobody yet" message="People you protect will show here after you enter their code." />
         ) : (
           <View style={{ gap: spacing.sm }}>
             {people.map((p) => (
