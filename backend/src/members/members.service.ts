@@ -306,13 +306,19 @@ export class MembersService {
     const member = await this.prisma.member.findUnique({ where: { userId } });
     if (!member) throw new NotFoundException('Member profile not found');
 
-    const { email } = await this.prisma.$transaction(async (tx) => {
-      await tx.incident.updateMany({
-        where: { memberId: member.id },
-        data: { memberId: null },
-      });
-      return tx.user.delete({ where: { id: userId }, select: { email: true } });
-    });
+    // Row-level security refuses to save an incident that no longer belongs to the caller, so this runs
+    // without it. Every query below is limited to this member.
+    const { email } = await this.prisma.bypassRls(() =>
+      this.prisma.$transaction(async (tx) => {
+        // An SOS sent without an organization has nobody left to keep it for.
+        await tx.incident.deleteMany({ where: { memberId: member.id, organizationId: null } });
+        await tx.incident.updateMany({
+          where: { memberId: member.id },
+          data: { memberId: null },
+        });
+        return tx.user.delete({ where: { id: userId }, select: { email: true } });
+      }),
+    );
     this.emails.accountDeleted(email);
 
     return { success: true };
