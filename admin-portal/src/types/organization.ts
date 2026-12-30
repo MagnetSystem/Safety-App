@@ -30,6 +30,13 @@ export interface Member {
   isHosteler: boolean | null;
   mobile: string | null;
   dateOfBirth?: string | null;
+  /** Worked out by the server from the date of birth. */
+  parentPermission?: 'AGE_UNKNOWN' | 'NOT_NEEDED' | 'NEEDED' | 'GIVEN';
+  guardianName?: string | null;
+  guardianPhone?: string | null;
+  parentPermissionAt?: string | null;
+  parentPermissionMethod?: string | null;
+  parentPermissionByName?: string | null;
   gender?: string | null;
   bloodGroup: string | null;
   medicalConditions?: string | null;
@@ -54,6 +61,8 @@ export interface Member {
   college?: { id: string; name: string; code: string };
   user?: { id: string; email: string; isActive: boolean; createdAt: string };
 }
+
+export type PermissionMethod = 'SIGNED_FORM' | 'IN_PERSON' | 'PHONE' | 'EMAIL_OR_MESSAGE';
 
 export interface Organization {
   id: string;
