@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, SectionList, RefreshControl, Linking } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Phone, MessageSquareText, Navigation, Siren, FileText } from 'lucide-react-native';
+import { ArrowLeft, Phone, MessageSquareText, Navigation, Siren, FileText, UserRound } from 'lucide-react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { EmptyState, LoadingCards } from '../src/components/ui-kit';
 import { Mascot } from '../src/components/Mascot';
@@ -157,7 +157,8 @@ export default function NotificationsScreen() {
           <View style={[styles.avatar, emergency && { backgroundColor: colors.errorTint }]}>
             {operator && reporter
               ? <Text style={[styles.avatarText, emergency && { color: colors.error }]}>{initials(reporter)}</Text>
-              : emergency ? <Siren size={22} color={colors.error} /> : <Mascot size={38} still />}
+              : emergency ? <Siren size={22} color={colors.error} />
+                : !operator || REPLY_TYPES.has(n.type) ? <UserRound size={24} color={colors.primaryInk} /> : <Mascot size={38} still />}
           </View>
           <View style={styles.who}>
             <Text style={styles.name} numberOfLines={2}>{name}</Text>
