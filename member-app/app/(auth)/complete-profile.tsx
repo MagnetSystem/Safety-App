@@ -138,7 +138,7 @@ export default function CompleteProfileScreen() {
             <Text style={styles.remaining}>
               {orgName
                 ? `Because you are under 18, ${orgName} will confirm your parent's permission. SOS works right away. Reports open after that.`
-                : "Because you are under 18, join your school, college or organization from Profile. SOS works right away."}
+                : "SOS and trusted contacts work right away. To send reports too, join your school, college or organization from Profile."}
             </Text>
           )}
           {error && <Text style={styles.error}>{error}</Text>}

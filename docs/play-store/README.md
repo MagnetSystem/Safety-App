@@ -107,8 +107,10 @@ What the app does for it:
 
 - It asks for the full date of birth before anything else, and never says which ages are let in (a *neutral age screen*).
 - Under 13: no account. The page shows 112 and Childline 1098, and sign-up stays closed on that phone for a day.
-- 13 to 17: only with an organization's join code. SOS works straight away. Reports and medical details open after an owner or
-  administrator records a parent's permission.
+- 13 to 17: can sign up alone. SOS, trusted contacts and helplines work straight away. Reports and medical details open after they
+  join an organization and its owner or administrator records a parent's permission.
+- Not covered: nobody confirms a parent's permission for a 13 to 17 year old who uses Sayaa alone. Ask the lawyer about this
+  before 13 May 2027, when India's rule on parental consent starts.
 - No ads, no analytics, no advertising ID, and no location in the background.
 
 **If Google asks whether the store listing could appeal to children under 13:** answer honestly. The listing shows a cartoon
@@ -160,7 +162,7 @@ Reviewers reject apps they cannot get into. On the **live** server, create an or
 > 2. On Home, slide the red bar to the right to send a test SOS. It only reaches this demo organization. No emergency service is contacted.
 > 3. Press "Report an issue" to file a report. Follow it, and message the safety team, in My reports.
 > 4. Sign in as the safety team to see the SOS and the report, and to reply.
-> 5. New accounts ask for a date of birth. People aged 13 to 17 need an organization's join code and a parent's permission, which the safety team confirms under Members. SOS is never held back.
+> 5. New accounts ask for a date of birth. People aged 13 to 17 can use SOS on their own. For reports they join an organization, whose safety team confirms a parent's permission under Members.
 > 6. Delete account: Profile → Privacy & data → Delete my account.
 
 ## 9. After launch

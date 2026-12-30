@@ -11,7 +11,7 @@ import { Screen } from '../../src/components/PhoneFrame';
 import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
 import { dayFirstDateToIso } from '../../src/lib/profileFields';
-import { isMinor, isSignUpPaused, isTooYoung, pauseSignUp } from '../../src/lib/age';
+import { isSignUpPaused, isTooYoung, pauseSignUp } from '../../src/lib/age';
 import { googleSignInAvailable } from '../../src/services/googleSignIn';
 
 type Mode = 'join' | 'personal';
@@ -34,7 +34,6 @@ export default function RegisterScreen() {
   const [joinCode, setJoinCode] = useState((params.code ?? '').toUpperCase());
   const [birthday, setBirthday] = useState('');
   const [paused, setPaused] = useState(false);
-  const [codeNeeded, setCodeNeeded] = useState(false);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -57,14 +56,7 @@ export default function RegisterScreen() {
     if (!dateOfBirth) return;
     setError(null);
     if (isTooYoung(dateOfBirth)) { setPaused(true); void pauseSignUp(); return; }
-    if (mode === 'personal' && isMinor(dateOfBirth)) { setCodeNeeded(true); return; }
     setStepIndex(stepIndex + 1);
-  };
-
-  const enterCode = () => {
-    setCodeNeeded(false);
-    setStepIndex(0);
-    router.setParams({ mode: 'join' });
   };
 
   const submit = async () => {
@@ -145,13 +137,8 @@ export default function RegisterScreen() {
 
           {step === 'birthday' && (
             <View style={styles.form}>
-              <ProfileFieldInput field={BIRTH_DATE} value={birthday} onChange={(value) => { setBirthday(value); setCodeNeeded(false); setError(null); }} />
-              {codeNeeded ? (
-                <Glass style={styles.helpCard}>
-                  <Text style={styles.hintText}>To create your account, you need a join code from your school, college or organization. Ask a teacher or your safety team for it.</Text>
-                  <Button label="Enter a join code" onPress={enterCode} />
-                </Glass>
-              ) : <Button label="Continue" onPress={checkBirthday} disabled={!dateOfBirth} style={styles.next} />}
+              <ProfileFieldInput field={BIRTH_DATE} value={birthday} onChange={(value) => { setBirthday(value); setError(null); }} />
+              <Button label="Continue" onPress={checkBirthday} disabled={!dateOfBirth} style={styles.next} />
             </View>
           )}
 

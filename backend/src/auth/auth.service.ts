@@ -58,7 +58,7 @@ export class AuthService {
   ) {}
 
   async registerMember(dto: RegisterMemberDto) {
-    const dateOfBirth = this.birthDateForSignUp(dto.dateOfBirth, dto.joinCode);
+    const dateOfBirth = this.birthDateForSignUp(dto.dateOfBirth);
     const { session, organization, memberId } = await this.prisma.bypassRls(async () => {
       const organization = await this.organizationForJoinCode(dto.joinCode);
 
@@ -90,17 +90,10 @@ export class AuthService {
     return session;
   }
 
-  /** Under 18s join through an organization, because that is who can confirm a parent's permission. */
-  private birthDateForSignUp(value: string | undefined, joinCode: string | undefined): Date {
+  private birthDateForSignUp(value: string | undefined): Date {
     if (!value) throw new BadRequestException('Please update Sayaa to create an account.');
     const dateOfBirth = parseBirthDate(value);
     requireMinimumAge(dateOfBirth);
-    if (!joinCode && isUnder(ADULT_AGE, dateOfBirth)) {
-      throw new BadRequestException({
-        code: 'ORGANIZATION_NEEDED',
-        message: 'To create an account, you need a join code from your school, college or organization.',
-      });
-    }
     return dateOfBirth;
   }
 
@@ -283,7 +276,7 @@ export class AuthService {
         message: `There is no Sayaa account for ${profile.email} yet.`,
       });
     }
-    return this.registerWithGoogle(profile, this.birthDateForSignUp(dto.dateOfBirth, dto.joinCode), dto.joinCode);
+    return this.registerWithGoogle(profile, this.birthDateForSignUp(dto.dateOfBirth), dto.joinCode);
   }
 
   private async registerWithGoogle(profile: GoogleProfile, dateOfBirth: Date, joinCode?: string) {
