@@ -19,7 +19,7 @@ const URGENT = ['sos', 'report', 'guardian', 'protecting', 'help'];
 const SHARED = [
   { icon: Building2, tint: colors.primaryTint, ink: colors.primaryInk, title: 'Your safety team', body: "In an organization, they see your reports, SOS alerts with your location, profile and medical details." },
   { icon: HeartHandshake, tint: colors.warningTint, ink: colors.warning, title: 'People you choose', body: 'In an SOS, your trusted contacts see your name, phone number and live location.' },
-  { icon: Server, tint: colors.neutralTint, ink: colors.neutralInk, title: 'Companies that run Sayaa for us', body: 'Hosting, file storage, email and notifications. They get only what they need. Some may be outside India.' },
+  { icon: Server, tint: colors.neutralTint, ink: colors.neutralInk, title: 'Third-party companies', body: 'We may share data with them if required, such as for hosting, email and notifications. Some may be outside India.' },
   { icon: Scale, tint: colors.successTint, ink: colors.success, title: 'If the law requires it', body: 'We may share data with the police, a court or another authority.' },
 ];
 
@@ -96,9 +96,12 @@ function ConsentPage({ canSendSos, onAgree }: { canSendSos: boolean; onAgree: ()
           <Text style={styles.agreeText}>I have read and agree to the privacy policy and terms of use, including how my data is shared.</Text>
         </Pressable>
         <Button label="Agree and continue" onPress={onAgree} disabled={!ticked} />
-        <Pressable accessibilityRole="button" onPress={canSendSos ? () => router.push('/sos' as any) : open('tel:112')} style={styles.linkBox}>
-          <Text style={styles.urgent}>{canSendSos ? 'Emergency? Open SOS' : 'Emergency? Call 112'}</Text>
-        </Pressable>
+        {/* Only for signed-in members who are asked to agree again: this page must not stand between them and SOS. */}
+        {canSendSos && (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/sos' as any)} style={styles.linkBox}>
+            <Text style={styles.urgent}>Emergency? Open SOS</Text>
+          </Pressable>
+        )}
       </View>
     </Screen>
   );
@@ -119,7 +122,7 @@ const styles = StyleSheet.create({
   links: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: spacing.xl },
   linkBox: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   link: { ...typography.label, color: colors.primary, textDecorationLine: 'underline' },
-  foot: { gap: 6 },
+  foot: { gap: 6, paddingBottom: spacing.lg },
   agree: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56 },
   box: { width: 28, height: 28, borderRadius: 9, borderWidth: 2, borderColor: colors.mutedink, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   boxTicked: { backgroundColor: colors.primary, borderColor: colors.primary },
