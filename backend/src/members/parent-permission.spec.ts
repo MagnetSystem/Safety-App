@@ -117,15 +117,23 @@ describe('signing up', () => {
     await expect(auth.registerMember(details)).rejects.toThrow(/update Sayaa/);
   });
 
-  it('needs a join code between 13 and 17, but not from 18', async () => {
-    const { auth, prisma } = setup();
+  it('lets anyone from 13 sign up on their own, without a join code', async () => {
+    for (const age of [13, 15, 18]) {
+      const { auth, alerts } = setup();
+      await expect(
+        auth.registerMember({ ...details, dateOfBirth: iso(age) }),
+      ).resolves.toMatchObject({ user: { id: 'u1' } });
+      await settle();
+      expect(askedManagers(alerts)).toBe(0);
+    }
+  });
+
+  it('asks the managers once someone under 18 joins an organization later', async () => {
+    const { members, alerts } = setup({ organizationId: null });
     await expect(
-      auth.registerMember({ ...details, dateOfBirth: iso(15) }),
-    ).rejects.toMatchObject({ response: { code: 'ORGANIZATION_NEEDED' } });
-    expect(prisma.user.create).not.toHaveBeenCalled();
-    await expect(
-      auth.registerMember({ ...details, dateOfBirth: iso(18) }),
-    ).resolves.toMatchObject({ user: { id: 'u1' } });
+      members.joinOrganization('u1', 'CODE1'),
+    ).resolves.toMatchObject({ parentPermission: 'NEEDED' });
+    expect(askedManagers(alerts)).toBe(1);
   });
 
   it('asks the managers for permission only when the new member is under 18', async () => {
@@ -165,6 +173,13 @@ describe('while waiting for a parent', () => {
         response: { code: 'PARENT_PERMISSION_NEEDED' },
       });
     expect(prisma.incident.create).not.toHaveBeenCalled();
+  });
+
+  it('lets someone under 18 without an organization send an SOS', async () => {
+    const { incidents } = setup({ organizationId: null });
+    await expect(
+      incidents.create(user, report('EMERGENCY')),
+    ).resolves.toMatchObject({ id: 'i1' });
   });
 
   it('does not hold back older accounts whose age is not known yet', async () => {
