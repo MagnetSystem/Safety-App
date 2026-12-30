@@ -28,6 +28,9 @@ import type { JwtPayload } from './types/jwt-payload.interface';
 import { generateJoinCode, slugCodeFromName } from '../common/codes';
 import { OrganizationTypesService } from '../organization-types/organization-types.service';
 import { RedisService } from '../redis/redis.service';
+import { ADULT_AGE, isUnder, parseBirthDate, requireMinimumAge } from '../common/age';
+import { NotificationsService } from '../notifications/notifications.service';
+import { askForParentPermission } from '../members/parent-permission';
 
 const BCRYPT_ROUNDS = 10;
 /** Wrong passwords allowed per account before login is paused for that account. */
@@ -51,10 +54,12 @@ export class AuthService {
     private readonly orgTypes: OrganizationTypesService,
     private readonly redis: RedisService,
     private readonly google: GoogleTokenService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async registerMember(dto: RegisterMemberDto) {
-    const { session, organization } = await this.prisma.bypassRls(async () => {
+    const dateOfBirth = this.birthDateForSignUp(dto.dateOfBirth, dto.joinCode);
+    const { session, organization, memberId } = await this.prisma.bypassRls(async () => {
       const organization = await this.organizationForJoinCode(dto.joinCode);
 
       const existing = await this.prisma.user.findUnique({ where: { email: dto.email } });
@@ -71,15 +76,39 @@ export class AuthService {
               name: dto.name,
               organizationId: organization?.id,
               mobile: dto.mobile,
+              dateOfBirth,
             },
           },
         },
+        include: { member: { select: { id: true } } },
       });
 
-      return { organization, session: await this.issueTokens(user.id, user.email, user.role, organization?.id ?? null) };
+      return { organization, memberId: user.member?.id, session: await this.issueTokens(user.id, user.email, user.role, organization?.id ?? null) };
     });
     this.emails.welcomeMember(dto.email, dto.name, organization?.name ?? null);
+    this.askIfUnderAge(dateOfBirth, memberId, dto.name, organization?.id);
     return session;
+  }
+
+  /** Under 18s join through an organization, because that is who can confirm a parent's permission. */
+  private birthDateForSignUp(value: string | undefined, joinCode: string | undefined): Date {
+    if (!value) throw new BadRequestException('Please update Sayaa to create an account.');
+    const dateOfBirth = parseBirthDate(value);
+    requireMinimumAge(dateOfBirth);
+    if (!joinCode && isUnder(ADULT_AGE, dateOfBirth)) {
+      throw new BadRequestException({
+        code: 'ORGANIZATION_NEEDED',
+        message: 'To create an account, you need a join code from your school, college or organization.',
+      });
+    }
+    return dateOfBirth;
+  }
+
+  private askIfUnderAge(dateOfBirth: Date, memberId?: string, name = '', organizationId?: string) {
+    if (!memberId || !organizationId || !isUnder(ADULT_AGE, dateOfBirth)) return;
+    // The account exists either way, so a failed alert must not fail the sign-up.
+    this.prisma.afterCommit(() =>
+      askForParentPermission(this.prisma, this.notifications, { id: memberId, name, organizationId }));
   }
 
   async registerOrganization(dto: RegisterOrganizationDto) {
@@ -254,13 +283,13 @@ export class AuthService {
         message: `There is no Sayaa account for ${profile.email} yet.`,
       });
     }
-    return this.registerWithGoogle(profile, dto.joinCode);
+    return this.registerWithGoogle(profile, this.birthDateForSignUp(dto.dateOfBirth, dto.joinCode), dto.joinCode);
   }
 
-  private async registerWithGoogle(profile: GoogleProfile, joinCode?: string) {
+  private async registerWithGoogle(profile: GoogleProfile, dateOfBirth: Date, joinCode?: string) {
     // Nobody knows this password. "Forgot password" can set a real one later.
     const passwordHash = await bcrypt.hash(randomBytes(32).toString('hex'), BCRYPT_ROUNDS);
-    const { session, organization } = await this.prisma.bypassRls(async () => {
+    const { session, organization, memberId } = await this.prisma.bypassRls(async () => {
       const organization = await this.organizationForJoinCode(joinCode);
       const user = await this.prisma.user.create({
         data: {
@@ -268,12 +297,14 @@ export class AuthService {
           googleId: profile.googleId,
           passwordHash,
           role: UserRole.MEMBER,
-          member: { create: { name: profile.name, organizationId: organization?.id } },
+          member: { create: { name: profile.name, organizationId: organization?.id, dateOfBirth } },
         },
+        include: { member: { select: { id: true } } },
       });
-      return { organization, session: await this.issueTokens(user.id, user.email, user.role, organization?.id ?? null) };
+      return { organization, memberId: user.member?.id, session: await this.issueTokens(user.id, user.email, user.role, organization?.id ?? null) };
     });
     this.emails.welcomeMember(profile.email, profile.name, organization?.name ?? null);
+    this.askIfUnderAge(dateOfBirth, memberId, profile.name, organization?.id);
     return session;
   }
 

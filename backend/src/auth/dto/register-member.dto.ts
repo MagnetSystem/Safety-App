@@ -1,4 +1,4 @@
-import { IsEmail, IsOptional, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsOptional, IsString, Matches, MinLength } from 'class-validator';
 
 export class RegisterMemberDto {
   @IsEmail()
@@ -21,4 +21,8 @@ export class RegisterMemberDto {
   @IsString()
   mobile?: string;
 
+  /** Needed to sign up. Optional here only so that older apps get a clear message. */
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  dateOfBirth?: string;
 }

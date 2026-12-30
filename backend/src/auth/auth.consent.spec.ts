@@ -5,7 +5,7 @@ describe('AuthService.recordConsent', () => {
     const updateMany = jest.fn().mockResolvedValue({ count: 1 });
     const service = new AuthService(
       { user: { updateMany } } as never,
-      ...([] as never[] as [never, never, never, never, never, never]),
+      ...([] as never[] as [never, never, never, never, never, never, never]),
     );
     await expect(service.recordConsent('u1', '2026-12-29')).resolves.toEqual({
       success: true,

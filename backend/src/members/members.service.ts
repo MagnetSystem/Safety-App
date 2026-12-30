@@ -9,8 +9,15 @@ import { EmailsService } from '../mail/emails.service';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { Paginated } from '../common/dto/pagination.dto';
 import { isOrgOperator } from '../common/org-roles';
+import { ADULT_AGE, MIN_AGE, birthDateLimit, isUnder, parentPermission, parseBirthDate, requireMinimumAge } from '../common/age';
+import { NotificationsService } from '../notifications/notifications.service';
+import { GiveParentPermissionDto } from './dto/parent-permission.dto';
+import { askForParentPermission } from './parent-permission';
 
 const BCRYPT_ROUNDS = 10;
+
+/** Health details of someone under 18 are kept only once a parent has agreed. */
+const HEALTH_FIELDS = ['bloodGroup', 'medicalConditions', 'allergies', 'disability'] as const;
 
 const PROFILE_INCLUDE = {
   user: { select: { id: true, email: true, isActive: true, createdAt: true } },
@@ -41,6 +48,7 @@ export class MembersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emails: EmailsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   async findAll(requester: AuthenticatedUser, query: QueryMembersDto): Promise<Paginated<unknown>> {
@@ -52,6 +60,11 @@ export class MembersService {
       where.organizationId = requester.organizationId!;
     } else if (query.collegeId) {
       where.organizationId = query.collegeId;
+    }
+
+    if (query.parentPermission === 'NEEDED') {
+      where.dateOfBirth = { gt: birthDateLimit(ADULT_AGE) };
+      where.parentPermissionAt = null;
     }
 
     if (query.search) {
@@ -82,6 +95,7 @@ export class MembersService {
         studentNumber: item.memberNumber,
         collegeId: item.organizationId,
         college: item.organization,
+        parentPermission: parentPermission(item),
       })),
       total,
       page,
@@ -96,7 +110,68 @@ export class MembersService {
     if (isOrgOperator(requester.role) && member.organizationId !== requester.organizationId) {
       throw new ForbiddenException('This member belongs to a different organization');
     }
-    return member;
+    return { ...member, parentPermission: parentPermission(member) };
+  }
+
+  async giveParentPermission(requester: AuthenticatedUser, id: string, dto: GiveParentPermissionDto) {
+    const member = await this.findOneForRequester(requester, id);
+    if (member.parentPermission === 'AGE_UNKNOWN') {
+      throw new BadRequestException('This member has not given their date of birth yet.');
+    }
+    if (member.parentPermission === 'NOT_NEEDED') {
+      throw new BadRequestException('This member is 18 or older, so no permission is needed.');
+    }
+    const staff = await this.prisma.orgStaff.findUnique({ where: { userId: requester.id }, select: { name: true } });
+    await this.prisma.member.update({
+      where: { id },
+      data: {
+        guardianName: dto.parentName.trim(),
+        guardianPhone: dto.parentPhone?.trim() || null,
+        parentPermissionAt: new Date(),
+        parentPermissionMethod: dto.method,
+        parentPermissionById: requester.id,
+        parentPermissionByName: staff?.name ?? requester.email,
+      },
+    });
+    if (member.parentPermission === 'NEEDED') {
+      await this.notifications.create({
+        userId: member.userId,
+        type: 'GENERIC',
+        title: 'You’re all set',
+        body: 'Your organization confirmed your parent’s permission. You can now use all of Sayaa.',
+      });
+    }
+    return this.findOneForRequester(requester, id);
+  }
+
+  /** The parent changed their mind. Who gave it and when stays in the audit log. */
+  async withdrawParentPermission(requester: AuthenticatedUser, id: string) {
+    const member = await this.findOneForRequester(requester, id);
+    if (!member.parentPermissionAt) throw new BadRequestException('There is no permission to remove.');
+    await this.prisma.member.update({
+      where: { id },
+      data: {
+        parentPermissionAt: null,
+        parentPermissionMethod: null,
+        parentPermissionById: null,
+        parentPermissionByName: null,
+        // They were kept on the strength of that permission.
+        ...(member.parentPermission === 'GIVEN'
+          ? { bloodGroup: null, medicalConditions: null, allergies: null, disability: null }
+          : {}),
+      },
+    });
+    return this.findOneForRequester(requester, id);
+  }
+
+  async correctBirthDate(requester: AuthenticatedUser, id: string, value: string) {
+    await this.findOneForRequester(requester, id);
+    const dateOfBirth = parseBirthDate(value);
+    if (isUnder(MIN_AGE, dateOfBirth)) {
+      throw new BadRequestException('Sayaa is for people aged 13 and over. If this date is right, ask Sayaa support to delete the account.');
+    }
+    await this.prisma.member.update({ where: { id }, data: { dateOfBirth } });
+    return this.findOneForRequester(requester, id);
   }
 
   async findMe(userId: string) {
@@ -110,6 +185,7 @@ export class MembersService {
       studentNumber: member.memberNumber,
       collegeId: member.organizationId,
       college: member.organization,
+      parentPermission: parentPermission(member),
     };
   }
 
@@ -127,17 +203,40 @@ export class MembersService {
     }
     // Preserve existing profile answers when saving only a subset of fields.
     const existingProfile = (member.profile && typeof member.profile === 'object' ? member.profile : {}) as object;
-    return this.prisma.member.update({
+    const dateOfBirth = this.nextBirthDate(member.dateOfBirth, dto.dateOfBirth);
+    const permission = parentPermission({ dateOfBirth, parentPermissionAt: member.parentPermissionAt });
+    if (permission === 'NEEDED' && HEALTH_FIELDS.some((key) => !!dto[key]?.trim() && dto[key] !== member[key])) {
+      throw new ForbiddenException('You can add medical details once your organization confirms your parent’s permission.');
+    }
+    const updated = await this.prisma.member.update({
       where: { userId },
       data: {
         ...rest,
         ...(studentNumber !== undefined ? { memberNumber: studentNumber } : {}),
         ...(assignedDepartmentId !== undefined ? { assignedDepartmentId } : {}),
         ...(profile !== undefined ? { profile: { ...existingProfile, ...(profile as object) } } : {}),
-        dateOfBirth: dto.dateOfBirth ? new Date(dto.dateOfBirth) : undefined,
+        dateOfBirth: dateOfBirth ?? undefined,
       },
       include: PROFILE_INCLUDE,
     });
+    if (permission === 'NEEDED' && !member.dateOfBirth && member.organizationId) {
+      await askForParentPermission(this.prisma, this.notifications, {
+        id: member.id, name: updated.name, organizationId: member.organizationId,
+      });
+    }
+    return { ...updated, parentPermission: permission };
+  }
+
+  /** Someone who said they are under 18 cannot make themselves an adult; their organization can correct a mistake. */
+  private nextBirthDate(current: Date | null, value?: string): Date | null {
+    if (!value) return current;
+    const next = parseBirthDate(value);
+    if (current && next.getTime() === current.getTime()) return current;
+    requireMinimumAge(next);
+    if (current && isUnder(ADULT_AGE, current) && !isUnder(ADULT_AGE, next)) {
+      throw new ForbiddenException('To correct your date of birth, ask your organization or write to Sayaa support.');
+    }
+    return next;
   }
 
   async joinOrganization(userId: string, joinCode: string) {
@@ -154,13 +253,20 @@ export class MembersService {
       throw new BadRequestException('Join code is invalid or the organization is not active');
     }
 
-    return this.prisma.bypassRls(() =>
+    const joined = await this.prisma.bypassRls(() =>
       this.prisma.member.update({
         where: { userId },
         data: { organizationId: organization.id },
         include: PROFILE_INCLUDE,
       }),
     );
+    const permission = parentPermission(joined);
+    if (permission === 'NEEDED') {
+      await askForParentPermission(this.prisma, this.notifications, {
+        id: joined.id, name: joined.name, organizationId: organization.id,
+      });
+    }
+    return { ...joined, parentPermission: permission };
   }
 
   async exportMe(userId: string) {

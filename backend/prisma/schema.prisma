@@ -112,8 +112,14 @@ model Member {
   section               String?
   isHosteler            Boolean?       @default(false)
   mobile                String?
+  /// The parent or guardian who gave permission for a member under 18.
   guardianName          String?
   guardianPhone         String?
+  /// Under 18 only: when and how the organization confirmed that permission, and who confirmed it.
+  parentPermissionAt     DateTime?
+  parentPermissionMethod String?
+  parentPermissionById   String?
+  parentPermissionByName String?
   emergencyContactName  String?
   emergencyContactPhone String?
   permanentAddress      String?
