@@ -59,6 +59,19 @@ export const getOrganization = async (id: string) => {
   return data;
 };
 
+export interface DeletedOrganization {
+  members: number;
+  staff: number;
+  reports: number;
+  /** Attachments that could not be removed from file storage. */
+  filesLeft: number;
+}
+
+export const deleteOrganization = async (id: string, confirmName: string) => {
+  const { data } = await api.delete<DeletedOrganization>(`/organizations/${id}`, { data: { confirmName } });
+  return data;
+};
+
 export const resetOwnerPassword = async (organizationId: string, newPassword: string) => {
   const { data } = await api.patch(`/organizations/${organizationId}/reset-owner-password`, { newPassword });
   return data as { success: boolean; ownerEmail?: string };

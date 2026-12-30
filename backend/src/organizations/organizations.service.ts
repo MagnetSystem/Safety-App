@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, UserRole } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../prisma/prisma.service';
@@ -11,6 +11,7 @@ import { Paginated } from '../common/dto/pagination.dto';
 import { generateJoinCode, slugCodeFromName } from '../common/codes';
 import { parseSettings } from '../common/industry';
 import { EmailsService } from '../mail/emails.service';
+import { StorageService } from '../evidence/storage.service';
 import { CacheService } from '../redis/cache.service';
 import { OrganizationTypesService } from '../organization-types/organization-types.service';
 
@@ -21,6 +22,7 @@ export class OrganizationsService {
     private readonly cache: CacheService,
     private readonly orgTypes: OrganizationTypesService,
     private readonly emails: EmailsService,
+    private readonly storage: StorageService,
   ) {}
 
   async create(dto: CreateOrganizationDto) {
@@ -244,6 +246,56 @@ export class OrganizationsService {
     return this.prisma.bypassRls(() =>
       this.prisma.organization.update({ where: { id }, data: { status: dto.status } }),
     );
+  }
+
+  /**
+   * Closes an organization for good: its reports, its staff's and members' accounts, its activity log
+   * and the organization itself, as the delete-account page promises. All or nothing.
+   */
+  async remove(id: string, confirmName: string) {
+    const deleted = await this.prisma.bypassRls(() =>
+      this.prisma.$transaction(async (tx) => {
+        const organization = await tx.organization.findUnique({ where: { id }, select: { name: true } });
+        if (!organization) throw new NotFoundException('Organization not found');
+        if (confirmName.trim() !== organization.name.trim()) {
+          throw new BadRequestException("The name does not match this organization's name");
+        }
+
+        // Also the alerts its members sent before they joined, which belong to no organization.
+        const incidents: Prisma.IncidentWhereInput = {
+          OR: [{ organizationId: id }, { member: { organizationId: id } }],
+        };
+        const files = await tx.incidentEvidence.findMany({ where: { incident: incidents }, select: { storagePath: true } });
+        const uploads = await tx.evidenceUploadReservation.findMany({ where: { incident: incidents }, select: { storagePath: true } });
+        const members = await tx.member.count({ where: { organizationId: id } });
+        const staff = await tx.orgStaff.count({ where: { organizationId: id } });
+
+        const reports = await tx.incident.deleteMany({ where: incidents });
+        await tx.auditLog.deleteMany({ where: { organizationId: id } });
+        // Never a super admin. Profiles, trusted contacts, notifications and phone tokens go with the account.
+        await tx.user.deleteMany({
+          where: {
+            role: { not: UserRole.SUPPORT },
+            OR: [{ member: { organizationId: id } }, { orgStaff: { organizationId: id } }],
+          },
+        });
+        await tx.organization.delete({ where: { id } });
+
+        const paths = [...new Set([...files, ...uploads].map((file) => file.storagePath))];
+        return { members, staff, reports: reports.count, paths };
+      }),
+    );
+
+    await this.cache.invalidateOrg(id).catch(() => undefined);
+    // Only after the records are gone, so a failed delete never leaves reports without their files.
+    const filesLeft = await this.storage.deleteObjects(deleted.paths);
+    return {
+      success: true,
+      members: deleted.members,
+      staff: deleted.staff,
+      reports: deleted.reports,
+      filesLeft: filesLeft.length,
+    };
   }
 
   async resetOwnerPassword(organizationId: string, newPassword: string) {

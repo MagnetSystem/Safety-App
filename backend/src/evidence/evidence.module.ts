@@ -9,5 +9,6 @@ import { StorageService } from './storage.service';
   imports: [NotificationsModule, IncidentsModule],
   controllers: [EvidenceController],
   providers: [EvidenceService, StorageService],
+  exports: [StorageService],
 })
 export class EvidenceModule {}

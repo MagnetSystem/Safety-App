@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -84,6 +85,28 @@ export class StorageService {
       this.logger.error((err as Error).message);
       throw new InternalServerErrorException('Could not create a download URL');
     }
+  }
+
+  /** Deletes files for good. Never throws: returns the paths that could not be deleted. */
+  async deleteObjects(paths: string[]): Promise<string[]> {
+    const failed: string[] = [];
+    for (let i = 0; i < paths.length; i += 10) {
+      await Promise.all(
+        paths.slice(i, i + 10).map(async (path) => {
+          try {
+            await this.getClient().send(
+              new DeleteObjectCommand({ Bucket: this.bucket, Key: path }),
+            );
+          } catch (err) {
+            this.logger.error(
+              `Could not delete file ${path}: ${(err as Error).message}`,
+            );
+            failed.push(path);
+          }
+        }),
+      );
+    }
+    return failed;
   }
 
   async verifyUploadedObject(path: string) {
