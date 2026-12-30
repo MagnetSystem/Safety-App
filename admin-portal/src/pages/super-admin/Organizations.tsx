@@ -2,9 +2,10 @@ import QueryError from '../../components/QueryError';
 import Pagination from '../../components/Pagination';
 import Modal from '../../components/Modal';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import DeleteOrganizationDialog from '../../components/DeleteOrganizationDialog';
 import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Search, Plus, Building2, Loader2, X, KeyRound } from "lucide-react";
+import { Search, Plus, Building2, Loader2, X, KeyRound, Trash2 } from "lucide-react";
 import {
   getOrganizations,
   createOrganization,
@@ -54,6 +55,8 @@ export default function Organizations() {
   const [resetBusy, setResetBusy] = useState(false);
   const [resetMessage, setResetMessage] = useState("");
   const [resetError, setResetError] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletedMessage, setDeletedMessage] = useState("");
   const [suspendTarget, setSuspendTarget] = useState<Organization | null>(null);
 
   const listKey = queryKeys.organizations.list({ search: debouncedSearch || undefined, page, pageSize: 20 });
@@ -152,6 +155,7 @@ export default function Organizations() {
   };
 
   const openDetail = (c: Organization) => {
+    setDeletedMessage("");
     setResetMessage("");
     setResetError("");
     setOwnerPassword("");
@@ -230,6 +234,9 @@ export default function Organizations() {
       </div>
 
       {error && <QueryError message={error} retry={refetch} />}
+      {deletedMessage && (
+        <div role="status" className="px-3 py-2 rounded-lg bg-success/10 text-success text-sm">{deletedMessage}</div>
+      )}
 
       <div className={`grid gap-5 items-start ${detail ? "xl:grid-cols-[minmax(0,1fr)_24rem]" : ""}`}>
       <div className="min-w-0 space-y-4">
@@ -410,6 +417,24 @@ export default function Organizations() {
               </button>
             )}
           </div>
+
+          <div className="rounded-xl border border-destructive/30 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Trash2 size={16} className="text-destructive" />
+              <h3 className="font-medium text-sm">Delete organization</h3>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Deletes the organization, everyone&apos;s accounts and all its reports. This cannot be undone.
+            </p>
+            <button
+              type="button"
+              disabled={!fetchedDetail || detailLoading}
+              onClick={() => setDeleteOpen(true)}
+              className="w-full py-2 rounded-lg border border-destructive/30 text-destructive text-sm font-medium hover:bg-destructive/10 disabled:opacity-60"
+            >
+              Delete organization
+            </button>
+          </div>
         </aside>
       )}
       </div>
@@ -424,6 +449,26 @@ export default function Organizations() {
         onConfirm={() => suspendTarget && toggleStatus(suspendTarget)}
         onClose={() => setSuspendTarget(null)}
       />
+
+      {deleteOpen && detail && (
+        <DeleteOrganizationDialog
+          organization={{
+            id: detail.id,
+            name: detail.name,
+            members: detail._count?.members ?? 0,
+            staff: detail._count?.staff ?? 0,
+            reports: detail._count?.incidents ?? 0,
+          }}
+          onClose={() => setDeleteOpen(false)}
+          onDeleted={(message) => {
+            setDeleteOpen(false);
+            closeDrawer();
+            setDeletedMessage(message);
+            setPage(1);
+            void queryClient.invalidateQueries();
+          }}
+        />
+      )}
 
       {showForm && (
         <Modal label="Add organization" onClose={() => { if (!submitting) setShowForm(false); }} busy={submitting} size="sm">

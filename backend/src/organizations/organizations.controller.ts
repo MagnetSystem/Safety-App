@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query } from '@nestjs/common';
 import { UserRole } from '@prisma/client';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Public } from '../common/decorators/public.decorator';
@@ -11,6 +11,7 @@ import { OnboardOrganizationDto } from './dto/onboard-organization.dto';
 import { UpdateOrganizationDto } from './dto/update-organization.dto';
 import { UpdateOrganizationStatusDto } from './dto/update-organization-status.dto';
 import { QueryOrganizationsDto } from './dto/query-organizations.dto';
+import { DeleteOrganizationDto } from './dto/delete-organization.dto';
 import { ResetOwnerPasswordDto } from './dto/reset-owner-password.dto';
 
 @Controller(['organizations', 'colleges'])
@@ -94,6 +95,13 @@ export class OrganizationsController {
   @Audit({ action: 'ORGANIZATION_STATUS_CHANGED', entityType: 'Organization' })
   updateStatus(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateOrganizationStatusDto) {
     return this.organizationsService.updateStatus(id, dto);
+  }
+
+  @Delete(':id')
+  @Roles(UserRole.SUPPORT)
+  @Audit({ action: 'ORGANIZATION_DELETED', entityType: 'Organization' })
+  remove(@Param('id', ParseUUIDPipe) id: string, @Body() dto: DeleteOrganizationDto) {
+    return this.organizationsService.remove(id, dto.confirmName);
   }
 
   @Patch(':id/reset-owner-password')
