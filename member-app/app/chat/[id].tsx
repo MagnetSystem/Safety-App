@@ -4,7 +4,7 @@ import {
 } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeft, Flag, Phone, Send } from 'lucide-react-native';
+import { ArrowLeft, Flag, Phone, Send, UserRound } from 'lucide-react-native';
 import { Mascot } from '../../src/components/Mascot';
 import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
@@ -124,7 +124,7 @@ export default function ChatScreen() {
           <ArrowLeft size={22} color={colors.ink} />
         </Pressable>
         <View style={styles.peerAvatar}>
-          {operator ? <Text style={styles.peerInitials}>{initials(peer.name)}</Text> : <Mascot size={38} still />}
+          {operator ? <Text style={styles.peerInitials}>{initials(peer.name)}</Text> : <UserRound size={24} color={colors.primaryInk} />}
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Open case details" style={{ flex: 1, minWidth: 0 }}
           onPress={() => id && router.push(caseHref(user?.role, id) as any)}>

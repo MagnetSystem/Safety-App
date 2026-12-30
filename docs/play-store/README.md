@@ -74,6 +74,7 @@ Text is in this folder, within Google's limits.
 | App icon, 512 × 512 | `graphics/icon-512.png` | |
 | Feature graphic, 1024 × 500 | `graphics/feature-graphic.png` | |
 | Phone screenshots, 1080 × 1920 | `graphics/screenshot-1.png` onwards, in order | |
+| All app screens, for designing new pictures | `graphics/app-screens/` | |
 
 - **App or game:** App. **Free or paid:** Free. A free app can never become paid.
 - **Category:** Lifestyle. Avoid *Medical* and *Social*, which bring extra rules that do not fit Sayaa.
