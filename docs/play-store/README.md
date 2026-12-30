@@ -128,6 +128,10 @@ in its audience. If that happens, replace the kitten in the banner and screensho
 
 For each type below choose *Collected*, not *Shared*, and *not* processed ephemerally. Google does not count service providers, or people the user chooses to send data to, as sharing.
 
+The privacy policy says data may go to third-party companies "if required". These answers are right only while those companies
+are the service providers it lists. Before data goes to any other company, name it in the policy and change the answer to *Shared*.
+For under 18s, check Google's Families policy first.
+
 | Data type | Required? | Purpose |
 |---|---|---|
 | Location → Approximate and Precise | Optional | App functionality |
