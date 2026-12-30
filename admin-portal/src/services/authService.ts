@@ -57,7 +57,7 @@ export const updateMyProfile = async (input: { name?: string; phone?: string }) 
 };
 
 /** The date on the privacy policy and terms. Keep it the same as POLICY_VERSION in the member app. */
-const POLICY_VERSION = '2026-12-29';
+const POLICY_VERSION = '2026-12-30';
 
 export const recordConsent = async () => {
   await api.post('/auth/consent', { version: POLICY_VERSION });

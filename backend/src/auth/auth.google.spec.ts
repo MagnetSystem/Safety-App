@@ -66,6 +66,7 @@ describe('AuthService.loginWithGoogle', () => {
       {} as never,
       redis,
       google as never,
+      {} as never,
     );
   });
 
@@ -156,6 +157,7 @@ describe('AuthService.loginWithGoogle', () => {
       idToken,
       createAccount: true,
       joinCode: 'ab12cd34',
+      dateOfBirth: '1990-05-14',
     });
     expect(organization.findUnique).toHaveBeenCalledWith({
       where: { joinCode: 'AB12CD34' },

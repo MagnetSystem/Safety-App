@@ -42,7 +42,8 @@ import {
   getMyProfile, updateMyProfile, exportMyData, deleteMyAccount, joinOrganization,
 } from '../../src/services/membersService';
 import { changePassword } from '../../src/services/authService';
-import { buildProfilePatch, dayFirstDateToIso, valuesFromProfile, resolveMemberFields } from '../../src/lib/profileFields';
+import { buildProfilePatch, dayFirstDateToIso, valuesFromProfile, resolveMemberFields, withoutMedical } from '../../src/lib/profileFields';
+import { waitsForParent } from '../../src/lib/age';
 import type { ProfileFieldDef, StudentProfile } from '../../src/types';
 import { colors, radius, spacing, typography, fonts } from '../../src/constants/theme';
 import { useAuth } from '../../src/store/AuthContext';
@@ -170,7 +171,7 @@ export default function ProfileScreen() {
 
   const applyProfile = useCallback((p: StudentProfile) => {
     setProfile(p);
-    const defs = resolveMemberFields(p);
+    const defs = withoutMedical(resolveMemberFields(p), waitsForParent(p));
     const usable = defs.filter((f) => f.group !== 'medical' && f.group !== 'emergency' && f.group !== 'organization');
     setDetailFields(usable);
     setDetailValues(valuesFromProfile(usable, p as unknown as Record<string, unknown>));
@@ -379,6 +380,7 @@ export default function ProfileScreen() {
     .slice(0, 2)
     .toUpperCase();
   const orgName = profile?.college?.name ?? profile?.organization?.name;
+  const waiting = waitsForParent(profile);
   const canEditSheet = sheet === 'academic' || sheet === 'medical';
   const detailsPreviewField = detailFields.find((f) => f.group === 'role' && detailValues[f.key]) ?? detailFields.find((f) => detailValues[f.key]);
   const detailsPreview = detailsPreviewField ? detailValues[detailsPreviewField.key] : undefined;
@@ -428,7 +430,7 @@ export default function ProfileScreen() {
             <Text style={[styles.medicalDesc, styles.flushText]}>Shared only when you send an emergency alert.</Text>
             <GlassInput label="Emergency Contact Name" value={formData.emergencyContactName} onChangeText={(t) => setFormData({ ...formData, emergencyContactName: t })} />
             <GlassInput label="Emergency Phone" value={formData.emergencyContactPhone} onChangeText={(t) => setFormData({ ...formData, emergencyContactPhone: t })} keyboardType="phone-pad" />
-            <ProfileFieldInput field={BLOOD_GROUP_FIELD} value={formData.bloodGroup} onChange={(v) => setFormData({ ...formData, bloodGroup: v })} />
+            {!waiting && <ProfileFieldInput field={BLOOD_GROUP_FIELD} value={formData.bloodGroup} onChange={(v) => setFormData({ ...formData, bloodGroup: v })} />}
             {medicalFields.map((f) => (
               <ProfileFieldInput key={f.key} field={f} value={medicalValues[f.key] ?? ''} onChange={(v) => setMedicalValue(f.key, v)} />
             ))}
@@ -456,7 +458,7 @@ export default function ProfileScreen() {
           <View style={styles.divider} />
           <Row label="Emergency Phone" value={profile?.emergencyContactPhone ?? NOT_SET} />
           <View style={styles.divider} />
-          <Row label="Blood group" value={profile?.bloodGroup ?? NOT_SET} />
+          <Row label="Blood group" value={waiting ? "After your parent's permission" : profile?.bloodGroup ?? NOT_SET} />
           {medicalFields.map((f) => (
             <React.Fragment key={f.key}>
               <View style={styles.divider} />
@@ -474,6 +476,12 @@ export default function ProfileScreen() {
             Join your school, college or workplace so its safety team receives your reports and SOS alerts.
           </Text>
           {orgName ? <Row label="Organization" value={orgName} /> : null}
+          {(waiting || profile?.parentPermission === 'GIVEN') && (
+            <>
+              <View style={styles.divider} />
+              <Row label="Parent's permission" value={!waiting ? 'Confirmed' : orgName ? 'Waiting for your organization' : 'Join your organization first'} />
+            </>
+          )}
           {!(profile?.organizationId || profile?.college?.id) && (
             <View style={styles.sheetSection}>
               <GlassInput label="Join code" placeholder="DEMOJOIN" value={joinCode} onChangeText={(t) => setJoinCode(t.toUpperCase())} autoCapitalize="characters" />

@@ -78,6 +78,8 @@ export default function NotificationsScreen() {
     markRead(n);
     const contactAlertId = n.data?.guardianAlertId as string | undefined;
     if (contactAlertId) { router.push(`/guardian/alert/${contactAlertId}` as any); return; }
+    const memberId = operator ? n.data?.memberId as string | undefined : undefined;
+    if (memberId) { router.push(`/admin/member/${memberId}` as any); return; }
     const id = incidentIdOf(n);
     if (id) router.push(caseHref(user?.role, id) as any);
   };
@@ -114,6 +116,7 @@ export default function NotificationsScreen() {
     // Trusted-contact alerts come from the person who pressed SOS, not from a safety team.
     const contactAlert = !!n.data?.guardianAlertId;
     const name = contactAlert ? 'SOS from someone you protect' : operator ? (reporter ?? n.title) : 'Your safety team';
+    const nameIsTitle = operator && !reporter && !contactAlert;
     const hasGps = operator && incident?.gpsLat != null && incident?.gpsLng != null;
 
     // Bodies look like "SP-2026-XXXX: text"; the case code is already shown under the name.
@@ -128,7 +131,7 @@ export default function NotificationsScreen() {
     } else if (!operator && n.type === 'NEW_MESSAGE') {
       message = <>Sent you a message: <Text style={styles.strong}>“{detail}”</Text></>;
     } else {
-      message = <><Text style={styles.strong}>{n.title}</Text>{n.body ? `. ${n.body}` : ''}</>;
+      message = nameIsTitle && n.body ? n.body : <><Text style={styles.strong}>{n.title}</Text>{n.body ? `. ${n.body}` : ''}</>;
     }
 
     const actions: React.ReactNode[] = [];

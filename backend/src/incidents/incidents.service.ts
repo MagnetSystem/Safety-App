@@ -12,6 +12,7 @@ import { CreateMessageDto } from './dto/create-message.dto';
 import { Paginated } from '../common/dto/pagination.dto';
 import { maskAnonymousIncident } from './incidents.util';
 import { canSeeAllOrgCases, isOrgOperator } from '../common/org-roles';
+import { parentPermission } from '../common/age';
 import { parseSettings } from '../common/industry';
 import { activeGuardianUserIdsForUser } from '../guardians/guardian-links';
 
@@ -77,6 +78,14 @@ export class IncidentsService {
 
     if (!member.organizationId && !isEmergency) {
       throw new BadRequestException('Join an organization to file routine reports. Emergency SOS is available without one.');
+    }
+
+    // SOS never waits for this.
+    if (!isEmergency && parentPermission(member) === 'NEEDED') {
+      throw new ForbiddenException({
+        code: 'PARENT_PERMISSION_NEEDED',
+        message: 'Your organization needs to confirm your parent’s permission before you can send reports. SOS works now. You can also call Childline on 1098.',
+      });
     }
 
     if (member.organizationId && member.organization) {

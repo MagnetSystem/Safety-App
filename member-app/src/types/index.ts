@@ -108,7 +108,12 @@ export interface StudentProfile {
   college?: { id: string; name: string; code: string };
   user?: { id: string; email: string };
   profile?: Record<string, unknown>;
+  dateOfBirth?: string | null;
+  /** Worked out by the server from the date of birth. Missing on older servers. */
+  parentPermission?: ParentPermission;
 }
+
+export type ParentPermission = 'AGE_UNKNOWN' | 'NOT_NEEDED' | 'NEEDED' | 'GIVEN';
 
 export interface ProfileFieldDef {
   key: string;

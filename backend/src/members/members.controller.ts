@@ -7,6 +7,7 @@ import type { AuthenticatedUser } from '../auth/types/jwt-payload.interface';
 import { MembersService } from './members.service';
 import { QueryMembersDto } from './dto/query-members.dto';
 import { UpdateMemberProfileDto } from './dto/update-member-profile.dto';
+import { CorrectBirthDateDto, GiveParentPermissionDto } from './dto/parent-permission.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { IsArray, IsEmail, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -91,6 +92,35 @@ export class MembersController {
   @Audit({ action: 'MEMBER_PROFILE_VIEWED', entityType: 'Member' })
   findOne(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.membersService.findOneForRequester(user, id);
+  }
+
+  @Post(':id/parent-permission')
+  @Roles(UserRole.ADMIN)
+  @Audit({ action: 'PARENT_PERMISSION_CONFIRMED', entityType: 'Member' })
+  giveParentPermission(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: GiveParentPermissionDto,
+  ) {
+    return this.membersService.giveParentPermission(user, id, dto);
+  }
+
+  @Delete(':id/parent-permission')
+  @Roles(UserRole.ADMIN)
+  @Audit({ action: 'PARENT_PERMISSION_WITHDRAWN', entityType: 'Member' })
+  withdrawParentPermission(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.membersService.withdrawParentPermission(user, id);
+  }
+
+  @Patch(':id/date-of-birth')
+  @Roles(UserRole.ADMIN, UserRole.SUPPORT)
+  @Audit({ action: 'MEMBER_BIRTH_DATE_CORRECTED', entityType: 'Member' })
+  correctBirthDate(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CorrectBirthDateDto,
+  ) {
+    return this.membersService.correctBirthDate(user, id, dto.dateOfBirth);
   }
 
   @Patch(':id/reset-password')

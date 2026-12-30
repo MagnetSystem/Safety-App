@@ -22,9 +22,10 @@ function GoogleLogo() {
  * "Continue with Google", for signing in and (with `createAccount`) signing up.
  * An account that already has a password must confirm it once: a matching email is not proof enough.
  */
-export function GoogleSignIn({ createAccount, joinCode, onDone, onError, disabled }: {
+export function GoogleSignIn({ createAccount, joinCode, dateOfBirth, onDone, onError, disabled }: {
   createAccount?: boolean;
   joinCode?: string;
+  dateOfBirth?: string;
   onDone: (result: SignInResult) => void | Promise<void>;
   onError?: (message: string) => void;
   disabled?: boolean;
@@ -39,7 +40,7 @@ export function GoogleSignIn({ createAccount, joinCode, onDone, onError, disable
 
   const send = async (idToken: string, withPassword?: string) => {
     try {
-      await onDone(await loginWithGoogle({ idToken, password: withPassword, createAccount, joinCode }));
+      await onDone(await loginWithGoogle({ idToken, password: withPassword, createAccount, joinCode, dateOfBirth }));
     } catch (failure: any) {
       if (failure.code === 'GOOGLE_PASSWORD_NEEDED') {
         setPassword('');

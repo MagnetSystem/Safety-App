@@ -1,13 +1,15 @@
 import QueryError from '../../components/QueryError';
 import Modal from '../../components/Modal';
 import { useState } from "react";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Search, X } from "lucide-react";
-import { getMembers, resetMemberPassword } from "../../services/membersService";
+import { getMemberById, getMembers, resetMemberPassword } from "../../services/membersService";
 import type { Student } from "../../types/organization";
 import { useAuth } from "../../context/auth";
 import { useDebouncedValue } from "../../hooks/useDebouncedValue";
 import { queryKeys } from "../../lib/queryKeys";
+import ParentPermission from "../../components/ParentPermission";
 import Pagination from "../../components/Pagination";
 import TableSkeleton from "../../components/TableSkeleton";
 import PasswordDialog from "../../components/PasswordDialog";
@@ -29,13 +31,31 @@ export default function Members() {
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);
   const debouncedQuery = useDebouncedValue(query, query ? 300 : 0);
-  const [selectedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const [onlyWaiting, setOnlyWaiting] = useState(false);
+  const [pickedStudent, setSelectedStudent] = useState<Student | null>(null);
+  const queryClient = useQueryClient();
+  // A notification opens one member directly: /members?member=<id>
+  const [searchParams, setSearchParams] = useSearchParams();
+  const linkedId = searchParams.get("member");
+  const { data: linkedStudent } = useQuery({
+    queryKey: queryKeys.members.detail(linkedId ?? ""),
+    queryFn: () => getMemberById(linkedId!),
+    enabled: !!linkedId,
+  });
+  const selectedStudent = pickedStudent ?? (linkedId ? linkedStudent ?? null : null);
+  const closeStudent = () => {
+    setSelectedStudent(null);
+    if (linkedId) setSearchParams({}, { replace: true });
+  };
   const [resetTarget, setResetTarget] = useState<Student | null>(null);
   const [resetError, setResetError] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
+  const listParams = {
+    search: debouncedQuery || undefined, page, pageSize: PAGE_SIZE, parentPermission: onlyWaiting ? "NEEDED" as const : undefined,
+  };
   const { data, isLoading: loading, isError, refetch } = useQuery({
-    queryKey: queryKeys.members.list({ search: debouncedQuery || undefined, page, pageSize: PAGE_SIZE }),
-    queryFn: () => getMembers({ search: debouncedQuery || undefined, page, pageSize: PAGE_SIZE }),
+    queryKey: queryKeys.members.list(listParams),
+    queryFn: () => getMembers(listParams),
     placeholderData: keepPreviousData,
   });
   const students = data?.items ?? [];
@@ -82,13 +102,18 @@ export default function Members() {
         </div>
       </div>
 
+      <label className="inline-flex items-center gap-2 text-sm text-slate-700">
+        <input type="checkbox" checked={onlyWaiting} onChange={(e) => { setOnlyWaiting(e.target.checked); setPage(1); }} />
+        Only members who need a parent&apos;s permission
+      </label>
+
       {error && <QueryError message={error} retry={refetch} />}
 
       <div className="surface-card overflow-hidden">
         {isError && !data ? null : loading ? (
           <TableSkeleton />
         ) : students.length === 0 ? (
-          <div className="py-16 text-center text-sm text-muted-foreground">No members found.</div>
+          <div className="py-16 text-center text-sm text-muted-foreground">{onlyWaiting ? "Nobody is waiting for a parent's permission." : "No members found."}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -119,7 +144,12 @@ export default function Members() {
                     onClick={() => setSelectedStudent(s)}
                     className="border-b border-border last:border-0 hover:bg-muted/30 cursor-pointer"
                   >
-                    <td className="px-4 py-3 font-medium">{s.name}</td>
+                    <td className="px-4 py-3 font-medium">
+                      {s.name}
+                      {s.parentPermission === "NEEDED" && (
+                        <span className="ml-2 whitespace-nowrap rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">Needs parent&apos;s permission</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3">{memberFieldValue(s, rowIdField) || "—"}</td>
                     <td className="px-4 py-3 hidden sm:table-cell">{s.mobile ?? "—"}</td>
                     {roleField && (
@@ -150,10 +180,10 @@ export default function Members() {
       </div>
 
       {selectedStudent && (
-        <Modal label={selectedStudent.name} onClose={() => setSelectedStudent(null)} size="sm">
+        <Modal label={selectedStudent.name} onClose={closeStudent} size="sm">
           <div className="relative overflow-hidden">
             <button
-              onClick={() => setSelectedStudent(null)}
+              onClick={closeStudent}
               className="absolute top-4 right-4 p-1.5 rounded-full bg-slate-100 text-slate-500 hover:bg-slate-200 transition"
             >
               <X size={16} />
@@ -176,6 +206,14 @@ export default function Members() {
             </div>
 
             <div className="p-6 bg-slate-50 space-y-6 max-h-[60vh] overflow-y-auto">
+              <ParentPermission
+                key={selectedStudent.id}
+                member={selectedStudent}
+                onChange={(updated) => {
+                  setSelectedStudent(updated);
+                  void queryClient.invalidateQueries({ queryKey: queryKeys.members.all });
+                }}
+              />
               {(() => {
                 const groups = groupFields(resolveMemberFields(selectedStudent));
                 const mainGroups = groups.filter((g) => g.group === 'identity' || g.group === 'role' || g.group === 'location');
@@ -186,7 +224,7 @@ export default function Members() {
                       <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-3">Contact</p>
                       <div className="grid grid-cols-2 gap-y-4 gap-x-4">
                         <Field label="Email" value={selectedStudent.user?.email || ''} />
-                        {mainGroups.flatMap((g) => g.fields).map((f) => (
+                        {mainGroups.flatMap((g) => g.fields).filter((f) => f.key !== 'dateOfBirth').map((f) => (
                           <Field key={f.key} label={f.label} value={memberFieldValue(selectedStudent, f)} />
                         ))}
                       </div>
@@ -210,7 +248,7 @@ export default function Members() {
 
             <div className="p-4 border-t border-slate-100 flex justify-end bg-white">
               <button
-                onClick={() => setSelectedStudent(null)}
+                onClick={closeStudent}
                 className="px-5 py-2 text-sm font-medium bg-white border border-slate-200 rounded-lg text-slate-700 hover:bg-slate-100 transition shadow-sm"
               >
                 Close

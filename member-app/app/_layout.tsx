@@ -32,6 +32,8 @@ function useNotificationNavigation() {
       // Trusted contacts get their own SOS view; they can't open the case itself.
       const guardianAlertId = (data as { guardianAlertId?: string } | undefined)?.guardianAlertId;
       if (guardianAlertId) { router.push(`/guardian/alert/${guardianAlertId}` as any); return; }
+      const memberId = (data as { memberId?: string } | undefined)?.memberId;
+      if (memberId) { router.push(`/admin/member/${memberId}` as any); return; }
       const complaintId = (data as { complaintId?: string } | undefined)?.complaintId;
       if (!complaintId) return;
       const cached = await getItem('cachedSession').catch(() => null);

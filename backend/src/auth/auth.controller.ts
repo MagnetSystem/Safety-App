@@ -50,6 +50,7 @@ export class AuthController {
       name: dto.name,
       joinCode,
       mobile: dto.mobile,
+      dateOfBirth: dto.dateOfBirth?.slice(0, 10),
     });
   }
 

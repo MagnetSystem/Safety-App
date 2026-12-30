@@ -50,7 +50,8 @@ function safeMetadata(body: unknown) {
   if (!body || typeof body !== 'object') return undefined;
   const clone: Record<string, unknown> = { ...(body as Record<string, unknown>) };
   for (const key of Object.keys(clone)) {
-    if (/password|secret|token/i.test(key)) delete clone[key];
+    // The log outlives an account, so it must not keep a parent's details or a birthday.
+    if (/password|secret|token|^parent(Name|Phone)$|^dateOfBirth$/i.test(key)) delete clone[key];
   }
   return clone;
 }

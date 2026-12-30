@@ -66,6 +66,7 @@ describe('AuthService password reset', () => {
       {} as never,
       redis,
       {} as never,
+      {} as never,
     );
   });
 

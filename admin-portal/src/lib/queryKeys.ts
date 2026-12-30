@@ -13,8 +13,9 @@ export const queryKeys = {
 
   members: {
     all: ["members"] as const,
-    list: (params: { search?: string; page?: number; pageSize?: number } = {}) =>
-      ["members", "list", params.search ?? "", params.page ?? 1, params.pageSize ?? 20] as const,
+    list: (params: { search?: string; page?: number; pageSize?: number; parentPermission?: string } = {}) =>
+      ["members", "list", params.search ?? "", params.page ?? 1, params.pageSize ?? 20, params.parentPermission ?? ""] as const,
+    detail: (id: string) => ["members", "detail", id] as const,
   },
 
   notifications: {

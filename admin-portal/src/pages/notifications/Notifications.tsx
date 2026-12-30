@@ -61,6 +61,8 @@ export default function Notifications() {
     const caseId = n.data?.complaintId ?? n.data?.incidentId;
     if (typeof caseId === "string") {
       navigate(reportPath(role, caseId));
+    } else if (typeof n.data?.memberId === "string") {
+      navigate(`/members?member=${n.data.memberId}`);
     }
     
     if (n.isRead) return;
@@ -132,7 +134,7 @@ export default function Notifications() {
                   <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed">{n.body}</p>
                   <p className="text-[11px] font-medium text-muted-foreground/70 mt-1.5 uppercase tracking-wider">{timeAgo(n.createdAt)}</p>
                 </div>
-                {!!(n.data?.complaintId ?? n.data?.incidentId) && (
+                {!!(n.data?.complaintId ?? n.data?.incidentId ?? n.data?.memberId) && (
                   <div className="flex items-center pl-1 shrink-0 text-muted-foreground/40 group-hover:text-primary/70 group-hover:translate-x-0.5 transition-all">
                     <ChevronRight size={18} />
                   </div>

@@ -17,6 +17,8 @@ export interface GoogleLoginInput {
   password?: string;
   createAccount?: boolean;
   joinCode?: string;
+  /** YYYY-MM-DD, needed with createAccount. */
+  dateOfBirth?: string;
 }
 
 export const loginWithGoogle = async (input: GoogleLoginInput) => {
@@ -28,6 +30,8 @@ export interface RegisterMemberInput {
   email: string;
   password: string;
   name: string;
+  /** YYYY-MM-DD */
+  dateOfBirth: string;
   joinCode?: string;
   mobile?: string;
   collegeId?: string;
@@ -46,6 +50,7 @@ export const registerMember = async (input: RegisterMemberInput) => {
     name: input.name,
     joinCode: input.joinCode,
     mobile: input.mobile,
+    dateOfBirth: input.dateOfBirth,
   });
   return data;
 };

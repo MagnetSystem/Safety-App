@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, StyleSheet, Pressable, ScrollView, ActivityIndicator, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -10,6 +10,8 @@ import { Glass, ScreenHeader, GlassInput } from '../../src/components/ui-kit';
 import { Button } from '../../src/components/admin-kit';
 import { type IncidentCategoryEnum } from '../../src/types';
 import { useOrgCategories } from '../../src/lib/useOrgCategories';
+import { waitsForParent } from '../../src/lib/age';
+import { getMyProfile } from '../../src/services/membersService';
 import { createComplaint } from '../../src/services/incidentsService';
 import {
   uploadAllEvidence,
@@ -35,6 +37,9 @@ export default function NewReportScreen() {
   const [step, setStep] = useState(0);
   const goToStep = (next: number) => { setStep(next); setError(null); scroll.current?.scrollTo({ y: 0, animated: false }); };
   const categories = useOrgCategories();
+  const [waiting, setWaiting] = useState(false);
+  // If this cannot load, the form still opens; the server checks again when the report is sent.
+  useEffect(() => { getMyProfile().then((p) => setWaiting(waitsForParent(p))).catch(() => {}); }, []);
   const [picked, setCategory] = useState<IncidentCategoryEnum | null>(null);
   // Until the member picks one, default to the organization's first category.
   const category = picked ?? (categories?.[0]?.key as IncidentCategoryEnum | undefined) ?? null;
@@ -145,6 +150,23 @@ export default function NewReportScreen() {
       setUploadNote(null);
     }
   };
+
+  if (waiting) {
+    return (
+      <Screen padded>
+        <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+          <ScreenHeader title="Report an issue" back="/(tabs)/home" />
+          <Glass style={{ gap: spacing.md }}>
+            <Text style={{ ...typography.h3, color: colors.ink }}>Waiting for your parent&apos;s permission</Text>
+            <Text style={{ ...typography.body, color: colors.subink }}>Because you are under 18, your organization needs to confirm that a parent or guardian agrees. We will tell you as soon as they do.</Text>
+            <Text style={{ ...typography.body, color: colors.subink }}>If something is wrong now, or you can&apos;t ask a parent, you don&apos;t have to wait. Send an SOS or call Childline on 1098.</Text>
+            <Button tone="danger" label="Send an SOS" onPress={() => router.push('/sos' as any)} />
+            <Button tone="secondary" label="See helplines" onPress={() => router.push('/help')} />
+          </Glass>
+        </ScrollView>
+      </Screen>
+    );
+  }
 
   return (
     <Screen padded>

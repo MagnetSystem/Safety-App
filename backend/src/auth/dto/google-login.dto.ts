@@ -2,6 +2,7 @@ import {
   IsBoolean,
   IsOptional,
   IsString,
+  Matches,
   MaxLength,
   MinLength,
 } from 'class-validator';
@@ -28,4 +29,9 @@ export class GoogleLoginDto {
   @IsString()
   @MaxLength(32)
   joinCode?: string;
+
+  /** Needed with createAccount. */
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  dateOfBirth?: string;
 }
