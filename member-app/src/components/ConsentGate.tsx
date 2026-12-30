@@ -19,7 +19,7 @@ const URGENT = ['sos', 'report', 'guardian', 'protecting', 'help'];
 const SHARED = [
   { icon: Building2, tint: colors.primaryTint, ink: colors.primaryInk, title: 'Your safety team', body: "In an organization, they see your reports, SOS alerts with your location, profile and medical details." },
   { icon: HeartHandshake, tint: colors.warningTint, ink: colors.warning, title: 'People you choose', body: 'In an SOS, your trusted contacts see your name, phone number and live location.' },
-  { icon: Server, tint: colors.neutralTint, ink: colors.neutralInk, title: 'Third-party companies', body: 'We may share data with them if required, such as for hosting, email and notifications. Some may be outside India.' },
+  { icon: Server, tint: colors.neutralTint, ink: colors.neutralInk, title: 'Third-party companies', body: 'We may share data with them if required.' },
   { icon: Scale, tint: colors.successTint, ink: colors.success, title: 'If the law requires it', body: 'We may share data with the police, a court or another authority.' },
 ];
 
