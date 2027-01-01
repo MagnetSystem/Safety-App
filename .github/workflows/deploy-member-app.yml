@@ -44,12 +44,12 @@ jobs:
       - name: 🔧 Setup EAS CLI
         run: npm install --global eas-cli
 
-      - name: 🔺 Publish OTA update to production channel
+      - name: 🔺 Publish OTA update to the chosen channel
         working-directory: member-app
         # Inputs go through env vars, never straight into the script, so a message can't inject commands.
-        run: eas update --branch "$CHANNEL" --message "$MESSAGE ($GITHUB_SHA)" --non-interactive
+        run: eas update --channel "$CHANNEL" --message "$MESSAGE ($GITHUB_SHA)" --non-interactive
         env:
           CHANNEL: ${{ inputs.channel }}
           MESSAGE: ${{ inputs.message }}
+          # The EXPO_PUBLIC_ addresses come from member-app/.env, the same file the store build uses.
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          EXPO_PUBLIC_API_BASE_URL: ${{ secrets.EXPO_PUBLIC_API_BASE_URL }}

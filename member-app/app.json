@@ -15,7 +15,7 @@
     "android": {
       "package": "in.sayaa.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -87,7 +87,10 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/3cb0798a-77d6-48a5-b2c8-4a4f1dd52301"
+      "url": "https://u.expo.dev/3cb0798a-77d6-48a5-b2c8-4a4f1dd52301",
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
     }
   }
 }
