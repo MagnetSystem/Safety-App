@@ -1,0 +1,839 @@
+{
+ "privacy": [
+  {
+   "type": "h1",
+   "runs": [
+    {
+     "text": "Sayaa privacy policy"
+    }
+   ]
+  },
+  {
+   "type": "meta",
+   "runs": [
+    {
+     "text": "Last updated 30 December 2026"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "Sayaa is a safety app. It lets members of an organization (such as a college, school or company) send an SOS, report safety concerns, and talk privately with their organization's safety team. This policy explains what we collect, why, who sees it, and how to delete it. Sayaa is run by Magnet Systems, India."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "We ask for your agreement to this policy when you first open the app or create an organization, and we record which version you agreed to and when."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "What we collect"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Account details",
+     "bold": true
+    },
+    {
+     "text": ": your name, date of birth, email address, phone number, your member or ID number, and any extra fields your organization asks for, such as your department, home or hostel address and room number. Your password is stored only as a one-way hash. If you use “Continue with Google”, Google gives us your name, email address and a Google account ID so we can sign you in. We never see your Google password."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Emergency and medical details you choose to add",
+     "bold": true
+    },
+    {
+     "text": ": blood group, allergies, medical conditions, mobility needs, and an emergency contact name and phone number. Please tell your emergency contact that you have added them."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Reports and messages",
+     "bold": true
+    },
+    {
+     "text": ": what you write in a report, its category, photos or files you attach, and messages with your safety team."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Precise location, only at certain moments",
+     "bold": true
+    },
+    {
+     "text": ":"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 2,
+   "runs": [
+    {
+     "text": "when you send an SOS, and then every few seconds while the SOS screen stays open, until the SOS is closed or 24 hours pass;"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 2,
+   "runs": [
+    {
+     "text": "once, when you send a report, if you allow location access."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Sayaa does not track your location in the background or at any other time."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Trusted contacts",
+     "bold": true
+    },
+    {
+     "text": ": who you invited and who accepted."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Technical data",
+     "bold": true
+    },
+    {
+     "text": ": a push notification token for your device, your phone model and Android or iOS version when you send an SOS, and security logs (such as IP address and the time of sign-ins). We use these to deliver alerts and to stop abuse."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Who can see it"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Your organization's safety team",
+     "bold": true
+    },
+    {
+     "text": " sees your reports, SOS alerts with your location, and the profile and medical details you added. They use these to help you."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Your trusted contacts",
+     "bold": true
+    },
+    {
+     "text": ", only if you invited them, are alerted when you send an SOS. They see your name, phone number, live location and whether someone is responding. They never see your other reports, messages or medical details."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Sayaa support staff",
+     "bold": true
+    },
+    {
+     "text": " can access data only to run the service, fix problems or meet a legal duty."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "We may share your data with the people listed above and the service providers listed below, and with the police, a court or another authority when the law requires it. We may also share your data with third-party companies if required. Sayaa has no ads."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Service providers"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "We use a small number of providers to run Sayaa. Each gets only what it needs:"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Hostinger",
+     "bold": true
+    },
+    {
+     "text": ": the server and database;"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Cloudflare",
+     "bold": true
+    },
+    {
+     "text": ": our website and storage for files you attach;"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Resend",
+     "bold": true
+    },
+    {
+     "text": ": email about your account, and messages you send to Sayaa support;"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Expo, Google and Apple",
+     "bold": true
+    },
+    {
+     "text": ": delivering notifications to your phone, and Google sign-in if you use it."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "Some of these providers may handle data outside India."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "Data is encrypted in transit (HTTPS). Each organization's data is kept separate at the database level."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "How long we keep it"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "We keep your account while it is active. If you delete your account, we remove your profile, medical details, trusted contact links and device tokens straight away. Reports you filed stay with your organization because they may be needed for its safety records, but they are no longer linked to your name. That includes their message history and any location recorded during an SOS. Backups are overwritten within 30 days."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Your choices"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Edit your details any time in "
+    },
+    {
+     "text": "Profile",
+     "bold": true
+    },
+    {
+     "text": "."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Download a copy of your data in "
+    },
+    {
+     "text": "Profile → Privacy & data → Export my data",
+     "bold": true
+    },
+    {
+     "text": "."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Take back your agreement at any time by deleting your account, or by writing to us. We can't run your account without it."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Delete your account in the app, or see "
+    },
+    {
+     "text": "how to delete your account",
+     "href": "/delete-account"
+    },
+    {
+     "text": "."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "If you are under 18, only your organization or Sayaa support can change your date of birth to make you an adult. Ask them if it is wrong."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Turn off location access in your phone's settings. SOS still works, but without your location."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Remove a trusted contact at any time in "
+    },
+    {
+     "text": "Profile → Trusted contacts",
+     "bold": true
+    },
+    {
+     "text": "."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "If you are under 18"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "Sayaa is for people aged 13 and over. We ask for a date of birth before anyone can create an account. If we learn that an account belongs to someone under 13, we delete it."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "From 13 to 17, you can use Sayaa on your own to send an SOS, add trusted contacts and use the helplines."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "To send reports or add medical details, you join an organization, such as your school or college, and it confirms that your parent or guardian agrees. We record the parent's name, their phone number if given, how they agreed, who at the organization confirmed it, and when."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "An SOS, with your location, is never held back. Your location is used only to keep you safe."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "We do not show ads to anyone, and we do not use the data of people under 18 to study their behaviour or build a profile of them."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "For parents and guardians:",
+     "bold": true
+    },
+    {
+     "text": " you can ask to see your child's data, correct it, delete the account, or take back your permission at any time. Ask your child's organization, or write to "
+    },
+    {
+     "text": "support@magnetsys.com",
+     "href": "mailto:support@magnetsys.com"
+    },
+    {
+     "text": ". If you take back your permission, reports stop and your child's medical details are deleted."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Changes and contact"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "If we change this policy, we will update the date above and tell you in the app if the change is significant."
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "Questions, requests or complaints about your data go to our grievance officer:\n The Grievance Officer, Magnet Systems\n No. 1190/1, 4th Floor, 22nd Cross Road, Sector 3, HSR Layout, Bengaluru 560102, India\n"
+    },
+    {
+     "text": "support@magnetsys.com",
+     "href": "mailto:support@magnetsys.com"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "We reply within 7 days. If you are in India and are not satisfied, you can complain to the Data Protection Board of India. See also our "
+    },
+    {
+     "text": "terms of use",
+     "href": "/terms"
+    },
+    {
+     "text": "."
+    }
+   ]
+  }
+ ],
+ "terms": [
+  {
+   "type": "h1",
+   "runs": [
+    {
+     "text": "Sayaa terms of use"
+    }
+   ]
+  },
+  {
+   "type": "meta",
+   "runs": [
+    {
+     "text": "Last updated 30 December 2026"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "These terms are between you and Magnet Systems (\"Sayaa\", \"we\"). By creating an account or using the app, you agree to them. If you do not agree, please do not use Sayaa."
+    }
+   ]
+  },
+  {
+   "type": "card",
+   "runs": [
+    {
+     "text": "Sayaa is not an emergency service.",
+     "bold": true
+    },
+    {
+     "text": " An SOS alerts your organization's safety team and the trusted contacts you chose. It does not call the police, an ambulance or the fire service. If you are in danger, call "
+    },
+    {
+     "text": "112",
+     "bold": true
+    },
+    {
+     "text": " first if you can."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "What you can rely on, and what you cannot"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Alerts need a working phone, battery and internet connection. They can be late or fail."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Location can be wrong or missing, especially indoors."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Your organization decides how it responds. We do not control how quickly anyone acts."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Your account"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Give correct details, and keep your password private."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "You must be 13 or older. If you are 13 to 17, please ask your parent or guardian before you use Sayaa. You can use SOS on your own. To send reports, you join an organization, and it must confirm that your parent or guardian agrees."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Give your real date of birth."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Create an organization only if you are 18 or older and allowed to act for it."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "What you must not do"
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Send a false SOS or a report you know is untrue."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Threaten, harass, bully or abuse anyone, including the safety team or the person who reported."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Upload sexual images of anyone without consent, or any sexual content involving a child. We remove it, close the account and report it to the authorities."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Share someone's private information except as part of an honest report."
+    }
+   ]
+  },
+  {
+   "type": "li",
+   "depth": 1,
+   "runs": [
+    {
+     "text": "Break into, overload or copy the service, or upload harmful files."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "What you write and upload"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "It stays yours. You let us store it and show it to your organization's safety team, so that Sayaa can work. We do not use it for advertising. Attach photos and files only if you may share them."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Reporting abuse in Sayaa"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "In a conversation, tap the flag at the top to report it to us. We look at every report, and we may remove content or suspend an account. You can remove a trusted contact at any time in "
+    },
+    {
+     "text": "Profile → Trusted contacts",
+     "bold": true
+    },
+    {
+     "text": "."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Organizations"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "An organization is responsible for who it invites, for watching and answering its alerts, for handling reports fairly, and for having any consent the law requires. Before it confirms a parent's permission in Sayaa for a member under 18, it must have that permission, know that the person is the parent or guardian and an adult, and keep proof of it."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Ending your use"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "You can "
+    },
+    {
+     "text": "delete your account",
+     "href": "/delete-account"
+    },
+    {
+     "text": " at any time. We may suspend an account that breaks these terms."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Our responsibility"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "We work to keep Sayaa running, but we provide it as it is, without a promise that it will always be available or free of errors. As far as the law allows, we are not responsible for loss caused by a failed or late alert, by how an organization or contact responds, or by things outside our control. Nothing here limits rights that the law says cannot be limited."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Law and changes"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "Indian law applies, and the courts of Bengaluru decide disputes. If we change these terms in an important way, we will tell you in the app before the change applies."
+    }
+   ]
+  },
+  {
+   "type": "h2",
+   "runs": [
+    {
+     "text": "Contact"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "Magnet Systems\nNo. 1190/1, 4th Floor, 22nd Cross Road, Sector 3, HSR Layout, Bengaluru 560102, India\nSupport, complaints and abuse reports: "
+    },
+    {
+     "text": "support@magnetsys.com",
+     "href": "mailto:support@magnetsys.com"
+    }
+   ]
+  },
+  {
+   "type": "p",
+   "runs": [
+    {
+     "text": "See also our "
+    },
+    {
+     "text": "privacy policy",
+     "href": "/privacy"
+    },
+    {
+     "text": "."
+    }
+   ]
+  }
+ ]
+}

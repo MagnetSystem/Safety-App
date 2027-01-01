@@ -43,7 +43,8 @@ The key that signs releases is outside git, in `C:\Users\DELL\sayaa-release-key\
 
 1. In `admin-portal/public/privacy.html` and `terms.html`, check that "Magnet Systems" is the registered name (it may need "Private Limited" or similar), and replace "The Grievance Officer" with a person's name.
 2. In `member-app/.env`, set the final `EXPO_PUBLIC_API_BASE_URL` and `EXPO_PUBLIC_POLICY_SITE`.
-3. Push to `main`, which updates the website, and open all three pages in a private browser window.
+3. Run `npm run policy` in `member-app`. The app shows its own copy of the privacy policy and terms on first open, so people can read them without a connection. For an important change, also raise `POLICY_VERSION` in `member-app/src/constants/legal.ts`, which asks everyone to agree again.
+4. Push to `main`, which updates the website, and open all three pages in a private browser window.
 
 ## 5. Build the file to upload
 

@@ -1,29 +1,20 @@
-import React, { useEffect, useState } from 'react';
-import { Animated, BackHandler, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, useSegments } from 'expo-router';
-import { Building2, Check, HeartHandshake, Scale, Server } from 'lucide-react-native';
-import { PRIVACY_URL, TERMS_URL } from '../constants/legal';
+import { ArrowDown } from 'lucide-react-native';
 import { colors, fonts, glassSurface, radius, spacing, typography } from '../constants/theme';
 import { agreeToPolicy, sendConsent, usePolicyAgreed } from '../lib/consent';
 import { isOperator } from '../lib/roles';
 import { useAuth } from '../store/AuthContext';
 import { Button } from './admin-kit';
 import { Screen } from './PhoneFrame';
+import { PolicyText } from './PolicyText';
 
 const LOGO = require('../../assets/images/splash-icon.png');
 
 /** Pages someone may need in an emergency. For people who are signed in, these never wait for the policy. */
 const URGENT = ['sos', 'report', 'guardian', 'protecting', 'help'];
-
-const SHARED = [
-  { icon: Building2, tint: colors.primaryTint, ink: colors.primaryInk, title: 'Your safety team', body: "In an organization, they see your reports, SOS alerts with your location, profile and medical details." },
-  { icon: HeartHandshake, tint: colors.warningTint, ink: colors.warning, title: 'People you choose', body: 'In an SOS, your trusted contacts see your name, phone number and live location.' },
-  { icon: Server, tint: colors.neutralTint, ink: colors.neutralInk, title: 'Third-party companies', body: 'We may share data with them if required.' },
-  { icon: Scale, tint: colors.successTint, ink: colors.success, title: 'If the law requires it', body: 'We may share data with the police, a court or another authority.' },
-];
-
-const open = (url: string) => () => { Linking.openURL(url).catch(() => {}); };
 
 /** Holds back the whole app until the person has agreed to the privacy policy and terms on this phone. */
 export function ConsentGate({ children }: { children: React.ReactNode }) {
@@ -64,38 +55,44 @@ export function ConsentGate({ children }: { children: React.ReactNode }) {
 
 function ConsentPage({ canSendSos, onAgree }: { canSendSos: boolean; onAgree: () => void }) {
   const router = useRouter();
-  const [ticked, setTicked] = useState(false);
+  /** True once the end of the text has been on the screen. Scrolling back up does not undo it. */
+  const [read, setRead] = useState(false);
+  const size = useRef({ view: 0, text: 0, top: 0 });
+  const measure = (change: Partial<typeof size.current>) => {
+    const { view, text, top } = Object.assign(size.current, change);
+    if (view > 0 && text > 0 && top + view >= text - 24) setRead(true);
+  };
   return (
     <Screen padded scene="dawn">
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+      <View style={styles.head}>
         <Image source={LOGO} cachePolicy="memory" style={styles.logo} contentFit="contain" accessible={false} />
-        <Text accessibilityRole="header" style={styles.title}>Your privacy matters</Text>
-        <Text style={styles.lead}>To keep you safe, we may share your data. Here is who sees it.</Text>
-
-        <View style={styles.card}>
-          {SHARED.map(({ icon: Icon, tint, ink, title, body }) => (
-            <View key={title} style={styles.row}>
-              <View style={[styles.icon, { backgroundColor: tint }]}><Icon size={20} color={ink} /></View>
-              <View style={styles.fill}>
-                <Text style={styles.rowTitle}>{title}</Text>
-                <Text style={styles.rowBody}>{body}</Text>
-              </View>
-            </View>
-          ))}
+        <View style={styles.fill}>
+          <Text accessibilityRole="header" style={styles.title}>Your privacy matters</Text>
+          <Text style={styles.lead}>Please read this to the end.</Text>
         </View>
+      </View>
+
+      <ScrollView
+        style={styles.paper}
+        contentContainerStyle={styles.content}
+        persistentScrollbar
+        scrollEventThrottle={64}
+        onLayout={(e) => measure({ view: e.nativeEvent.layout.height })}
+        onContentSizeChange={(_, height) => measure({ text: height })}
+        onScroll={(e) => measure({ top: e.nativeEvent.contentOffset.y })}
+      >
+        <PolicyText page="privacy" />
+        <View style={styles.divider} />
+        <PolicyText page="terms" />
       </ScrollView>
 
-      {/* Outside the scrolling part, so the links and the tick box can always be seen. */}
+      {/* Outside the scrolling part, so the button can always be seen. */}
       <View style={styles.foot}>
-        <View style={styles.links}>
-          <Pressable accessibilityRole="link" onPress={open(PRIVACY_URL)} style={styles.linkBox}><Text style={styles.link}>Read privacy policy</Text></Pressable>
-          <Pressable accessibilityRole="link" onPress={open(TERMS_URL)} style={styles.linkBox}><Text style={styles.link}>Read terms of use</Text></Pressable>
+        <View style={styles.hint} accessibilityLiveRegion="polite">
+          {!read && <ArrowDown size={18} color={colors.primaryInk} />}
+          <Text style={styles.hintText}>{read ? 'By continuing, you agree to the privacy policy and terms of use, including how your data is shared.' : 'Scroll to the end to agree'}</Text>
         </View>
-        <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: ticked }} onPress={() => setTicked((was) => !was)} style={styles.agree}>
-          <View style={[styles.box, ticked && styles.boxTicked]}>{ticked && <Check size={17} color="#FFFFFF" strokeWidth={3} />}</View>
-          <Text style={styles.agreeText}>I have read and agree to the privacy policy and terms of use, including how my data is shared.</Text>
-        </Pressable>
-        <Button label="Agree and continue" onPress={onAgree} disabled={!ticked} />
+        <Button label="Agree and continue" onPress={onAgree} disabled={!read} />
         {/* Only for signed-in members who are asked to agree again: this page must not stand between them and SOS. */}
         {canSendSos && (
           <Pressable accessibilityRole="button" onPress={() => router.push('/sos' as any)} style={styles.linkBox}>
@@ -110,22 +107,16 @@ function ConsentPage({ canSendSos, onAgree }: { canSendSos: boolean; onAgree: ()
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   cover: { zIndex: 10, backgroundColor: colors.background },
-  content: { paddingBottom: spacing.lg },
-  logo: { width: 72, height: 72, alignSelf: 'center' },
-  title: { ...typography.h1, lineHeight: 38, color: colors.ink, textAlign: 'center', marginTop: spacing.sm },
-  lead: { ...typography.body, color: colors.subink, textAlign: 'center', marginTop: 4 },
-  card: { ...glassSurface, borderRadius: radius.card, padding: spacing.lg, gap: 14, marginTop: spacing.md },
-  row: { flexDirection: 'row', gap: spacing.md },
-  icon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { ...typography.h3, color: colors.ink },
-  rowBody: { ...typography.caption, color: colors.subink, marginTop: 2 },
-  links: { flexDirection: 'row', justifyContent: 'center', flexWrap: 'wrap', columnGap: spacing.xl },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  logo: { width: 56, height: 56 },
+  title: { ...typography.h2, lineHeight: 28, color: colors.ink },
+  lead: { ...typography.body, color: colors.subink },
+  paper: { ...glassSurface, flex: 1, borderRadius: radius.card, marginTop: spacing.md },
+  content: { padding: spacing.lg },
+  divider: { height: 1, backgroundColor: colors.frame, marginVertical: spacing.xl },
+  foot: { gap: 6, paddingTop: spacing.sm, paddingBottom: spacing.lg },
+  hint: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 44 },
+  hintText: { ...typography.caption, flexShrink: 1, color: colors.ink, textAlign: 'center' },
   linkBox: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
-  link: { ...typography.label, color: colors.primary, textDecorationLine: 'underline' },
-  foot: { gap: 6, paddingBottom: spacing.lg },
-  agree: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56 },
-  box: { width: 28, height: 28, borderRadius: 9, borderWidth: 2, borderColor: colors.mutedink, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
-  boxTicked: { backgroundColor: colors.primary, borderColor: colors.primary },
-  agreeText: { ...typography.caption, flex: 1, color: colors.ink },
   urgent: { ...typography.label, fontFamily: fonts.semibold, color: colors.error },
 });

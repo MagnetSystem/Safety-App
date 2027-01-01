@@ -61,6 +61,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
+    "policy": "node ./scripts/policy-text.js",
     "store:check": "node ./scripts/store-check.js"
   },
   "private": true

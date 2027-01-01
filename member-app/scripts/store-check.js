@@ -13,6 +13,7 @@ const keyFile = signing.match(/^storeFile=(.+)$/m)?.[1].trim();
 const checks = [
   ['A public support email is set (EXPO_PUBLIC_SUPPORT_EMAIL in .env)', /\S+@\S+\.\S+/.test(env.EXPO_PUBLIC_SUPPORT_EMAIL ?? '')],
   [`The policy pages have no blanks${pages.length ? ` (still in: ${pages.join(', ')})` : ''}`, pages.length === 0],
+  ['The policy text in the app is the same as on the website (if not: npm run policy)', require('./policy-text').isCurrent()],
   ['The API uses its final address, not the sslip.io test one', !!env.EXPO_PUBLIC_API_BASE_URL && !/sslip\.io|localhost|http:/.test(env.EXPO_PUBLIC_API_BASE_URL)],
   ['The policy pages use their final address, not workers.dev', !!env.EXPO_PUBLIC_POLICY_SITE && !/workers\.dev/.test(env.EXPO_PUBLIC_POLICY_SITE)],
   ['Firebase is set up, so SOS alerts reach Android phones (googleServicesFile in app.json)', !!android.googleServicesFile && fs.existsSync(path.join(app, android.googleServicesFile))],
